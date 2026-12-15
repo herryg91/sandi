@@ -47,7 +47,7 @@ There is no "before" view: this is the first code in the repository.
 |---|---|---|---|---|
 | `fyne.io/fyne/v2` | v2.8.4 | the UI on desktop and Android (constitution) | has `net/http` code, neutralised (R3) | BSD-3 |
 | `golang.org/x/crypto` | v0.61.0 | `argon2`, `chacha20poly1305` (constitution) | no | BSD-3 |
-| `golang.org/x/sys` | (pinned by `go.sum`) | `RLIMIT_CORE`, Windows `OpenInputDesktop` | no | BSD-3 |
+| `golang.org/x/sys` | (pinned by `go.sum`) | `RLIMIT_CORE`, `prctl`, `mlock`/`VirtualLock`, the Windows process DACL (R21), Windows `OpenInputDesktop` | no | BSD-3 |
 | `github.com/godbus/dbus/v5` | (already pulled in by Fyne) | Linux screen-lock signal (R11) | local Unix socket only | BSD-2 |
 | `fyne.io/tools/cmd/fyne` | v1.7.5 | packaging (build tool, not linked) | — | BSD-3 |
 
@@ -98,7 +98,7 @@ last vault's location only (R16). No database.
 | III | Zero-knowledge (NN) | ✅ | ✅ | the whole payload is encrypted; header = AAD; one error for a wrong password and for tampering; no recovery path |
 | IV | Proven crypto (NN) | ✅ | ✅ | Argon2id at the floor, XChaCha20-Poly1305, a fresh salt and nonce per save, `crypto/rand.Int` for the generator (R4, R5, R14) |
 | V | Integrity & durability | ✅ | ✅ | atomic save + `.bak`, SAF journal, a SHA-256 change check, a fixture per version (R8, R9) |
-| VI | Secret hygiene | ✅ | ⚠️ one deviation | sealed secrets, zeroing, core dumps off, idle/sleep/screen/background lock (R6, R11). **Deviation:** an Android clipboard clear that cannot read the clipboard (Complexity Tracking) |
+| VI | Secret hygiene | ✅ | ⚠️ one deviation | sealed secrets bound to their owner, zeroing, process hardening (no same-user memory reads, locked pages, core dumps off), idle/sleep/screen/background lock (R6, R11, R21). **Deviation:** an Android clipboard clear that cannot read the clipboard (Complexity Tracking) |
 | VII | Tested security | ✅ | ✅ | KATs, tamper tests, fixtures, fuzzing, a crash loop, the no-network check, Fyne UI tests (R17) |
 | VIII | Clean architecture | ✅ | ✅ | the layout below; usecases `access`, `safekeeping`, `setting`; domains `vault`, `preference`; depguard |
 | IX | Purposeful functions | ✅ | ✅ | contracts list only interface methods; helpers one level deep, in `helpers.go`; enforced in review |
@@ -120,7 +120,7 @@ specs/001-vault-basics/
 ├── research.md                            # R1–R19
 ├── data-model.md
 ├── quickstart.md
-├── threat-scenarios.md                   # T01–T62: attack → expected result → test name
+├── threat-scenarios.md                   # T01–T75: attack → expected result → test name
 ├── contracts/
 │   ├── vault-format.md                    # file format v1 (→ docs/vault-format.md)
 │   ├── usecases.md                        # layer interfaces, secret-to-string list
@@ -132,7 +132,7 @@ specs/001-vault-basics/
 ### Source Code (repository root)
 
 ```text
-main.go                       netguard.Install → core dumps off → repositories → domains → usecases → ui.Run
+main.go                       netguard.Install → hardening.Apply → repositories → domains → usecases → ui.Run
 go.mod · go.sum · Makefile · .golangci.yml · FyneApp.toml
 AndroidManifest.xml           ours: no permissions, allowBackup=false (R15)
 NOTICE                        third-party notices (zxcvbn list, IBM Plex)
@@ -159,6 +159,7 @@ internal/
       repository/preference_repository/  repository.go
   pkg/
     apperror/  cryptobox/  memseal/  passgen/  strength/  netguard/
+    hardening/                linux.go · android.go (prctl, rlimit) · darwin.go (rlimit) · windows.go (process DACL)
     filestore/                store.go  desktop.go (os, atomic) · android.go (saf)
     saf/                      android only: JNI DocumentsContract
     clipboard/                desktop.go (Fyne) · android.go (JNI, sensitive clip)

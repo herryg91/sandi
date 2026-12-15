@@ -35,6 +35,8 @@ version lives in the file header, not in the entity.
 
 - `Secret` is an opaque value made by the repository. The domain cannot read it; only
   `IRepositoryVault.Reveal` opens it, into a `[]byte` that the caller zeroes.
+- A `Secret` is bound to its owner, the entry's `ID` and the field (`Password` or `Notes`). It
+  does not open under another owner (research R6).
 - Lengths are counted in characters (runes) for text and in bytes for secrets.
 - Duplicate titles are allowed.
 

@@ -77,8 +77,8 @@ has already leaked, and that feature is a follow-up anyway.
 | T31 | Error messages | No path, title or secret in any `apperror` message | `TestSideLeak_ErrorMessages` |
 | T32 | The preferences file | Only the vault location | `TestSideLeak_Preferences` |
 | T33 | Files in the vault's folder after saves and killed saves | Only `name.onepass`, `name.onepass.bak`, and an encrypted `.tmp` after a crash | `TestSideLeak_FolderContents` |
-| T34 | **Memory scan** of the running app after unlock, after reveal, and after lock (Linux: the parent reads the child's `/proc/<pid>/mem`) | No fixture **password or note** anywhere in memory; after lock, no titles either | `TestSideLeak_ProcessMemory` |
-| T35 | Core dumps | `RLIMIT_CORE` is 0 at start | `TestSideLeak_NoCoreDump` |
+| T34 | **Memory scan** of the running app after unlock, after reveal, and after lock (Linux: the parent reads the child's `/proc/<pid>/mem`; the child is a test helper without process hardening, which T70 checks) | No fixture **password or note** anywhere in memory; after lock, no titles either | `TestSideLeak_ProcessMemory` |
+| T35 | Core dumps | `RLIMIT_CORE` is 0 at start; on Linux and Android the process is also not dumpable | `TestSideLeak_NoCoreDump` |
 | T36 | Clipboard after the timeout, on lock, on quit | Cleared (SC-007) | `TestSideLeak_ClipboardCleared` |
 | T37 | Window title and notifications | Only the vault's file name | `TestSideLeak_WindowTitle` |
 | T38 | Android: screenshots, recent apps, backup | `FLAG_SECURE` set, no permissions, `allowBackup=false` | `make apk-check` + *manual* (quickstart §3) |
@@ -107,12 +107,29 @@ has already leaked, and that feature is a follow-up anyway.
 | T61 | A dependency changed without review | Exact versions in `go.mod`; `go.sum` committed; `go mod verify` | CI |
 | T62 | A copyleft license enters | A license check fails on GPL or AGPL | CI |
 
+## H. Reading the running app
+
+Research R21. T34 checks what memory holds; these check who can read it.
+
+| ID | Scenario | Expected | Test |
+|---|---|---|---|
+| T70 | Linux: another process of the same user reads `/proc/<pid>/mem` or calls `ptrace(PTRACE_ATTACH)` after unlock | `EACCES` or `EPERM`; nothing read | `TestHarden_LinuxNoSameUserRead` |
+| T71 | Windows: another process of the same user calls `OpenProcess(PROCESS_VM_READ)` | Access denied | `TestHarden_WindowsDACL` (Windows CI) |
+| T72 | macOS: the release app's signature | Hardened runtime flag set; no `get-task-allow` entitlement | `make mac-check` (`codesign --display`) |
+| T73 | Pages that hold the session key and an opened field, after unlock and during a reveal | Linux: `Locked` > 0 and `dd` in `VmFlags` (`/proc/self/smaps`); Windows: `VirtualLock` succeeded | `TestMemseal_LockedPages` |
+| T74 | A sealed value moved to another entry, or from Password to Notes | It does not open; an error, no plaintext | `TestMemseal_BoundToOwner` |
+| T75 | Lock, then open a sealed value kept from before the lock | It does not open; the session key's pages are zero | `TestMemseal_DestroyZeroes` |
+
 ## Not covered (stated in the threat model)
 
 - **Rollback**: someone with write access to the vault's folder can put back an older genuine
   copy. It opens without a warning, and changes made since then are lost (research R20, T22).
   Users should protect their cloud account with a strong password and two-factor login.
-- Malware that already controls the unlocked computer: it can read the temporary key or record
-  the master password as it is typed.
+- Malware running as admin or root, a kernel driver, or a rooted phone: it can read the
+  temporary key or record the master password as it is typed (R21).
+- On Windows, malware written to target OnePass can change the process DACL back and read its
+  memory. The DACL stops generic memory scrapers only (R21).
+- Hibernation files, and physical attacks on RAM (cold boot, DMA).
+- Keyloggers: the master password is captured before it reaches OnePass.
 - A master password the user reuses on another site that leaks.
 - Someone who watches the screen while a password is revealed.

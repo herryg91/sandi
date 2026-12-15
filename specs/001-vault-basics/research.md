@@ -114,18 +114,22 @@ package without opening connections and the plan documents why. This is that rec
   - Right after the file is decrypted, each entry's **password** and **notes**, and the master
     password itself, are re-encrypted with XChaCha20-Poly1305 under the session key. Each field
     gets its own random nonce.
+  - Each sealed value is **bound to its owner**: the entry ID and the field name are the AEAD's
+    associated data. A sealed value moved to another entry or field does not open. A bug that
+    would show the wrong entry's password fails with an error instead.
   - The decrypted file buffer is then zeroed.
   - Only title, URL and username stay readable in memory, because the list and search need them.
   - Reveal, Copy and Save open **one field at a time**. The caller zeroes the plaintext right
     after use.
   - Lock zeroes the session key.
-  - On Linux and macOS the process also turns off core dumps (`RLIMIT_CORE = 0`).
+  - At start the process is hardened, so other programs cannot read its memory and the session
+    key and opened fields never reach swap or a core dump (R21).
 - **What it protects against**: memory dumps, crash reports, swap and hibernation files, and
   untargeted memory scraping. In these cases a password is in plaintext for milliseconds, not for
   the whole session.
 - **What it cannot protect against** (stated in the threat model): an attacker who controls the
   OS or can debug the process can read the session key and open every field. Principle III's
-  threat model already excludes a compromised OS.
+  threat model already excludes a compromised OS. R21 narrows who can debug the process.
 - **Alternatives**:
   - Ask for the master password again before every Reveal. This is stronger, but changes the UX
     the spec describes. It is a candidate setting for later.
@@ -380,3 +384,50 @@ but has no create, rename or delete (verified).
   preference, one warning screen, and a new FR in the spec.
 - **Alternatives**: document the attack as a known limit (no code), or sign each version with a
   key kept on the device (needs a device key store, which is out of scope for the MVP).
+
+## R21. Process hardening: keep other programs out of the app's memory
+
+- **Question (owner, 2026-12-15)**: At unlock and save the whole payload is plain for a few
+  milliseconds, and the session key itself is in memory. Can another program read memory while
+  it is being processed?
+- **Finding**: Memory leaves the process by two different paths.
+  - **Live reading**: another process asks the OS for our memory (`ReadProcessMemory` on
+    Windows, `ptrace` or `/proc/<pid>/mem` on Linux, `task_for_pid` on macOS). On Windows any
+    process of the same user can do this by default.
+  - **Copies on disk**: the OS writes pages to swap, a core dump or a hibernation file.
+  - `mlock` closes only part of the second path. It does nothing against the first, because a
+    locked page is still in RAM and still readable.
+- **Decision**: `internal/pkg/hardening.Apply()` runs in `main.go` right after
+  `netguard.Install`, before any vault is opened. `memseal` keeps its memory in locked pages.
+
+  | # | Platform | Measure | Closes |
+  |---|---|---|---|
+  | 1 | Linux, Android | `prctl(PR_SET_DUMPABLE, 0)` and `RLIMIT_CORE = 0` | `ptrace` and `/proc/<pid>/mem` by processes of the same user; core dumps |
+  | 2 | Windows | a process DACL that gives no one but SYSTEM `PROCESS_VM_READ`, `PROCESS_VM_WRITE`, `PROCESS_VM_OPERATION`, `PROCESS_CREATE_THREAD` or `PROCESS_DUP_HANDLE` | `ReadProcessMemory` and code injection by processes of the same user |
+  | 3 | macOS | `RLIMIT_CORE = 0`; release builds signed with the hardened runtime (`codesign --options runtime`) and without the `get-task-allow` entitlement | debugger attach and `task_for_pid` by processes that are not root; core dumps |
+  | 4 | all | `memseal` keeps the session key and every opened field in pages outside the Go heap, locked in RAM: `mmap` + `mlock` (+ `MADV_DONTDUMP` on Linux), `VirtualAlloc` + `VirtualLock` on Windows. The decrypted payload during unlock and save is locked best effort: if the OS limit refuses, the operation continues, because it is plain for milliseconds only | swap; core dumps on Linux |
+
+  On Android the sandbox already keeps other apps out, and release APKs are not debuggable.
+  (1) is applied there too, at no cost.
+- **Limits** (stated in the threat model):
+  - Admin or root, a kernel driver, or a rooted phone can still read everything.
+  - On Windows the owner of a process can always change its DACL. Malware written to target
+    OnePass can give itself access again. (2) stops generic memory scrapers and raises the bar;
+    it is not a wall.
+  - Hibernation writes all of RAM to disk, locked pages included.
+  - Physical attacks: cold boot, DMA.
+  - Anything outside our process: keyloggers, the clipboard (SC-007 auto-clear), the screen
+    (FR-027 on Android).
+  - Copies Fyne makes while a value is typed or shown (S1–S6 in
+    [contracts/usecases.md](contracts/usecases.md)) live in the Go heap. (1)–(3) protect them;
+    (4) does not.
+- **Testing**: T34 checks what memory holds, so its child is a test helper that does not call
+  `hardening.Apply`, which lets the parent read it. T70–T75 check the hardening itself
+  ([threat-scenarios.md](threat-scenarios.md), group H).
+- **Cost**: `golang.org/x/sys`, already a dependency, for `prctl`, `setrlimit`, `mmap`, `mlock`,
+  `madvise` and the Windows security APIs. No new module.
+- **Alternatives**:
+  - `mlock` only: rejected, it does not stop live reading.
+  - Ask for the master password before every Reveal (R6): still a candidate setting for later.
+  - Hardware-held keys (Android Keystore, Secure Enclave, TPM) for the session key: a large
+    cost on each platform; later.

@@ -20,9 +20,10 @@ How to prove feature 001 works end to end once it is implemented. It links to th
 ```bash
 make test          # unit, usecase (fakes), repository (temp dirs), UI integration (Fyne test driver)
 make test-crypto   # KATs, tamper tests, fixtures, fuzz seeds
-make test-threats  # threat-scenarios.md: leaked, tampered, replaced file, side leaks (T01–T52)
+make test-threats  # threat-scenarios.md: leaked, tampered, replaced file, side leaks, process hardening (T01–T75)
 make test-crash    # SC-006: 100 interrupted saves, each vault opens with old or new contents
 make lint          # depguard layers, forbidigo bans, gosec
+make mac-check     # macOS release app: hardened runtime, no get-task-allow (T72)
 make nonet         # research R3: import-edge check for darwin, windows, linux, android
 make bench         # BenchmarkUnlock (prints ms), BenchmarkSearch1000 (< 100 ms)
 ```

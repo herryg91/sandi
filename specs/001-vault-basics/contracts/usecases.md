@@ -134,7 +134,7 @@ type IVault interface {
 
 	Summaries(query string) ([]EntrySummary, error)
 	Entry(id EntryID) (Entry, error)
-	Reveal(s Secret) ([]byte, error)
+	Reveal(id EntryID, field SecretField) ([]byte, error) // SecretField: Password or Notes
 	AddEntry(ctx context.Context, in EntryInput) (EntrySummary, error)
 	UpdateEntry(ctx context.Context, id EntryID, in EntryInput) error
 	DeleteEntry(ctx context.Context, id EntryID) error
@@ -161,8 +161,8 @@ type IRepositoryVault interface {
 	SaveOver(ctx context.Context, v Vault) error      // Keep mine: theirs becomes .bak
 	SaveCopy(ctx context.Context, v Vault) (Location, error)
 	Reload(ctx context.Context) (Vault, error)
-	Seal(plain []byte) Secret
-	Reveal(s Secret) ([]byte, error)
+	Seal(owner SecretOwner, plain []byte) Secret      // owner = entry ID + field (research R6)
+	Reveal(owner SecretOwner, s Secret) ([]byte, error) // fails if s was sealed for another owner
 	Close()                                           // zero the session key and the sealed master password
 }
 ```
@@ -193,7 +193,8 @@ domains importing each other, `Location` moves to `internal/pkg/location`.
 | `passgen` | `Generate(opt Options) ([]byte, error)` | — |
 | `strength` | `Estimate(pw []byte) Result` | — |
 | `cryptobox` | `Seal(header, payload, master) ([]byte, error)` / `Open(file, master) (header, payload, error)` | — |
-| `memseal` | `New() *Box; (*Box).Seal / Open / Destroy` | — |
+| `memseal` | `New() (*Box, error); (*Box).Seal(plain, owner []byte) ([]byte, error) / Open(sealed, owner []byte) ([]byte, error) / Destroy()`; locked pages (R21) | — |
+| `hardening` | `Apply() error` | linux, android, darwin, windows (R21) |
 | `apperror` | `New(code, msg) *Error` | — |
 | `netguard` | `Install()` | — |
 | `androidx` | `SecureWindow() error` | android only |
