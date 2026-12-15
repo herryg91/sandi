@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "OnePass 001: Changed on Another Device",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/seq-conflict.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "ui",
+      "sublabel": "Fyne screen"
+    },
+    {
+      "id": "safe",
+      "type": "backend",
+      "label": "usecase/safekeeping"
+    },
+    {
+      "id": "vault",
+      "type": "backend",
+      "label": "domain/vault"
+    },
+    {
+      "id": "repo",
+      "type": "security",
+      "label": "vault_repository",
+      "sublabel": "crypto + session key"
+    },
+    {
+      "id": "file",
+      "type": "database",
+      "label": "filestore",
+      "sublabel": "vault folder"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 367,
+      "label": "Detect"
+    },
+    {
+      "from": 377,
+      "to": 527,
+      "label": "Reload theirs"
+    },
+    {
+      "from": 537,
+      "to": 687,
+      "label": "Keep mine"
+    },
+    {
+      "from": 697,
+      "to": 847,
+      "label": "Save mine as a copy"
+    }
+  ],
+  "messages": [
+    {
+      "id": "k1",
+      "from": "ui",
+      "to": "safe",
+      "y": 165,
+      "label": "UpdateEntry(...)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "k2",
+      "from": "safe",
+      "to": "vault",
+      "y": 197,
+      "label": "UpdateEntry(...)",
+      "variant": "default"
+    },
+    {
+      "id": "k3",
+      "from": "vault",
+      "to": "repo",
+      "y": 229,
+      "label": "Save(mine)",
+      "variant": "default"
+    },
+    {
+      "id": "k4",
+      "from": "repo",
+      "to": "file",
+      "y": 261,
+      "label": "read current bytes",
+      "variant": "default"
+    },
+    {
+      "id": "k5",
+      "from": "file",
+      "to": "repo",
+      "y": 293,
+      "label": "SHA-256 differs",
+      "variant": "return"
+    },
+    {
+      "id": "k6",
+      "from": "repo",
+      "to": "safe",
+      "y": 325,
+      "label": "VAULT_CHANGED_ON_DISK",
+      "variant": "security"
+    },
+    {
+      "id": "k7",
+      "from": "ui",
+      "to": "user",
+      "y": 357,
+      "label": "three choices; nothing saved",
+      "variant": "return"
+    },
+    {
+      "id": "k8",
+      "from": "user",
+      "to": "ui",
+      "y": 389,
+      "label": "Reload theirs",
+      "variant": "default"
+    },
+    {
+      "id": "k9",
+      "from": "ui",
+      "to": "safe",
+      "y": 421,
+      "label": "ResolveConflict(reload)",
+      "variant": "default"
+    },
+    {
+      "id": "k10",
+      "from": "vault",
+      "to": "repo",
+      "y": 453,
+      "label": "Reload()",
+      "variant": "default"
+    },
+    {
+      "id": "k11",
+      "from": "repo",
+      "to": "file",
+      "y": 485,
+      "label": "read + decrypt theirs",
+      "variant": "default"
+    },
+    {
+      "id": "k12",
+      "from": "safe",
+      "to": "ui",
+      "y": 517,
+      "label": "dropped: Edited GitHub",
+      "variant": "return"
+    },
+    {
+      "id": "k13",
+      "from": "user",
+      "to": "ui",
+      "y": 549,
+      "label": "Keep mine",
+      "variant": "default"
+    },
+    {
+      "id": "k14",
+      "from": "ui",
+      "to": "safe",
+      "y": 581,
+      "label": "ResolveConflict(keep)",
+      "variant": "default"
+    },
+    {
+      "id": "k15",
+      "from": "vault",
+      "to": "repo",
+      "y": 613,
+      "label": "SaveOver(mine)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "k16",
+      "from": "repo",
+      "to": "file",
+      "y": 645,
+      "label": "theirs to .bak, mine to vault",
+      "variant": "security"
+    },
+    {
+      "id": "k17",
+      "from": "safe",
+      "to": "ui",
+      "y": 677,
+      "label": "saved",
+      "variant": "return"
+    },
+    {
+      "id": "k18",
+      "from": "user",
+      "to": "ui",
+      "y": 709,
+      "label": "Save mine as a copy",
+      "variant": "default"
+    },
+    {
+      "id": "k19",
+      "from": "ui",
+      "to": "safe",
+      "y": 741,
+      "label": "ResolveConflict(copy)",
+      "variant": "default"
+    },
+    {
+      "id": "k20",
+      "from": "vault",
+      "to": "repo",
+      "y": 773,
+      "label": "SaveCopy(mine)",
+      "variant": "default"
+    },
+    {
+      "id": "k21",
+      "from": "repo",
+      "to": "file",
+      "y": 805,
+      "label": "WriteNew name (conflict date time).onepass",
+      "variant": "default"
+    },
+    {
+      "id": "k22",
+      "from": "safe",
+      "to": "ui",
+      "y": 837,
+      "label": "the copy is now open",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Nothing is lost silently (SC-008)",
+      "items": [
+        "Reload theirs: the user is told which change was dropped",
+        "Keep mine: their version stays restorable as .bak",
+        "Save mine as a copy: the original file is not touched"
+      ]
+    }
+  ]
+}
