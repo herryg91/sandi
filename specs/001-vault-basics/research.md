@@ -8,11 +8,19 @@ golang.org/x/crypto v0.61.0) in a throwaway probe program, not taken from memory
 
 ## R1. Go version
 
-- **Decision**: Go **1.27** (latest stable: go1.27.5). `go.mod` declares `go 1.27` and
-  `toolchain go1.27.5`, so every contributor and CI builds with the same compiler.
-- **Rationale**: The constitution requires the latest stable Go at plan time. A pinned toolchain
-  is also part of reproducible builds (R17).
-- **Alternatives**: Go 1.26 (one release behind; no reason to start on it).
+- **Decision (2026-12-15, owner)**: Go **1.26** (`go1.26.5`). `go.mod` declares `go 1.26.0` and
+  `toolchain go1.26.5`, so every contributor and CI builds with the same compiler.
+- **Rationale**:
+  - It is the toolchain the owner already has installed.
+  - Go 1.26 is still supported: it gets security fixes until Go 1.28 is released.
+  - Every dependency builds with it: `golang.org/x/crypto` v0.61.0 and `golang.org/x/sys` need
+    `go 1.26.0`; Fyne v2.8.4 and fyne.io/tools v1.7.5 need `go 1.22.0` (checked in their
+    `go.mod`).
+  - A pinned toolchain is also part of reproducible builds (R17).
+- **Deviation**: the constitution asks for the latest stable Go at plan time, which is 1.27
+  (go1.27.5). Recorded in plan.md, Complexity Tracking.
+- **Alternatives**: Go 1.27.5, the latest stable release (rejected by the owner for now; moving up
+  is a one-line `go.mod` change).
 
 ## R2. UI toolkit: Fyne v2.8.4 (verified)
 

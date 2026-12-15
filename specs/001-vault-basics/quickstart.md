@@ -7,7 +7,7 @@ How to prove feature 001 works end to end once it is implemented. It links to th
 
 | Tool | Version | For |
 |---|---|---|
-| Go | 1.27.5 (picked up from `go.mod` `toolchain`) | everything |
+| Go | 1.26.5 (picked up from `go.mod` `toolchain`) | everything |
 | C toolchain | Xcode CLT (macOS), gcc (Linux), MinGW-w64 (Windows) | Fyne needs CGO |
 | Linux packages | `libgl1-mesa-dev xorg-dev` | building on Linux |
 | fyne tool | `go install fyne.io/tools/cmd/fyne@v1.7.5` | packaging |
