@@ -32,6 +32,12 @@ no way for secrets to leave the device except as the encrypted file the user mov
   it with OnePass plus the master password, MUST restore the full vault.
 - The app MUST let the user choose where the vault file is stored and MUST work with any
   ordinary filesystem path, including folders synced by cloud storage clients.
+- The app accesses the vault only through the OS filesystem or the system file picker (on
+  Android, the Storage Access Framework). Cloud storage and sync (Google Drive, Dropbox,
+  OneDrive, Syncthing, git) are done by separate apps outside OnePass; OnePass MUST NOT contain
+  any built-in integration with them.
+- On Android the app MUST ask for access to the folder that holds the vault, not only the file,
+  so it can write the backup and save safely (Principle V).
 - The vault file format MUST be versioned and documented in the repository (a format
   specification), so that it can be read by future versions and audited independently.
 - Non-secret app preferences (e.g. recently opened vault paths, UI settings) MAY be stored
@@ -98,11 +104,13 @@ and cloud sync clients make concurrent edits a real scenario.
 - Plaintext secrets and keys MUST be held in memory for the shortest practical time and zeroed
   after use where the language and runtime allow it.
 - Secrets MUST NOT appear in logs, error messages, crash dumps, temp files, or debug output.
-- The vault MUST auto-lock after a configurable idle period (default no longer than 5 minutes)
-  and on OS sleep or screen lock where the platform exposes it. Locking MUST discard derived
-  keys and decrypted content.
+- The vault MUST auto-lock after a configurable idle period (default no longer than 5 minutes),
+  on OS sleep or screen lock where the platform exposes it, and on mobile when the app goes to
+  the background (after a grace period of at most 30 seconds). Locking MUST discard derived keys
+  and decrypted content and clear any revealed secret from the screen.
 - Passwords copied to the clipboard MUST be cleared automatically after a timeout (default 30
-  seconds or less), and only if the clipboard still holds the copied value.
+  seconds or less), and only if the clipboard still holds the copied value. On Android the clip
+  MUST be marked sensitive so the system does not show it in clipboard previews.
 - Passwords MUST be masked in the UI by default, with an explicit reveal action.
 
 **Rationale**: Encryption at rest is wasted if secrets leak through memory, logs, or the
@@ -123,9 +131,9 @@ clipboard while the vault is open.
   - A check that the built app makes no network calls (Principle I).
 - Beyond crypto, every layer is tested:
   - Domain and usecase code MUST have table-driven unit tests using in-memory fakes of the
-    interfaces they depend on (no real file, terminal, or clipboard).
-  - Each CLI command MUST have an integration test that runs the real binary against a vault in
-    a temporary directory and checks its output and exit code.
+    interfaces they depend on (no real file, UI, or clipboard).
+  - Each UI flow MUST have an integration test that drives the UI through the toolkit's headless
+    test driver against a vault in a temporary directory and checks what the user sees.
 
 **Rationale**: Security properties that are not tested regress silently. Fixtures and tamper
 tests make the guarantees in Principles III–V enforceable.
@@ -138,9 +146,9 @@ this repository; nothing may depend on reading reservin. All application logic l
 `internal/`; `main.go` only wires the layers together and runs.
 
 ```text
-main.go                        wiring only: repositories → domains → usecases → cli → run
-internal/cli/                  delivery: one command or TUI screen = read input → one usecase
-                               call → render output. No business rules.
+main.go                        wiring only: repositories → domains → usecases → ui → run
+internal/ui/                   delivery: one screen or action = read input → one usecase
+                               call → render result. No business rules.
 internal/usecase/<case>/       one business case per package, one flow per method
 internal/domain/<name>/        business rules of one domain (e.g. vault: entries and their
                                rules), behind an I<Name> interface; pure, no I/O
@@ -151,29 +159,29 @@ internal/pkg/                  infrastructure with no OnePass business knowledge
                                (e.g. cryptobox, atomicfile, clipboard, passgen, apperror)
 ```
 
-- Dependencies point inward: `cli` → `usecase` → `domain`. A domain defines its repository
+- Dependencies point inward: `ui` → `usecase` → `domain`. A domain defines its repository
   interface; the repository package imports the domain, never the reverse.
-- Domain and usecase code MUST NOT import terminal, clipboard, filesystem, or crypto
+- Domain and usecase code MUST NOT import UI toolkit, clipboard, filesystem, or crypto
   packages directly. They depend on interfaces, and MUST be testable with in-memory fakes, no
-  real file or terminal.
+  real file or UI.
 - **A domain is one business thing; a usecase is one business case.** A usecase MUST NOT be
   named after a domain. Usecases never call other usecases; two domains never import each other.
-- `cli` handlers MUST NOT call domains or repositories directly; they call exactly one usecase
-  method per command.
+- `ui` code MUST NOT call domains or repositories directly; each user action calls exactly one
+  usecase method.
 - These boundaries MUST be enforced by `golangci-lint` `depguard` rules, so `make lint` fails on
   a violation.
 - File layout, naming, and style details are recorded in `docs/CONVENTIONS.md`, written with the
-  first feature and modeled on reservin's backend conventions, adapted for a CLI with no
+  first feature and modeled on reservin's backend conventions, adapted for a GUI app with no
   database. Changing it is not an amendment as long as this principle holds.
 
 **Rationale**: Keeping crypto and file handling behind the repository, and business rules in a
-pure domain, makes the security-critical code small, testable in isolation, and reusable when a
-GUI is added later.
+pure domain, makes the security-critical code small, testable in isolation, and the same on
+every platform.
 
 ### IX. Purposeful Functions, No Nested Calls
 
 This is the owner's rule, carried over from reservin. It applies to usecase, domain, repository,
-and cli code.
+and ui code.
 
 - A public method writes its logic in its own body, top to bottom.
 - It MAY call: another layer's interface (usecase → domain → repository), `internal/pkg` or a
@@ -208,14 +216,14 @@ Specs and plans show rather than tell: a diagram, table, or mockup is preferred 
 
 | Stage | Plays the role of | MUST include | Tools |
 |---|---|---|---|
-| `/speckit-specify` | PRD: product requirements | archify user-flow diagram of each user story, archify vault state diagram (locked/unlocked) when it changes, and a Claude Artifact page presenting the requirements visually (stories, flows, acceptance criteria, CLI/TUI screen mockups) | archify, Claude Artifact |
+| `/speckit-specify` | PRD: product requirements | archify user-flow diagram of each user story, archify vault state diagram (locked/unlocked) when it changes, and a Claude Artifact page presenting the requirements visually (stories, flows, acceptance criteria, screen mockups at desktop and phone size) | archify, Claude Artifact |
 | `/speckit-plan` | TRD: technical design | archify diagrams of the layer architecture (Principle VIII), sequence diagrams of each crypto/file flow it adds or changes (create, unlock, save, sync conflict), and the vault file format layout when it changes. Changes to existing architecture are shown **before and after** | archify |
 
 - Diagrams are saved as standalone HTML in `specs/###-feature/diagrams/`; requirement pages and
   mockups in `specs/###-feature/mockups/`. A published Artifact is also linked from `spec.md` or
   `plan.md` by URL: the HTML in the repo is the record, the link is for viewing.
-- A spec that adds or changes a CLI command or TUI screen MUST show what the terminal looks
-  like (a mockup of the command, its prompts, and its output).
+- A spec that adds or changes a screen MUST include a mockup of it at desktop and Android phone
+  size, and an archify screen flow showing how the user moves between screens.
 - Visuals MUST NOT contain real secrets; use obviously fake sample data.
 - Prose explains what a picture cannot (the why, edge cases, rules); it does not repeat it.
 
@@ -259,7 +267,7 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
 - **Password policy**: Master password creation MUST show a strength estimate and reject
   trivially weak passwords. The password generator MUST support configurable length (default at
   least 20 characters) and character sets.
-- **Release integrity**: Every release MUST publish SHA-256 checksums for all binaries, and
+- **Release integrity**: Every release MUST publish SHA-256 checksums for all binaries and APKs, and
   builds MUST be reproducible (`-trimpath`, pinned Go version, no build-time timestamps) so
   anyone can rebuild from the tag and get identical binaries. Signing the checksums (e.g.
   cosign or minisign) MUST be added before the first public release.
@@ -271,45 +279,46 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
 - **Cryptography sources**: Crypto MUST come from the Go standard library (`crypto/aes`,
   `crypto/cipher`, `crypto/rand`, `crypto/subtle`) or the Go team's `golang.org/x/crypto`
   (`argon2`, `chacha20poly1305`). Other crypto libraries require a constitution amendment.
-- **Interface (current phase)**: The first interface is a terminal app: a CLI, plus an
-  interactive TUI if a plan justifies it. A graphical or mobile interface is out of scope until
-  this constitution is amended to allow it.
+- **Interface**: A graphical app built with **Fyne**, from one Go codebase, for desktop (macOS,
+  Windows, Linux) and **Android**. iOS is a planned later target; its plan MUST re-check
+  Principles I and VI against iOS limits. There is no CLI in the current phase.
 - **Layered architecture**: As defined in Principle VIII. The vault format, cryptography, and file
   I/O sit behind the repository and `internal/pkg`, so another interface can be added later
   without changing crypto code.
-- **Distribution**: Releases MUST be single static binaries (`CGO_ENABLED=0` where the target
-  allows it) for macOS, Linux, and Windows, built reproducibly from a tagged commit.
+- **Distribution**: One release artifact per platform (desktop binaries and a signed Android
+  APK), built from a tagged commit. CGO is allowed because the UI toolkit requires it; builds
+  MUST still be reproducible as far as each platform's toolchain allows, and the plan MUST
+  document any platform where they are not.
 - **Go-specific secret handling** (applies Principle VI):
   - Master passwords, keys, and decrypted secrets MUST be held in `[]byte`, never in `string`,
     and zeroed with an explicit loop or `clear()` immediately after use.
   - Converting a secret to `string` is allowed only where an external API requires it, and the
     plan MUST name each such place.
   - Comparisons involving secrets or MACs MUST use `crypto/subtle.ConstantTimeCompare`.
-- **Terminal-specific secret handling** (applies Principle VI):
-  - The master password MUST be read from the terminal with echo disabled
-    (`golang.org/x/term`).
-  - Secrets MUST NOT be accepted as command-line arguments or flags, or read from environment
-    variables, because those leak into shell history and process listings. Reading from stdin
-    for scripting MAY be supported only when explicitly requested by a flag.
-  - Passwords MUST NOT be printed to stdout unless the user asks for it explicitly; the default
-    delivery is the clipboard with auto-clear.
-  - The TUI MUST clear the screen and scrollback of any revealed secret when the vault locks
-    or the program exits.
-- **Errors and exit codes**: Errors are `apperror` values with a stable, documented `code`.
-  A wrong master password and a tampered or corrupted ciphertext MUST produce the same error,
-  so an attacker learns nothing from the difference. Exit codes: `0` success, `1` error, `2`
-  invalid usage (bad command, flag, or argument). Errors go to stderr, never stdout.
-- **Performance budgets**: Unlocking a vault SHOULD take 0.5–1 second on a typical laptop;
-  Argon2id parameters are tuned to that target but MUST NOT go below Principle IV's floor.
-  Searching entries MUST return in under 100 ms for a vault with 1,000 entries. Plans MUST
+- **UI-specific secret handling** (applies Principle VI):
+  - Password fields MUST be masked and MUST tell the keyboard not to learn or suggest their
+    input (no autocorrect, no personalized learning).
+  - Secrets MUST NOT appear in window titles, notifications, or recent-apps previews. On Android
+    the app MUST block screenshots and screen recording of its windows (secure window flag).
+  - Secrets MUST NOT be accepted as command-line arguments or environment variables.
+- **Errors**: Errors are `apperror` values with a stable, documented `code`, shown to the user
+  as a plain-language message. A wrong master password and a tampered or corrupted ciphertext
+  MUST produce the same error, so an attacker learns nothing from the difference.
+- **Performance budgets**: Unlocking a vault SHOULD take 0.5–1 second on a typical laptop and
+  at most 2 seconds on a mid-range Android phone; Argon2id parameters are tuned to that target
+  but MUST NOT go below Principle IV's floor. Searching entries MUST return in under 100 ms for a
+  vault with 1,000 entries on both. Plans MUST
   state how each budget is measured.
-- **No-network enforcement** (applies Principle I): CI MUST fail if the application's import
-  graph (`go list -deps ./...`) includes `net`, `net/http`, or any other networking package,
-  except where the Go standard library itself requires it and the plan documents why.
+- **No-network enforcement** (applies Principle I):
+  - CI MUST fail if the application's import graph (`go list -deps ./...`) includes `net`,
+    `net/http`, or any other networking package, except where the Go standard library or the
+    UI toolkit requires it without opening connections and the plan documents why.
+  - The Android app MUST NOT declare the `INTERNET` permission, so the OS itself blocks network
+    access. CI MUST check the built APK's manifest for it.
 
 ## Code & Collaboration Conventions
 
-- **Language**: English everywhere in the repository: CLI text (prompts, messages, help),
+- **Language**: English everywhere in the repository: UI text (labels, messages, help),
   code, identifiers, comments, commit messages, specs, plans, and docs.
 - **Comments**: A comment is one line, or there is none. If it needs more, the name or code is
   not clear enough, or the reason belongs in the spec: cite it instead (`// research R2`). No
@@ -362,4 +371,4 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
   CRITICAL. Any added complexity MUST be justified against Principle II's single-file model and
   the minimal-dependency rule.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.2.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
