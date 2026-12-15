@@ -121,18 +121,134 @@ clipboard while the vault is open.
     MUST continue to open.
   - Atomic-save tests that simulate interruption and confirm the vault is not corrupted.
   - A check that the built app makes no network calls (Principle I).
+- Beyond crypto, every layer is tested:
+  - Domain and usecase code MUST have table-driven unit tests using in-memory fakes of the
+    interfaces they depend on (no real file, terminal, or clipboard).
+  - Each CLI command MUST have an integration test that runs the real binary against a vault in
+    a temporary directory and checks its output and exit code.
 
 **Rationale**: Security properties that are not tested regress silently. Fixtures and tamper
 tests make the guarantees in Principles III–V enforceable.
+
+### VIII. Clean Architecture
+
+OnePass follows clean architecture, in the same shape as the owner's reservin backend. Because
+reservin is private and OnePass will be public (Principle XI), every rule MUST be written out in
+this repository; nothing may depend on reading reservin. All application logic lives under
+`internal/`; `main.go` only wires the layers together and runs.
+
+```text
+main.go                        wiring only: repositories → domains → usecases → cli → run
+internal/cli/                  delivery: one command or TUI screen = read input → one usecase
+                               call → render output. No business rules.
+internal/usecase/<case>/       one business case per package, one flow per method
+internal/domain/<name>/        business rules of one domain (e.g. vault: entries and their
+                               rules), behind an I<Name> interface; pure, no I/O
+  repository/<x>_repository/   storage of the domain's data. There is no database: the
+                               repository reads and writes the encrypted vault file
+                               (format, encrypt/decrypt, atomic save)
+internal/pkg/                  infrastructure with no OnePass business knowledge
+                               (e.g. cryptobox, atomicfile, clipboard, passgen, apperror)
+```
+
+- Dependencies point inward: `cli` → `usecase` → `domain`. A domain defines its repository
+  interface; the repository package imports the domain, never the reverse.
+- Domain and usecase code MUST NOT import terminal, clipboard, filesystem, or crypto
+  packages directly. They depend on interfaces, and MUST be testable with in-memory fakes, no
+  real file or terminal.
+- **A domain is one business thing; a usecase is one business case.** A usecase MUST NOT be
+  named after a domain. Usecases never call other usecases; two domains never import each other.
+- `cli` handlers MUST NOT call domains or repositories directly; they call exactly one usecase
+  method per command.
+- These boundaries MUST be enforced by `golangci-lint` `depguard` rules, so `make lint` fails on
+  a violation.
+- File layout, naming, and style details are recorded in `docs/CONVENTIONS.md`, written with the
+  first feature and modeled on reservin's backend conventions, adapted for a CLI with no
+  database. Changing it is not an amendment as long as this principle holds.
+
+**Rationale**: Keeping crypto and file handling behind the repository, and business rules in a
+pure domain, makes the security-critical code small, testable in isolation, and reusable when a
+GUI is added later.
+
+### IX. Purposeful Functions, No Nested Calls
+
+This is the owner's rule, carried over from reservin. It applies to usecase, domain, repository,
+and cli code.
+
+- A public method writes its logic in its own body, top to bottom.
+- It MAY call: another layer's interface (usecase → domain → repository), `internal/pkg` or a
+  library, and **at most one level** of a private helper that several methods reuse, kept in
+  its own file (e.g. `helpers.go`). That helper MUST NOT call another private helper.
+- Call chains like A → B → C within one layer are forbidden. A private function used by only
+  one caller MUST be written inline instead.
+- A function MUST earn its existence: it either implements a layer's interface or is reused.
+  Functions that only wrap one call or one assignment (forwarders, trivial getters or mutators,
+  closure helpers, injected `now func()`) are forbidden.
+
+```go
+// not this: Unlock → u.open → u.decrypt
+func (u *usecase) Unlock(ctx context.Context, path string, pw []byte) error { return u.open(ctx, path, pw) }
+
+// this
+func (u *usecase) Unlock(ctx context.Context, path string, pw []byte) error {
+	v, err := u.vaultDomain.Open(ctx, path, pw) // another layer's interface
+	if err != nil {
+		return err
+	}
+	// … the rest of the flow written here, step by step
+}
+```
+
+**Rationale**: Code that reads top to bottom is easier to review, and in a password manager
+every hidden hop is a place where a secret can be copied, logged, or left un-zeroed.
+
+### X. Visual-First Documentation
+
+Specs and plans show rather than tell: a diagram, table, or mockup is preferred over long prose.
+
+| Stage | Plays the role of | MUST include | Tools |
+|---|---|---|---|
+| `/speckit-specify` | PRD: product requirements | archify user-flow diagram of each user story, archify vault state diagram (locked/unlocked) when it changes, and a Claude Artifact page presenting the requirements visually (stories, flows, acceptance criteria, CLI/TUI screen mockups) | archify, Claude Artifact |
+| `/speckit-plan` | TRD: technical design | archify diagrams of the layer architecture (Principle VIII), sequence diagrams of each crypto/file flow it adds or changes (create, unlock, save, sync conflict), and the vault file format layout when it changes. Changes to existing architecture are shown **before and after** | archify |
+
+- Diagrams are saved as standalone HTML in `specs/###-feature/diagrams/`; requirement pages and
+  mockups in `specs/###-feature/mockups/`. A published Artifact is also linked from `spec.md` or
+  `plan.md` by URL: the HTML in the repo is the record, the link is for viewing.
+- A spec that adds or changes a CLI command or TUI screen MUST show what the terminal looks
+  like (a mockup of the command, its prompts, and its output).
+- Visuals MUST NOT contain real secrets; use obviously fake sample data.
+- Prose explains what a picture cannot (the why, edge cases, rules); it does not repeat it.
+
+**Rationale**: A picture of a flow or a file format is reviewed in seconds; the same thing in
+paragraphs is skimmed, and mistakes slip through.
+
+### XI. Open-Source Ready
+
+The repository is private for now but will be published. Everything is written as if it were
+already public.
+
+- OnePass is licensed under **Apache License 2.0** (`LICENSE` at the repository root). Every
+  dependency MUST have a license compatible with Apache-2.0 (e.g. MIT, BSD, Apache-2.0, ISC);
+  copyleft dependencies (GPL, AGPL) are forbidden.
+- The repository MUST NOT contain secrets, real vaults, personal data, internal URLs, or
+  references that only make sense with access to private repositories. Test fixtures use
+  throwaway master passwords that are clearly marked as test-only.
+- Specs, plans, conventions, the vault format specification, and the threat model MUST be
+  understandable by an outside reader with only this repository.
+- Before the repository goes public it MUST have a `README.md` (what it is, install, usage),
+  a `SECURITY.md` (how to report a vulnerability privately), and a `CONTRIBUTING.md` pointing to
+  this constitution and `docs/CONVENTIONS.md`.
+
+**Rationale**: A password manager earns trust by being auditable. Writing for an outside reader
+from day one avoids a painful cleanup, and accidental leaks, on the day it goes public.
 
 ## Security Requirements & Constraints
 
 - **Dependencies**: Keep third-party dependencies to the minimum. Each new dependency MUST be
   justified in its plan, pinned to an exact version, and checked for network capability,
   maintenance status, and known vulnerabilities. Lockfiles MUST be committed.
-- **Platform and stack**: The language, UI toolkit, and target platforms are chosen per feature
-  in `/speckit-plan`, but every choice MUST satisfy Principles I–VII. A stack that cannot zero
-  memory, reach the OS CSPRNG, or perform atomic renames MUST document how it compensates.
+- **Platform and stack**: Fixed by the Technology Stack & Architecture section below. Plans MAY
+  choose libraries within it, but every choice MUST satisfy Principles I–XI.
 - **Format specification**: The vault format specification (header layout, KDF and cipher
   identifiers, versioning rules) MUST be kept in the repository and updated in the same change
   as any format change.
@@ -143,11 +259,79 @@ tests make the guarantees in Principles III–V enforceable.
 - **Password policy**: Master password creation MUST show a strength estimate and reject
   trivially weak passwords. The password generator MUST support configurable length (default at
   least 20 characters) and character sets.
+- **Release integrity**: Every release MUST publish SHA-256 checksums for all binaries, and
+  builds MUST be reproducible (`-trimpath`, pinned Go version, no build-time timestamps) so
+  anyone can rebuild from the tag and get identical binaries. Signing the checksums (e.g.
+  cosign or minisign) MUST be added before the first public release.
+
+## Technology Stack & Architecture
+
+- **Language**: OnePass MUST be written in Go (latest stable release at the time of each plan),
+  using Go modules with `go.mod` and `go.sum` committed.
+- **Cryptography sources**: Crypto MUST come from the Go standard library (`crypto/aes`,
+  `crypto/cipher`, `crypto/rand`, `crypto/subtle`) or the Go team's `golang.org/x/crypto`
+  (`argon2`, `chacha20poly1305`). Other crypto libraries require a constitution amendment.
+- **Interface (current phase)**: The first interface is a terminal app: a CLI, plus an
+  interactive TUI if a plan justifies it. A graphical or mobile interface is out of scope until
+  this constitution is amended to allow it.
+- **Layered architecture**: As defined in Principle VIII. The vault format, cryptography, and file
+  I/O sit behind the repository and `internal/pkg`, so another interface can be added later
+  without changing crypto code.
+- **Distribution**: Releases MUST be single static binaries (`CGO_ENABLED=0` where the target
+  allows it) for macOS, Linux, and Windows, built reproducibly from a tagged commit.
+- **Go-specific secret handling** (applies Principle VI):
+  - Master passwords, keys, and decrypted secrets MUST be held in `[]byte`, never in `string`,
+    and zeroed with an explicit loop or `clear()` immediately after use.
+  - Converting a secret to `string` is allowed only where an external API requires it, and the
+    plan MUST name each such place.
+  - Comparisons involving secrets or MACs MUST use `crypto/subtle.ConstantTimeCompare`.
+- **Terminal-specific secret handling** (applies Principle VI):
+  - The master password MUST be read from the terminal with echo disabled
+    (`golang.org/x/term`).
+  - Secrets MUST NOT be accepted as command-line arguments or flags, or read from environment
+    variables, because those leak into shell history and process listings. Reading from stdin
+    for scripting MAY be supported only when explicitly requested by a flag.
+  - Passwords MUST NOT be printed to stdout unless the user asks for it explicitly; the default
+    delivery is the clipboard with auto-clear.
+  - The TUI MUST clear the screen and scrollback of any revealed secret when the vault locks
+    or the program exits.
+- **Errors and exit codes**: Errors are `apperror` values with a stable, documented `code`.
+  A wrong master password and a tampered or corrupted ciphertext MUST produce the same error,
+  so an attacker learns nothing from the difference. Exit codes: `0` success, `1` error, `2`
+  invalid usage (bad command, flag, or argument). Errors go to stderr, never stdout.
+- **Performance budgets**: Unlocking a vault SHOULD take 0.5–1 second on a typical laptop;
+  Argon2id parameters are tuned to that target but MUST NOT go below Principle IV's floor.
+  Searching entries MUST return in under 100 ms for a vault with 1,000 entries. Plans MUST
+  state how each budget is measured.
+- **No-network enforcement** (applies Principle I): CI MUST fail if the application's import
+  graph (`go list -deps ./...`) includes `net`, `net/http`, or any other networking package,
+  except where the Go standard library itself requires it and the plan documents why.
+
+## Code & Collaboration Conventions
+
+- **Language**: English everywhere in the repository: CLI text (prompts, messages, help),
+  code, identifiers, comments, commit messages, specs, plans, and docs.
+- **Comments**: A comment is one line, or there is none. If it needs more, the name or code is
+  not clear enough, or the reason belongs in the spec: cite it instead (`// research R2`). No
+  comment at the end of a code line. Inside a function body, comment only a step that is not
+  obvious, on the line above it. A doc comment on an exported name is one line, and only when
+  the name does not already say it.
+- **Branches**: `<type>/<short-name>` in kebab-case, where the type matches the commit type:
+  `feat/` (a feature), `fix/` (a bug fix), `docs/` (docs only), `refactor/` (no behaviour
+  change), `chore/` (tooling, config, dependencies). A Spec Kit feature branch drops the number:
+  the spec lives in `specs/001-vault-basics/` and the branch is `feat/vault-basics`.
+- **Commits**: Conventional Commits, `<type>: <summary>` in lowercase imperative, with the same
+  types as branches. Spec Kit work names the spec number (`docs: 001 plan`,
+  `feat: 001 vault basics`). Constitution changes read
+  `docs: amend constitution to vX.Y.Z (<what changed>)`.
 
 ## Development Workflow & Quality Gates
 
+- Features follow Spec Kit: `/speckit-specify` (PRD) → `/speckit-clarify` (as needed) →
+  `/speckit-plan` (TRD) → `/speckit-tasks` → `/speckit-implement`. Specs are committed under
+  `specs/`, with the visuals Principle X requires. Work never happens on `main`.
 - Every plan produced by `/speckit-plan` MUST pass a Constitution Check against Principles
-  I–VII before research and again after design. Any deviation MUST be recorded in the plan's
+  I–XI before research and again after design. Any deviation MUST be recorded in the plan's
   Complexity Tracking table with a justification; deviations from NON-NEGOTIABLE principles are
   not permitted.
 - Every change touching cryptography, the vault format, key handling, or file saving MUST be
@@ -156,7 +340,9 @@ tests make the guarantees in Principles III–V enforceable.
 - A change that alters the vault format MUST include: a format version bump, an updated format
   specification, a new compatibility fixture, and a migration test from the previous version.
 - CI (or the local pre-merge check) MUST run the full test suite from Principle VII,
-  dependency vulnerability scanning, and a scan for accidental secret or plaintext logging.
+  `golangci-lint` with the layer rules from Principle VIII, dependency vulnerability scanning,
+  and a scan for accidental secret or plaintext logging.
+- Code review MUST reject nested private call chains and wrapper-only functions (Principle IX).
 - Releases MUST state the vault format version they read and write.
 
 ## Governance
@@ -176,4 +362,4 @@ tests make the guarantees in Principles III–V enforceable.
   CRITICAL. Any added complexity MUST be justified against Principle II's single-file model and
   the minimal-dependency rule.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
