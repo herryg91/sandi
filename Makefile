@@ -75,12 +75,13 @@ mac-check:
 # Release: `make release` builds every platform into release/v$(VERSION)/ (git ignores release/).
 # Runs on macOS. The version comes from FyneApp.toml; the tag v$(VERSION) must point at HEAD.
 #   KEYSTORE          Android signing keystore, kept outside the repository (default ~/sandi-release.jks)
-#   KEY_NAME          its key alias (default sandi); fyne asks for the passwords on the terminal
+#   KEY_NAME          its key alias (default sandi); apksigner asks for the password on the terminal
 #   SIGN_ID           optional "Developer ID Application" identity; without it the .app is signed ad hoc
 #   MINGW_CC          C cross-compiler for Windows (brew install mingw-w64)
 #   ANDROID_HOME      Android SDK (default ~/Library/Android/sdk)
 #   ANDROID_NDK_HOME  NDK r27 (default: the newest NDK in the SDK)
 #   ANDROID_ARCHS     one APK per CPU type, so each is small (default: arm64 arm)
+#   JAVA_HOME         a Java runtime for apksigner (default: the system's, else Android Studio's)
 # ---------------------------------------------------------------------------------------------
 VERSION          := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' FyneApp.toml)
 DIST             := release/v$(VERSION)
@@ -94,6 +95,8 @@ ANDROID_HOME     ?= $(HOME)/Library/Android/sdk
 ANDROID_NDK_HOME ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
 ANDROID_ARCHS    ?= arm64 arm
 AAPT2_DIR        := $(dir $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*/aapt2))))
+STUDIO_JAVA      := /Applications/Android Studio.app/Contents/jbr/Contents/Home
+JAVA_HOME        ?= $(shell /usr/libexec/java_home 2>/dev/null || { test -d "$(STUDIO_JAVA)" && echo "$(STUDIO_JAVA)"; })
 # fyne package -release rewrites FyneApp.toml (it bumps Build); every fyne call puts it back.
 FYNE_KEEP_TOML   = cp FyneApp.toml $(WORK)/FyneApp.toml.bak
 FYNE_RESTORE     = cp $(WORK)/FyneApp.toml.bak FyneApp.toml
@@ -135,19 +138,30 @@ release-windows:
 	$(FYNE_KEEP_TOML); CGO_ENABLED=1 GOARCH=amd64 CC=$(MINGW_CC) "$(FYNE)" package -os windows -name Sandi -release; s=$$?; $(FYNE_RESTORE); exit $$s
 	mv Sandi.exe $(DIST)/Sandi-v$(VERSION)-windows-amd64.exe
 
-# Android: one APK per CPU type in ANDROID_ARCHS, each signed with the release keystore (fyne asks
-# for the passwords once per APK), then checked for permissions.
+# Android: one APK per CPU type in ANDROID_ARCHS. `fyne release` makes a Play Store bundle (.aab,
+# it needs bundletool), so the APK is built with `fyne package` without debug info (-ldflags=-w,
+# as fyne's release mode does), checked for permissions and for debuggable, then aligned and signed
+# with the release keystore by apksigner. The password is asked once, not echoed, and handed to
+# apksigner in an environment variable that ends with the recipe.
 release-android:
 	@test -f "$(KEYSTORE)" || { echo "release-android: keystore $(KEYSTORE) not found (set KEYSTORE=...)"; exit 1; }
 	@test -f "$(ANDROID_NDK_HOME)/source.properties" || { echo "release-android: no NDK at '$(ANDROID_NDK_HOME)'; set ANDROID_NDK_HOME to an NDK r27"; exit 1; }
+	@test -x "$(AAPT2_DIR)apksigner" || { echo "release-android: no apksigner in the Android build-tools"; exit 1; }
+	@test -x "$(JAVA_HOME)/bin/java" || { echo "release-android: no Java runtime for apksigner; set JAVA_HOME (Android Studio has one)"; exit 1; }
 	@mkdir -p $(DIST) $(WORK)
-	@for arch in $(ANDROID_ARCHS); do \
+	@printf "Keystore password for $(KEYSTORE): "; stty -echo 2>/dev/null; read -r SANDI_KS_PASS; stty echo 2>/dev/null; echo; \
+	export SANDI_KS_PASS; \
+	for arch in $(ANDROID_ARCHS); do \
 		echo "release-android: $$arch"; \
-		rm -f Sandi.apk; \
-		$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" release -os android/$$arch -app-id $(APP_ID) -name Sandi -keystore "$(KEYSTORE)" -key-name $(KEY_NAME); s=$$?; $(FYNE_RESTORE); \
+		rm -f Sandi.apk $(WORK)/aligned.apk; \
+		$(FYNE_KEEP_TOML); GOFLAGS=-ldflags=-w ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" package -os android/$$arch -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); \
 		[ $$s -eq 0 ] || exit $$s; \
 		PATH="$(AAPT2_DIR):$$PATH" $(MAKE) --no-print-directory apk-check || exit 1; \
-		mv Sandi.apk $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk; \
+		if "$(AAPT2_DIR)aapt2" dump badging Sandi.apk | grep -q application-debuggable; then echo "release-android: the APK is debuggable"; exit 1; fi; \
+		"$(AAPT2_DIR)zipalign" -P 16 -f 4 Sandi.apk $(WORK)/aligned.apk || exit 1; \
+		JAVA_HOME="$(JAVA_HOME)" "$(AAPT2_DIR)apksigner" sign --ks "$(KEYSTORE)" --ks-key-alias $(KEY_NAME) --ks-pass env:SANDI_KS_PASS --out $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk $(WORK)/aligned.apk || exit 1; \
+		JAVA_HOME="$(JAVA_HOME)" "$(AAPT2_DIR)apksigner" verify $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk || exit 1; \
+		rm -f Sandi.apk $(WORK)/aligned.apk $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk.idsig; \
 	done
 
 release-sums:
