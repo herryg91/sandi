@@ -51,7 +51,7 @@ Threat IDs `T01`–`T75` are **not** task IDs; task IDs here have three digits (
 Each spike is a throwaway program kept outside the module tree; only its recorded result is
 committed. They block Phase 10 (Android) only, not the desktop stories.
 
-- [ ] T011 [P] Spike the research R8 SAF save journal (write `.tmp`, delete `.bak`, rename vault → `.bak`, rename `.tmp` → vault) on local storage, Google Drive and Dropbox providers, including providers without `FLAG_SUPPORTS_RENAME`; record the result in `specs/001-vault-basics/research.md` R8 and plan.md "Open risks"
+- [X] T011 [P] Spike the research R8 SAF save journal (write `.tmp`, delete `.bak`, rename vault → `.bak`, rename `.tmp` → vault) on local storage, Google Drive and Dropbox providers, including providers without `FLAG_SUPPORTS_RENAME`; record the result in `specs/001-vault-basics/research.md` R8 and plan.md "Open risks"
 - [X] T012 [P] Spike the Android clipboard timer (research R12 options 1–3: `AlarmManager`, a short foreground service, clear on return and on lock); record the result in research.md R12. If only option 3 works, stop and ask the owner to amend SC-007 for Android before Phase 10
 - [X] T013 [P] Spike JNI through `driver.RunNative` from Fyne's NativeActivity: one call each for `FLAG_SECURE`, a `ClipData` with `IS_SENSITIVE`, and `DocumentsContract.createDocument`; record the result in plan.md "Open risks"
 
@@ -261,7 +261,7 @@ alongside Phases 4–9.
 - [ ] T100 Implement `internal/pkg/filestore/journal.go` and `android.go` (build tag `android`): the save journal, recovery on open, the no-rename fallback, as recorded by spike T011
 - [ ] T101 [P] Implement `internal/pkg/clipboard/android.go` (build tag `android`): `ClipData` with `IS_SENSITIVE` (FR-016), `clearPrimaryClip`, an unconditional clear at the timeout (plan.md Complexity Tracking), and the timer mechanism chosen by spike T012
 - [ ] T102 [P] Implement `internal/pkg/androidx/androidx.go` (build tag `android`): `SecureWindow()` sets `FLAG_SECURE` (FR-027), called from `internal/ui/app.go` at start on Android
-- [ ] T103 In `internal/ui/welcome.go` and `internal/ui/create.go`: on Android, pick the folder with the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`, persisted permission) and type the file name
+- [ ] T103 In `internal/ui/welcome.go` and `internal/ui/create.go`: on Android, pick the folder with the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`, persisted permission) and type the file name; refuse a tree whose authority is not `com.android.externalstorage.documents` with the FR-002a message; show the location as a readable path (FR-003a: document id `primary:Documents/x.sandi` → "Internal storage › Documents › x.sandi", any other volume → "SD card › …") after create, on the unlock screen and in Settings
 - [ ] T104 Build with `make apk`; run `make apk-check` (no permissions, T38) and the Android walkthrough in quickstart.md §3; record the unlock time in research.md R4
 - [ ] T105 Update `docs/system/android.md` (SAF journal, clipboard behaviour, secure window, no permissions), `docs/howitwork/clipboard.md`, `docs/threat-model.md` (T38), `docs/README.md`
 

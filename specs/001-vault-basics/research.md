@@ -203,8 +203,39 @@ but has no create, rename or delete (verified).
     deletes the old one, so `AndroidContext.Ctx` is valid only during one `RunNative` call.
     `internal/pkg/saf` keeps its own global reference to `getApplicationContext()` for the
     `ContentResolver`.
-  - **Still open:** Google Drive and Dropbox. They need a signed-in account on the test device;
-    T011 stays open until they are tested.
+- **Spike result, Dropbox** (T011, same day, Dropbox app with a signed-in account):
+  - **Fyne rejects the folder.** The provider authority is
+    `com.dropbox.product.android.dbapp.document_provider.documents`; Fyne's `ParseURI` refuses the
+    `_` in the host ("failed to validate host"), so the folder picker returns an error. Fyne uses a
+    repository's own parser when it has one, so Sandi wraps Fyne's `content` repository
+    (`repository.ForScheme("content")`) in one that adds a lenient `ParseURI` and forwards every
+    other method. With that, the pick works and the tree is `read=true write=true`.
+  - **Uploads are asynchronous.** A new document reports `flags=0x0` for about 2.5 s, until its
+    upload is done; renaming or deleting it before then fails with `FileNotFoundException:
+    invalid path`, and a run that did not wait lost the vault once.
+  - **With a wait** (poll the folder until the new or renamed name reports non-zero flags), the
+    whole journal works: two saves, the crash after step 3 and its recovery, the crash after step
+    1. A rename takes about 2.3 s, so one save takes about 10 s.
+  - **Never write in place on Dropbox.** Rewriting an existing document with `"wt"` made it drop
+    out of the listing for a while and left a stray `spike.sandi (1).tmp`. The journal only writes
+    new documents, so it is not affected; the no-rename fallback is not needed (rename works).
+  - Name clashes give `dup_8060721200878478303.sandi`, not `dup (1).sandi`; the name check after
+    every create and rename catches both.
+- **Spike result, Google Drive** (T011, same day, Drive app with a signed-in account):
+  - **Drive offers no folders to apps.** It is missing from the `ACTION_OPEN_DOCUMENT_TREE` picker;
+    only device storage and Dropbox are listed. So no `.tmp` or `.bak` next to the vault, and the
+    R8 journal cannot run on Drive.
+  - Through `ACTION_CREATE_DOCUMENT` (a single file, `flags=0x1c7`), writing in place with
+    `"wt"` and `openFileDescriptor` with `sync()` work and read back.
+  - `renameDocument` returns, but afterwards the app has lost its grant to the file: queries
+    return nothing and `deleteDocument` fails with `SecurityException` (needs `MANAGE_DOCUMENTS`).
+    Sandi never renames a single-file document.
+- **Decision (2026-12-16, owner)**: for now, Sandi on Android creates and opens vaults **only in
+  folders on the device's own storage** (`com.android.externalstorage.documents`, internal storage
+  or an SD card), where the journal is proven. Google Drive and Dropbox are not used directly: the
+  user copies the file to or from them by hand. The app always shows where the file is, as a path
+  the user can find again in a file manager (FR-003a). Dropbox could be added later with the two
+  changes recorded above; Drive needs a different save design or an exception to Principle II.
 - **Alternatives**:
   - Write in place with no journal (breaks SC-006).
   - Copy to app-private storage and sync back (a hidden side file, which breaks Principle II).
