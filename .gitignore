@@ -38,4 +38,12 @@ Thumbs.db
 *.sandi.bak
 !testdata/vault-v1.sandi
 
-build/
+# Build output, except the macOS entitlements that make mac-sign uses
+/build/*
+!/build/darwin/
+
+# Never commit a signing key: the Android release keystore lives outside the repository
+*.jks
+*.keystore
+*.p12
+*.pem
