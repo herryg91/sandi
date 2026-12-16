@@ -62,6 +62,11 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 
 ## Testing on an emulator
 
+- `make emulator` starts the emulator and waits until it has booted; `make apk apk-install`
+  builds a test APK, installs it and opens Sandi. `AVD=<name>` picks another emulator.
+- A release APK is signed with another key than a test APK, so Android refuses one over the
+  other: uninstall Sandi first (`adb uninstall io.github.herryg91.sandi`), which deletes the
+  app's settings but not the vault files.
 - Screenshots of the real app are black (the secure window). To look at the screens during a
   manual test, build once with `secureWindow` doing nothing, and never commit that change.
 - `adb shell input text` typed into a Fyne field can come out doubled; the on-screen keyboard

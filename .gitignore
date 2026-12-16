@@ -45,7 +45,7 @@ Thumbs.db
 # Release builds (.app, .exe, .apk) are uploaded to GitHub Releases, not committed
 /release/
 
-# Never commit a signing key: the Android release keystore lives outside the repository
+# Never commit a signing key: the Android release keystore sits in release/ (ignored above)
 *.jks
 *.keystore
 *.p12

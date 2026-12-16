@@ -31,6 +31,8 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make run` | builds, then runs with a throwaway home folder, so no real preference is touched |
 | `make apk` | a test Android package `Sandi.apk` (app ID `io.github.herryg91.sandi`) signed with the debug key, with the repository's `AndroidManifest.xml`. Only for arm64 by default (about 32 MB); `APK_ARCH=arm`, `amd64` or `386` picks another CPU type, `APK_ARCH=` puts all four in one APK (about 128 MB) |
 | `make apk-check` | fails if the APK declares any permission (research R15) |
+| `make emulator` | starts the Android emulator (`AVD`, default: the first one Android Studio made) and waits until it has booted; it keeps running in its own window |
+| `make apk-install` | installs `Sandi.apk` on the running emulator or a phone on USB (`adb`), then opens Sandi |
 | `make mac-app` | packages `Sandi.app` with the fyne tool |
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
@@ -57,14 +59,16 @@ and `Icon.png` and the fyne tool are present.
 |---|---|---|
 | Xcode Command Line Tools | macOS build, `lipo`, `codesign` | `SIGN_ID` (optional): a Developer ID identity; without it the app is signed ad hoc |
 | MinGW-w64 (`brew install mingw-w64`) | Windows build | `MINGW_CC` |
-| Android SDK with build-tools, NDK r27, Java (Android Studio's is enough), the release keystore | `make release-android` | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `KEYSTORE` (default `~/sandi-release.jks`), `KEY_NAME` (default `sandi`) |
+| Android SDK with build-tools, NDK r27, Java (Android Studio's is enough), the release keystore | `make release-android` | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `KEYSTORE` (default `release/sandi-release.jks`), `KEY_NAME` (default `sandi`) |
 
 Each Android APK holds the code for one CPU type only, so it is about a quarter of an APK that
 holds all four. `ANDROID_ARCHS` (default `arm64 arm`) sets which ones are built. `fyne release`
 would make a Play Store bundle (`.aab`, which needs bundletool), so `make release-android` builds
 each APK with `fyne package` without debug info, refuses one that is debuggable or declares a
 permission, then aligns it with `zipalign` and signs it with `apksigner` from the Android
-build-tools. It asks for the keystore password once, on the terminal. `apksigner` needs Java:
+build-tools. It asks for the keystore password once, on the terminal. The keystore is
+`release/sandi-release.jks` by default; git ignores `release/` and every `.jks` file, so it is never
+committed, and deleting `release/` deletes it too: keep a copy elsewhere. `apksigner` needs Java:
 the system's, or Android Studio's own runtime, found by default (`JAVA_HOME` sets another).
 `fyne package -release` rewrites `FyneApp.toml`; the release targets put it back after every fyne
 call.
