@@ -42,7 +42,7 @@ func (a *App) Unlock() {
 	}
 	unlock.OnTapped = func() { pw.OnSubmitted(pw.Text) }
 	name := NewText(TextStrong, a.name).Truncate()
-	where := NewText(TextMeta, shortPath(a.loc)).Truncate()
+	where := NewText(TextMeta, shortPath(a.loc)).Wrap() // the whole path: the user must be able to find the file (FR-003a)
 	vault := container.New(column{}, name, where)
 	head := container.New(row{gap: space3, grow: vault}, NewLockmark(), vault)
 	card := cardSurface.around(container.New(column{gap: space4},

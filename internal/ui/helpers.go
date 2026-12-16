@@ -17,6 +17,7 @@ import (
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/saf"
 )
 
 // message is the text the user sees for an error: the message from contracts/errors.md, without the code.
@@ -42,12 +43,16 @@ func location(u fyne.URI) vault.Location {
 	return vault.Location((&url.URL{Scheme: "file", Path: p}).String())
 }
 
-// shortPath is where a vault is, as the unlock screen shows it: the home folder becomes ~, and a
-// location that is not a local file shows only its name.
+// shortPath is where a vault is, as the screens show it: the home folder becomes ~; an Android
+// location reads as a file manager shows it, "Internal storage › Documents › x.sandi" (FR-003a);
+// any other location shows only its name.
 func shortPath(loc vault.Location) string {
 	u, err := url.Parse(string(loc))
 	if err != nil {
 		return string(loc)
+	}
+	if u.Scheme == "content" {
+		return saf.Readable(string(loc))
 	}
 	if u.Scheme != "file" {
 		return path.Base(u.Path)

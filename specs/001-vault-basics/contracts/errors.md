@@ -13,6 +13,7 @@ entry title or a file's contents.
 | `VAULT_UNREADABLE` | Could not read the vault file | an I/O error, or a cloud file not yet downloaded | Edge cases |
 | `VAULT_EXISTS` | A file with this name already exists. Choose another name | create onto an existing file | Story 1 #4 |
 | `VAULT_NO_WRITE_PERMISSION` | Can't save: Sandi has no permission to write to this folder | any save in a read-only folder | Edge cases |
+| `VAULT_FOLDER_NOT_LOCAL` | On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself. | on Android, a folder picked from another provider, such as Dropbox | FR-002a |
 | `VAULT_CHANGED_ON_DISK` | This vault was changed on another device | the fingerprint differs on save; opens the three-choice dialog | Story 6, FR-023 |
 | `VAULT_SAVE_FAILED` | Could not save the vault. Your change is kept until the vault locks | any other write error | FR-024 |
 | `VAULT_LOCKED` | The vault is locked | a call that needs Unlocked (e.g. a timer racing a lock) | — |

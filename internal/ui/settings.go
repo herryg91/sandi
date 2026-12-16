@@ -52,6 +52,7 @@ func (a *App) Settings() {
 	})
 	panel := container.New(column{gap: space4},
 		NewText(TextTitle, "Settings"),
+		NewField("Vault file", NewText(TextPath, shortPath(a.loc)).Wrap()),
 		NewField("Auto-lock after (1–60 minutes)", NewInput(autoLock, nil, NewText(TextMuted, "min"))),
 		NewField("Clear clipboard after (10–30 seconds)", NewInput(clip, nil, NewText(TextMuted, "s"))),
 		NewField("Generator default length (8–128)", NewInput(length, nil, nil)),

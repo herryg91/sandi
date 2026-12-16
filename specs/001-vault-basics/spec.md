@@ -65,9 +65,9 @@ close the app, reopen it, unlock with the master password, and see both entries 
 ### User Story 2 - Open the vault on any device and copy a password (Priority: P1)
 
 The user opens an existing vault file from any location, on the laptop or the Android phone
-(for example from a Google Drive folder), unlocks it with the master password, finds an entry by
-typing part of its name, and copies the username or password. The clipboard is cleared
-automatically after a short time.
+(for example from a Google Drive folder on the laptop, or a folder on the phone), unlocks it with
+the master password, finds an entry by typing part of its name, and copies the username or
+password. The clipboard is cleared automatically after a short time.
 
 **Why this priority**: This is the daily use: "what's my password for X?" It is also what makes
 the vault portable between laptop and phone.
@@ -240,6 +240,9 @@ lock and unlock on another device, and check both apply there.
 - **Vault file not yet downloaded** by the cloud app on the phone: the system file picker handles
   the download; if the file cannot be read, the app shows "Could not read the vault file" and
   does not create or change anything.
+- **Vault in Google Drive or Dropbox on Android**: not opened directly for now (FR-002a). The
+  user copies the file into a folder on the phone, and copies it back after changes; the two
+  copies can differ until they do.
 - **No write permission** to the vault's folder: unlocking works read-only; any change shows
   "Can't save: Sandi has no permission to write to this folder" and offers to pick the folder
   again.
@@ -265,10 +268,18 @@ lock and unlock on another device, and check both apply there.
   through the system save dialog and on Android through the system file picker (folder access).
 - **FR-002**: Users MUST be able to open an existing vault file from any location the system file
   picker can reach, including folders synced by Google Drive, Dropbox, OneDrive, or Syncthing.
+- **FR-002a**: On Android, for now, vaults MUST be created and opened only in folders on the
+  device's own storage (internal storage or an SD card). A folder from another provider, such as
+  Dropbox, is refused with: "On Android, Sandi saves to this device only. Choose a folder on the
+  device, then copy the file to Google Drive or Dropbox yourself." (research R8)
 - **FR-003**: The app MUST remember the location of the last opened vault (location only, no vault
   content) and offer it at start-up.
-- **FR-004**: The app MUST NOT refuse or alter a vault because of where it is stored, and MUST NOT
-  connect to any network or cloud service (Constitution I).
+- **FR-003a**: The app MUST show where the vault file is, as a path the user can find again in a
+  file manager (for example "Internal storage › Documents › passwords.sandi"): when the vault is
+  created, on the unlock screen, and in Settings.
+- **FR-004**: The app MUST NOT refuse (except as FR-002a states for Android) or alter a vault
+  because of where it is stored, and MUST NOT connect to any network or cloud service
+  (Constitution I).
 - **FR-005**: All entries and settings MUST live in the single vault file, encrypted, including
   titles, URLs, usernames, and notes (Constitution II, III).
 

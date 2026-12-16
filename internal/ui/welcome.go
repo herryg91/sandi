@@ -6,7 +6,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
+
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 // Welcome is the first screen on a device with no vault yet; errText says why the last vault is gone.
@@ -31,21 +32,17 @@ func (a *App) Welcome(errText string) {
 		container.NewCenter(mark),
 		container.New(inset{bottom: space2}, NewText(TextMuted, "One password to remember.").Center()),
 		create, open,
-		container.New(inset{top: space2}, NewText(TextCaption, "Your vault is one encrypted file. Put it anywhere: a local folder, Google Drive, Dropbox, a USB drive.").Wrap().Center()),
+		container.New(inset{top: space2}, NewText(TextCaption, placeHint).Wrap().Center()),
 		NewText(TextError, errText).Wrap().Center(),
 	)
 	a.show(tok.vault, NewPage(container.New(capped{width: 300, middle: true}, col)))
 	a.blink.Start()
 }
 
-// OpenPicker opens a vault from any folder the system file picker reaches, cloud folders included (Story 2).
+// OpenPicker opens a vault from any folder the system picker reaches: cloud folders included on
+// desktop, the device's own storage on Android (Story 2, FR-002a).
 func (a *App) OpenPicker() {
-	d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
-		if err != nil || r == nil {
-			return
-		}
-		loc := location(r.URI())
-		_ = r.Close()
+	a.pickVault(func(loc vault.Location) {
 		v, err := a.cases.Access.OpenVault(a.ctx, loc)
 		if err != nil {
 			a.notify("Could not open the vault", message(err))
@@ -53,7 +50,5 @@ func (a *App) OpenPicker() {
 		}
 		a.loc, a.name = v.Location, v.Name
 		a.Unlock()
-	}, a.Win)
-	d.Resize(fyne.NewSize(760, 520))
-	d.Show()
+	})
 }

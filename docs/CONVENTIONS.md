@@ -27,8 +27,9 @@ testdata/               the format fixtures
   repository interface; the repository package imports the domain, never the reverse.
 - `ui` calls usecases only. It may import a domain package **for its types** (the usecase
   contracts return `vault.EntrySummary`, `vault.Location`, `vault.Settings`), never a repository
-  and never `internal/pkg` except `apperror`. It never holds an `IVault`: only `main.go` builds
-  one.
+  and never `internal/pkg` except `apperror` and the platform packages that hold no secrets:
+  `syslock`, and in `platform_android.go` also `saf` and `androidx` (`helpers.go` uses
+  `saf.Readable` to show a location). It never holds an `IVault`: only `main.go` builds one.
 - Usecases and domains use `internal/pkg` through interfaces, so tests replace them with fakes.
 - Two domains never import each other. `preference` stores the last vault's location as a plain
   string; the `access` usecase turns it into a `vault.Location`.
@@ -169,4 +170,6 @@ usecase/access/
 
 - Platform-specific code is split by file suffix (`_linux.go`, `_windows.go`, `_darwin.go`) or
   build tag (`android`, `!android`), never by `runtime.GOOS` checks in one body.
-- Android calls into Java through `driver.RunNative` and JNI only.
+- Android calls into Java through `driver.RunNative` and JNI only, in `internal/pkg/androidx`.
+- What differs per platform in the UI and in `main` sits in `platform_desktop.go` and
+  `platform_android.go`, with the same function names in both.

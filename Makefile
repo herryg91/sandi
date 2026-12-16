@@ -44,11 +44,15 @@ run: build
 build:
 	$(GO) build -trimpath -ldflags=-buildid= -o sandi .
 
+# A test APK, signed with the debug key; `make release-android` builds the signed ones.
+# APK_ARCH: arm64 (default, phones and Apple Silicon emulators), arm, amd64, 386, or "" for all in one.
+APK_ARCH ?= arm64
 apk:
-	fyne package -os android -release -app-id io.github.herryg91.sandi -name Sandi
+	@mkdir -p $(WORK)
+	$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" package -os android$(if $(APK_ARCH),/$(APK_ARCH)) -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); exit $$s
 
 apk-check:
-	@out="$$(aapt2 dump permissions Sandi.apk | grep -i 'uses-permission' || true)"; \
+	@out="$$(PATH="$(AAPT2_DIR):$$PATH" aapt2 dump permissions Sandi.apk | grep -i 'uses-permission' || true)"; \
 	if [ -n "$$out" ]; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
 	echo "apk-check: no permissions"
 
@@ -76,6 +80,7 @@ mac-check:
 #   MINGW_CC          C cross-compiler for Windows (brew install mingw-w64)
 #   ANDROID_HOME      Android SDK (default ~/Library/Android/sdk)
 #   ANDROID_NDK_HOME  NDK r27 (default: the newest NDK in the SDK)
+#   ANDROID_ARCHS     one APK per CPU type, so each is small (default: arm64 arm)
 # ---------------------------------------------------------------------------------------------
 VERSION          := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' FyneApp.toml)
 DIST             := release/v$(VERSION)
@@ -87,13 +92,13 @@ MINGW_CC         ?= x86_64-w64-mingw32-gcc
 FYNE             ?= $(firstword $(shell command -v fyne) $(shell $(GO) env GOPATH)/bin/fyne)
 ANDROID_HOME     ?= $(HOME)/Library/Android/sdk
 ANDROID_NDK_HOME ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
+ANDROID_ARCHS    ?= arm64 arm
 AAPT2_DIR        := $(dir $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*/aapt2))))
 # fyne package -release rewrites FyneApp.toml (it bumps Build); every fyne call puts it back.
 FYNE_KEEP_TOML   = cp FyneApp.toml $(WORK)/FyneApp.toml.bak
 FYNE_RESTORE     = cp $(WORK)/FyneApp.toml.bak FyneApp.toml
 
-# Android is not in the release yet: its file store and clipboard are spec 001 Phase 10.
-release: release-check release-mac release-windows release-sums
+release: release-check release-mac release-windows release-android release-sums
 	@echo "release: $(DIST) is ready; upload its files to the GitHub Release of v$(VERSION)"
 	@ls -lh $(DIST)
 
@@ -130,16 +135,20 @@ release-windows:
 	$(FYNE_KEEP_TOML); CGO_ENABLED=1 GOARCH=amd64 CC=$(MINGW_CC) "$(FYNE)" package -os windows -name Sandi -release; s=$$?; $(FYNE_RESTORE); exit $$s
 	mv Sandi.exe $(DIST)/Sandi-v$(VERSION)-windows-amd64.exe
 
-# Android: built and signed with the release keystore, then checked for permissions.
-# It fails until spec 001 Phase 10 adds the Android file store and clipboard.
+# Android: one APK per CPU type in ANDROID_ARCHS, each signed with the release keystore (fyne asks
+# for the passwords once per APK), then checked for permissions.
 release-android:
 	@test -f "$(KEYSTORE)" || { echo "release-android: keystore $(KEYSTORE) not found (set KEYSTORE=...)"; exit 1; }
 	@test -f "$(ANDROID_NDK_HOME)/source.properties" || { echo "release-android: no NDK at '$(ANDROID_NDK_HOME)'; set ANDROID_NDK_HOME to an NDK r27"; exit 1; }
 	@mkdir -p $(DIST) $(WORK)
-	rm -f Sandi.apk
-	$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" release -os android -app-id $(APP_ID) -name Sandi -keystore "$(KEYSTORE)" -key-name $(KEY_NAME); s=$$?; $(FYNE_RESTORE); exit $$s
-	PATH="$(AAPT2_DIR):$$PATH" $(MAKE) --no-print-directory apk-check
-	mv Sandi.apk $(DIST)/Sandi-v$(VERSION)-android.apk
+	@for arch in $(ANDROID_ARCHS); do \
+		echo "release-android: $$arch"; \
+		rm -f Sandi.apk; \
+		$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" release -os android/$$arch -app-id $(APP_ID) -name Sandi -keystore "$(KEYSTORE)" -key-name $(KEY_NAME); s=$$?; $(FYNE_RESTORE); \
+		[ $$s -eq 0 ] || exit $$s; \
+		PATH="$(AAPT2_DIR):$$PATH" $(MAKE) --no-print-directory apk-check || exit 1; \
+		mv Sandi.apk $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk; \
+	done
 
 release-sums:
 	cd $(DIST) && rm -f SHA256SUMS && shasum -a 256 Sandi-* > SHA256SUMS && cat SHA256SUMS

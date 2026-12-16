@@ -65,6 +65,7 @@ func New(fa fyne.App, cases Cases) *App {
 	if a.mobile {
 		fa.Lifecycle().SetOnExitedForeground(func() { a.cases.Access.Background(a.ctx) })
 		fa.Lifecycle().SetOnEnteredForeground(func() {
+			go secureWindow()
 			if locked, err := a.cases.Access.Foreground(a.ctx); err == nil && locked {
 				a.locked()
 			}

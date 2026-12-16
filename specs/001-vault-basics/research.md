@@ -96,6 +96,9 @@ package without opening connections and the plan documents why. This is that rec
     the phone. If the phone unlocks in under 1 s, iterations are raised for new vaults.
   - XChaCha20's 24-byte nonce is safe to pick at random on every save, and it is constant-time in
     software on phones without AES instructions.
+- **Measured on Android** (T104, 2026-12-16): the Android 15 arm64 emulator on an Apple Silicon
+  Mac unlocks in under 0.7 s, screen included. An emulator on a laptop is not a mid-range phone,
+  so the iterations stay as they are; the reference phone measurement is still to do.
 - **Alternatives**: AES-256-GCM (also allowed; its 12-byte random nonce has a smaller safety
   margin and depends on hardware AES for constant time).
 
@@ -182,6 +185,60 @@ but has no create, rename or delete (verified).
   `.bak`, and the vault can be restored from it.
 - **Spike first** (task 0): test the journal on local storage, Google Drive and Dropbox providers
   before building on it.
+- **Spike result, local storage** (T011, 2026-12-16, Android 15 emulator, `ExternalStorageProvider`,
+  APK target SDK 29):
+  - The journal works: steps 1–4, a second save with an existing `.bak`, recovery after a crash
+    after step 3 (rename `.tmp` to the vault), a crash after step 1 (the vault is untouched; the
+    next save removes the leftover `.tmp`), the no-rename fallback (`.bak` rewritten in full, then
+    the vault with `"wt"`), and `openFileDescriptor(uri, "wt")` with `FileDescriptor.sync()`.
+    Each step took 4–170 ms.
+  - Documents report `FLAG_SUPPORTS_WRITE | DELETE | RENAME` (`0x146`).
+  - **Names never overwrite.** `createDocument` with a name that exists returns `dup (1).sandi`;
+    `renameDocument` onto a name that exists gives `ren-b (1).sandi`. So the journal deletes a
+    leftover `.tmp` before step 1 and the `.bak` before step 3, and checks the display name after
+    every create and rename; a different name is a save failure.
+  - The provider reports `.bak` as `application/x-trash` (it goes by the extension). Harmless.
+  - **Write permission.** Fyne's folder picker persists only `FLAG_GRANT_READ_URI_PERMISSION`
+    (`GoNativeActivity.onActivityResult`), and right after the pick no persisted grant was listed.
+    `internal/pkg/saf` calls `takePersistableUriPermission(tree, READ | WRITE)` itself right after
+    the pick. With that, after a restart the tree is `read=true write=true` and the journal runs.
+  - **Context.** Fyne makes a new global reference to the activity on every `onResume` and
+    deletes the old one, so `AndroidContext.Ctx` is valid only during one `RunNative` call.
+    `internal/pkg/saf` keeps its own global reference to `getApplicationContext()` for the
+    `ContentResolver`.
+- **Spike result, Dropbox** (T011, same day, Dropbox app with a signed-in account):
+  - **Fyne rejects the folder.** The provider authority is
+    `com.dropbox.product.android.dbapp.document_provider.documents`; Fyne's `ParseURI` refuses the
+    `_` in the host ("failed to validate host"), so the folder picker returns an error. Fyne uses a
+    repository's own parser when it has one, so Sandi wraps Fyne's `content` repository
+    (`repository.ForScheme("content")`) in one that adds a lenient `ParseURI` and forwards every
+    other method. With that, the pick works and the tree is `read=true write=true`.
+  - **Uploads are asynchronous.** A new document reports `flags=0x0` for about 2.5 s, until its
+    upload is done; renaming or deleting it before then fails with `FileNotFoundException:
+    invalid path`, and a run that did not wait lost the vault once.
+  - **With a wait** (poll the folder until the new or renamed name reports non-zero flags), the
+    whole journal works: two saves, the crash after step 3 and its recovery, the crash after step
+    1. A rename takes about 2.3 s, so one save takes about 10 s.
+  - **Never write in place on Dropbox.** Rewriting an existing document with `"wt"` made it drop
+    out of the listing for a while and left a stray `spike.sandi (1).tmp`. The journal only writes
+    new documents, so it is not affected; the no-rename fallback is not needed (rename works).
+  - Name clashes give `dup_8060721200878478303.sandi`, not `dup (1).sandi`; the name check after
+    every create and rename catches both.
+- **Spike result, Google Drive** (T011, same day, Drive app with a signed-in account):
+  - **Drive offers no folders to apps.** It is missing from the `ACTION_OPEN_DOCUMENT_TREE` picker;
+    only device storage and Dropbox are listed. So no `.tmp` or `.bak` next to the vault, and the
+    R8 journal cannot run on Drive.
+  - Through `ACTION_CREATE_DOCUMENT` (a single file, `flags=0x1c7`), writing in place with
+    `"wt"` and `openFileDescriptor` with `sync()` work and read back.
+  - `renameDocument` returns, but afterwards the app has lost its grant to the file: queries
+    return nothing and `deleteDocument` fails with `SecurityException` (needs `MANAGE_DOCUMENTS`).
+    Sandi never renames a single-file document.
+- **Decision (2026-12-16, owner)**: for now, Sandi on Android creates and opens vaults **only in
+  folders on the device's own storage** (`com.android.externalstorage.documents`, internal storage
+  or an SD card), where the journal is proven. Google Drive and Dropbox are not used directly: the
+  user copies the file to or from them by hand. The app always shows where the file is, as a path
+  the user can find again in a file manager (FR-003a). Dropbox could be added later with the two
+  changes recorded above; Drive needs a different save design or an exception to Principle II.
 - **Alternatives**:
   - Write in place with no journal (breaks SC-006).
   - Copy to app-private storage and sync back (a hidden side file, which breaks Principle II).
@@ -248,6 +305,35 @@ but has no create, rename or delete (verified).
     3. Fallback: clear on return to the foreground and on lock, and rely on Android 13+
        auto-clear. This fallback would mean amending SC-007 for Android.
   - The spike result is recorded here before implementation.
+- **Spike result** (T012, 2026-12-16, Android 15 emulator, APK target SDK 29 as fyne tool v1.7.5
+  writes it, cached-apps freezer on with a 10 s debounce):
+  - `ClipData` with `IS_SENSITIVE` reads back as sensitive, and the system's clipboard preview
+    shows `••••••`. `clearPrimaryClip` from the background works.
+  - After Home only, the app is the "previous app", not cached, and is not frozen: the Go timer
+    fires at 30.0 s.
+  - After switching to two other apps, the app is cached and frozen 10 s later. The Go timer
+    alone does not fire: the copied value was still there 67 s after the copy.
+  - Option 1 with Fyne's `App.ScheduleNotification` (`setAndAllowWhileIdle`, inexact) wakes the
+    process, but the timer fired 52.6 s after the copy: 22.6 s late, so SC-007 fails.
+  - Option 1 with an **exact** alarm: `AlarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP)` through
+    JNI, with `PendingIntent.getBroadcast` to Fyne's `org.golang.app.FyneNotificationReceiver`
+    (already in `AndroidManifest.xml`). `canScheduleExactAlarms` is true, the timer fired 30.1 s
+    after the copy, and the clipboard was empty afterwards. SC-007 holds. No notification showed
+    (Sandi declares no `POST_NOTIFICATIONS`), and reopening the app showed no permission prompt.
+  - Option 2 is not possible: a foreground service needs the `FOREGROUND_SERVICE` permission
+    (against R15) and a `Service` class the fyne packager cannot add.
+  - **Decision**: option 1 with the exact alarm, plus option 3 as a backstop (clear on return to
+    the foreground and on lock). SC-007 stays as it is.
+  - **Limits**:
+    - Exact alarms need no permission only while the APK targets SDK < 31. If a later fyne tool
+      raises the target, they need `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`, which breaks R15:
+      revisit this decision then.
+    - On Android 10–12, notifications are allowed by default, so Fyne's receiver posts an empty
+      notification when the alarm fires. The woken app cancels it. Not tested: no emulator image
+      below Android 15 here.
+    - If the system kills the process rather than freezing it, no Go code runs until the app is
+      opened again (option 3), and the clipboard relies on the system's own auto-clear.
+    - Tested on an emulator only; a physical device test is part of T104.
 
 ## R13. Master password strength
 

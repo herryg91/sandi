@@ -13,6 +13,7 @@ const (
 	VaultUnreadable               Code = "VAULT_UNREADABLE"
 	VaultExists                   Code = "VAULT_EXISTS"
 	VaultNoWritePermission        Code = "VAULT_NO_WRITE_PERMISSION"
+	VaultFolderNotLocal           Code = "VAULT_FOLDER_NOT_LOCAL"
 	VaultChangedOnDisk            Code = "VAULT_CHANGED_ON_DISK"
 	VaultSaveFailed               Code = "VAULT_SAVE_FAILED"
 	VaultLocked                   Code = "VAULT_LOCKED"
@@ -37,6 +38,7 @@ var Messages = map[Code]string{
 	VaultUnreadable:               "Could not read the vault file",
 	VaultExists:                   "A file with this name already exists. Choose another name",
 	VaultNoWritePermission:        "Can't save: Sandi has no permission to write to this folder",
+	VaultFolderNotLocal:           "On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself.",
 	VaultChangedOnDisk:            "This vault was changed on another device",
 	VaultSaveFailed:               "Could not save the vault. Your change is kept until the vault locks",
 	VaultLocked:                   "The vault is locked",

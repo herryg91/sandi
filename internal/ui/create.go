@@ -1,14 +1,11 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/storage"
 
 	"github.com/herryg91/sandi/internal/usecase/access"
 )
@@ -19,14 +16,14 @@ import (
 func (a *App) Create() {
 	a.wipe()
 	a.Win.SetTitle("Sandi")
-	var folder fyne.ListableURI
-	if home, err := os.UserHomeDir(); err == nil {
-		folder, _ = storage.ListerForURI(storage.NewFileURI(home))
-	}
+	folder := startFolder()
 	name := "Passwords.sandi"
-	where := NewText(TextPath, " ").Truncate()
+	// The whole path, wrapped: on Android it is the only place that says where the file goes (FR-003a).
+	where := NewText(TextPath, "Choose a folder").Wrap()
 	if folder != nil {
-		where.SetText(shortPath(location(folder)) + string(filepath.Separator) + name)
+		if loc, err := childLocation(folder, name); err == nil {
+			where.SetText(shortPath(loc))
+		}
 	}
 	change := NewButton("Change", ButtonText, nil)
 	master := NewPasswordEntry("")
@@ -50,20 +47,30 @@ func (a *App) Create() {
 	})
 	change.OnTapped = func() {
 		// The folder and the file name, in a dialog of their own.
-		at := NewText(TextPath, " ").Truncate()
+		at := NewText(TextPath, " ").Wrap()
 		if folder != nil {
 			at.SetText(shortPath(location(folder)))
 		}
 		picked := folder
 		file := NewEntry("Passwords.sandi")
 		file.SetText(name)
+		bad := NewText(TextError, "").Wrap()
 		choose := NewButton("Choose folder", ButtonText, func() {
 			d := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
-				if err != nil || u == nil {
+				if err == nil && u == nil {
 					return
 				}
-				picked = u
-				at.SetText(shortPath(location(u)))
+				// On Android the picker answers off the UI thread, and taking the folder calls Java.
+				err = takeFolder(u, err)
+				fyne.Do(func() {
+					if err != nil {
+						bad.SetText(message(err))
+						return
+					}
+					bad.SetText("")
+					picked = u
+					at.SetText(shortPath(location(u)))
+				})
 			}, a.Win)
 			if picked != nil {
 				d.SetLocation(picked)
@@ -77,6 +84,7 @@ func (a *App) Create() {
 			NewText(TextDialogTitle, "Vault file"),
 			NewField("Folder", NewWell(at, choose)),
 			NewField("File name", NewInput(file, nil, nil)),
+			bad,
 			container.New(inset{top: space1}, container.New(row{gap: space3}, use, cancel)),
 		)
 		cancel.OnTapped = m.Close
@@ -88,8 +96,13 @@ func (a *App) Create() {
 			if !strings.Contains(n, ".") {
 				n += ".sandi"
 			}
+			loc, err := childLocation(picked, n)
+			if err != nil {
+				bad.SetText(message(err))
+				return
+			}
 			folder, name = picked, n
-			where.SetText(shortPath(location(folder)) + string(filepath.Separator) + name)
+			where.SetText(shortPath(loc))
 			m.Close()
 		}
 		a.dialog = m
@@ -100,12 +113,12 @@ func (a *App) Create() {
 			errL.SetText("Choose where to save the vault")
 			return
 		}
-		target, err := storage.Child(folder, name)
+		target, err := childLocation(folder, name)
 		if err != nil {
 			errL.SetText(message(err))
 			return
 		}
-		in := access.CreateVaultInput{Location: location(target), Master: []byte(master.Text), Confirm: []byte(confirm.Text), Acknowledged: ack.Checked}
+		in := access.CreateVaultInput{Location: target, Master: []byte(master.Text), Confirm: []byte(confirm.Text), Acknowledged: ack.Checked}
 		create.Disable()
 		create.SetText("Creating…")
 		errL.SetText("")
