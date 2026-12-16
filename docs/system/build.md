@@ -35,6 +35,17 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
 
+## Release builds
+
+- Release files (`.app` zip, `.exe`, `.apk`) go in `release/<version>/`, for example
+  `release/v0.1.0/`. Git ignores `release/`; the files are uploaded to the GitHub Release of the
+  matching tag, never committed.
+- The tag and `Version` in `FyneApp.toml` carry the same number.
+- Signing keys (`*.jks`, `*.keystore`, `*.p12`, `*.pem`) live outside the repository, and git
+  ignores them in case one is copied in by mistake.
+- `build/` is ignored except `build/darwin/entitlements.plist`, which `make mac-sign` and
+  `make mac-check` read.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request, on Linux, macOS and Windows:
