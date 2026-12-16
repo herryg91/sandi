@@ -6,7 +6,7 @@ package syslock
 #cgo LDFLAGS: -framework CoreGraphics -framework CoreFoundation
 #include <CoreGraphics/CoreGraphics.h>
 
-static int onepassScreenLocked(void) {
+static int sandiScreenLocked(void) {
 	CFDictionaryRef d = CGSessionCopyCurrentDictionary();
 	if (d == NULL) {
 		return 0;
@@ -45,7 +45,7 @@ func (w *darwin) Poll() Event {
 		return None
 	}
 	w.lastCheck = now
-	if C.onepassScreenLocked() != 0 {
+	if C.sandiScreenLocked() != 0 {
 		return ScreenLocked
 	}
 	return None

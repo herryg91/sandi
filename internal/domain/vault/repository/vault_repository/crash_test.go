@@ -18,7 +18,7 @@ import (
 
 // TestHelperSaver is not a test: it is the child that saves in a loop until the crash test kills it.
 func TestHelperSaver(t *testing.T) {
-	path := os.Getenv("ONEPASS_SAVER_VAULT")
+	path := os.Getenv("SANDI_SAVER_VAULT")
 	if path == "" {
 		t.Skip("helper process only")
 	}
@@ -48,7 +48,7 @@ func TestCrash_InterruptedSaves(t *testing.T) {
 	path := filepath.Join(dir, "pwd.sandi")
 	for i := range 100 {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestHelperSaver$")
-		cmd.Env = append(os.Environ(), "ONEPASS_SAVER_VAULT="+path)
+		cmd.Env = append(os.Environ(), "SANDI_SAVER_VAULT="+path)
 		out, _ := cmd.StdoutPipe()
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)

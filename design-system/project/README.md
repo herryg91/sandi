@@ -1,4 +1,4 @@
-OnePass is an offline password manager: the user remembers one master password and keeps every other password in one encrypted file. The design is a vault at night: dark, quiet, precise, with one mint "key" colour for the action that matters and secrets always set in mono.
+Sandi is an offline password manager: the user remembers one master password and keeps every other password in one encrypted file. The design is a vault at night: dark, quiet, precise, with one mint "key" colour for the action that matters and secrets always set in mono.
 
 ## Principles
 
@@ -49,7 +49,7 @@ One dark theme, `Vault (dark)`. Every text token below holds 4.5:1 on the ground
 ## Iconography
 
 - No icon set is chosen yet. In the app use Fyne's built-in Material icons at 20px in `ink-muted` (`key-text` when they are the action). No emoji, no brand logos of sites.
-- There is no OnePass logo yet: the name is set in `display`. The cover's mask-dot field is a pattern, not a mark.
+- There is no Sandi logo yet: the name is set in `display`. The cover's mask-dot field is a pattern, not a mark.
 
 ## Building it in Fyne
 
@@ -84,4 +84,4 @@ Components that Fyne lacks (revealed secret with character-class colours, streng
 ## Where things are
 
 - Screens and how they use these components: the Screens section.
-- The product spec these screens come from: `specs/001-vault-basics/spec.md` in the OnePass repository.
+- The product spec these screens come from: `specs/001-vault-basics/spec.md` in the Sandi repository.

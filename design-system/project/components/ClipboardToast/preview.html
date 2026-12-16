@@ -3,13 +3,13 @@
 <html>
 <head><meta charset="utf-8"><title>preview</title></head>
 <body>
-<div class="op-row op-pad">
-<div class="op-toast" role="status"><svg class="op-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="track" cx="16" cy="16" r="13"/><circle class="left" id="arc" cx="16" cy="16" r="13" stroke-dasharray="81.7" stroke-dashoffset="0"/><text x="16" y="16" id="sec">30</text></svg><span>Password copied. Clears in <span id="s2">30</span> s</span></div>
+<div class="sd-row sd-pad">
+<div class="sd-toast" role="status"><svg class="sd-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="track" cx="16" cy="16" r="13"/><circle class="left" id="arc" cx="16" cy="16" r="13" stroke-dasharray="81.7" stroke-dashoffset="0"/><text x="16" y="16" id="sec">30</text></svg><span>Password copied. Clears in <span id="s2">30</span> s</span></div>
 </div>
 <script>
-var t=30, arc=document.getElementById('arc'), toast=document.querySelector('.op-toast');
+var t=30, arc=document.getElementById('arc'), toast=document.querySelector('.sd-toast');
 var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function draw(){document.getElementById('sec').textContent=t;document.getElementById('s2').textContent=t;arc.setAttribute('stroke-dashoffset',(81.7*(30-t)/30).toFixed(1));toast.classList.toggle('op-toast--ending',t<=5);}
+function draw(){document.getElementById('sec').textContent=t;document.getElementById('s2').textContent=t;arc.setAttribute('stroke-dashoffset',(81.7*(30-t)/30).toFixed(1));toast.classList.toggle('sd-toast--ending',t<=5);}
 draw(); if(!reduce){setInterval(function(){t=t>0?t-1:30;draw();},1000);}</script>
 </body>
 </html>

@@ -121,17 +121,17 @@ file with any other signature is refused and left unchanged.
 
 **Independent Test**: quickstart Q1 returns nothing.
 
-- [ ] T029 [P] [US3] Theme names in `internal/ui/theme.go`: the 14 `onepass-*` color and size names become `sandi-*`; the theme comment says Sandi
-- [ ] T030 [P] [US3] `internal/pkg/syslock/darwin.go`: cgo function `onepassScreenLocked` → `sandiScreenLocked` (definition and call)
-- [ ] T031 [P] [US3] Test child variables: `ONEPASS_SAVER_VAULT` → `SANDI_SAVER_VAULT` in `internal/domain/vault/repository/vault_repository/crash_test.go`, `ONEPASS_MEMSCAN_CHILD` → `SANDI_MEMSCAN_CHILD` in `tests/memscan_linux_test.go`
-- [ ] T032 [P] [US3] Comments that name the product: `main.go`, `internal/pkg/hardening/hardening_{linux,darwin,windows}.go`, `internal/pkg/clipboard/{clipboard,desktop}.go`, `build/darwin/entitlements.plist`, and any comment `git grep -i onepass -- '*.go'` still finds
-- [ ] T033 [P] [US3] `CLAUDE.md`: title "Sandi: notes for agents" and every mention of the product
-- [ ] T034 [P] [US3] `docs/CONVENTIONS.md` and `docs/README.md`, plus every other `docs/` page still listed by `git grep -i -l onepass -- docs/`: say Sandi, with no sentence implying a rename
-- [ ] T035 [P] [US3] Design system in `design-system/project/`: title, namespace and token name "Sandi" in `design-system.json` and `tokens.json`; the sample path `Drive/sandi/personal.sandi` in `tokens.json`; the header comment of `tokens.css`; `README.md`; the cover title and wordmark in `components/Cover/preview.html`; and the CSS class prefix `op-` → `sd-` with a word-boundary match in every file under `components/` including `bundle.css` (research R12); open two previews in a browser to confirm the styling still applies
-- [ ] T036 [US3] Rewrite spec 001 text as if the product had always been Sandi (research R12): `specs/001-vault-basics/{spec,plan,research,quickstart,tasks,threat-scenarios,data-model}.md` and `contracts/{errors,usecases,vault-format}.md`: product name, signature `SANDI\0\0\0` and `VAULT_NOT_SANDI`, `.sandi` file names, env variable names; remove the claude.ai Artifact link in `spec.md` (keep the link to `mockups/requirements.html`)
-- [ ] T037 [US3] Rewrite the 001 diagram sources the same way: every `specs/001-vault-basics/diagrams/src/*.json` and `encryption-explained.archify.md`; then render each again with archify (`finalize <type> <src> <html> --quality showcase`) to its existing `specs/001-vault-basics/diagrams/*.html`, delete the receipt files archify writes next to the HTML, and confirm each passes
-- [ ] T038 [P] [US3] `specs/001-vault-basics/mockups/requirements.html`: the title, the `claude:search` description and every on-screen mention say Sandi; file names `.sandi`
-- [ ] T039 [US3] Run quickstart Q1: both commands print nothing; read README, `docs/README.md` and the constitution once for a sentence implying another name
+- [X] T029 [P] [US3] Theme names in `internal/ui/theme.go`: the 14 `onepass-*` color and size names become `sandi-*`; the theme comment says Sandi
+- [X] T030 [P] [US3] `internal/pkg/syslock/darwin.go`: cgo function `onepassScreenLocked` → `sandiScreenLocked` (definition and call)
+- [X] T031 [P] [US3] Test child variables: `ONEPASS_SAVER_VAULT` → `SANDI_SAVER_VAULT` in `internal/domain/vault/repository/vault_repository/crash_test.go`, `ONEPASS_MEMSCAN_CHILD` → `SANDI_MEMSCAN_CHILD` in `tests/memscan_linux_test.go`
+- [X] T032 [P] [US3] Comments that name the product: `main.go`, `internal/pkg/hardening/hardening_{linux,darwin,windows}.go`, `internal/pkg/clipboard/{clipboard,desktop}.go`, `build/darwin/entitlements.plist`, and any comment `git grep -i onepass -- '*.go'` still finds
+- [X] T033 [P] [US3] `CLAUDE.md`: title "Sandi: notes for agents" and every mention of the product
+- [X] T034 [P] [US3] `docs/CONVENTIONS.md` and `docs/README.md`, plus every other `docs/` page still listed by `git grep -i -l onepass -- docs/`: say Sandi, with no sentence implying a rename
+- [X] T035 [P] [US3] Design system in `design-system/project/`: title, namespace and token name "Sandi" in `design-system.json` and `tokens.json`; the sample path `Drive/sandi/personal.sandi` in `tokens.json`; the header comment of `tokens.css`; `README.md`; the cover title and wordmark in `components/Cover/preview.html`; and the CSS class prefix `op-` → `sd-` with a word-boundary match in every file under `components/` including `bundle.css` (research R12); open two previews in a browser to confirm the styling still applies
+- [X] T036 [US3] Rewrite spec 001 text as if the product had always been Sandi (research R12): `specs/001-vault-basics/{spec,plan,research,quickstart,tasks,threat-scenarios,data-model}.md` and `contracts/{errors,usecases,vault-format}.md`: product name, signature `SANDI\0\0\0` and `VAULT_NOT_SANDI`, `.sandi` file names, env variable names; remove the claude.ai Artifact link in `spec.md` (keep the link to `mockups/requirements.html`)
+- [X] T037 [US3] Rewrite the 001 diagram sources the same way: every `specs/001-vault-basics/diagrams/src/*.json` and `encryption-explained.archify.md`; then render each again with archify (`finalize <type> <src> <html> --quality showcase`) to its existing `specs/001-vault-basics/diagrams/*.html`, delete the receipt files archify writes next to the HTML, and confirm each passes
+- [X] T038 [P] [US3] `specs/001-vault-basics/mockups/requirements.html`: the title, the `claude:search` description and every on-screen mention say Sandi; file names `.sandi`
+- [X] T039 [US3] Run quickstart Q1: both commands print nothing; read README, `docs/README.md` and the constitution once for a sentence implying another name
 
 **Checkpoint**: the repository, outside `specs/002-rebrand-sandi/`, reads as if it was always Sandi.
 

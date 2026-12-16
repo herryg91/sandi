@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OnePass vault basics</title>
+<title>Sandi vault basics</title>
 <meta name="claude:search" content="Product requirements page for the first version of an offline password manager: one master password and one encrypted vault file for desktop and Android. Switch between clickable dark-theme mock-ups of every screen side by side at laptop and phone size, then read the user stories, acceptance criteria, requirements and success targets. Looks like a product spec or PRD with app mock-ups.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,69 +22,69 @@
 --font-sans:"IBM Plex Sans",system-ui,sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 
 /* Components: design-system/project/components/bundle.css */
-.op-row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
-.op-col{display:grid;gap:var(--space-4)}
-.op-muted{color:var(--ink-muted)}
-.op-cap{font-size:12px;line-height:16px;color:var(--ink-muted);margin:0}
-.op-mono{font-family:var(--font-mono)}
-.op-btn{height:var(--control-h);padding:0 var(--space-5);border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--raised);color:var(--ink);font:600 15px/1 var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);flex:none}
-.op-btn:hover{background:var(--hover)}
-.op-btn--key{background:var(--key);border-color:var(--key);color:var(--on-key)}
-.op-btn--key:hover{background:var(--key-text);border-color:var(--key-text)}
-.op-btn--danger{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
-.op-btn--danger:hover{background:var(--danger)}
-.op-btn--text{background:none;border-color:transparent;color:var(--key-text);padding:0 var(--space-2)}
-.op-btn--text:hover{background:var(--hover)}
-.op-btn[disabled]{background:var(--raised);border-color:var(--line);color:var(--ink-faint);cursor:not-allowed}
-.op-field{display:grid;gap:var(--space-2)}
-.op-label{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-muted)}
-.op-input{display:flex;align-items:center;gap:var(--space-2);min-height:var(--control-h);padding:0 var(--space-2) 0 var(--space-3);background:var(--sunken);border:1px solid var(--line-strong);border-radius:var(--radius-md);color:var(--ink)}
-.op-input:focus-within{border-color:var(--key);box-shadow:var(--focus-ring)}
-.op-input input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:400 15px/22px var(--font-sans);padding:0}
-.op-input input::placeholder{color:var(--ink-faint)}
-.op-input>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.op-error{font-size:12px;line-height:16px;color:var(--danger)}
-.op-secret{font:500 16px/24px var(--font-mono);letter-spacing:.02em;color:var(--char-letter);overflow-wrap:anywhere}
-.op-secret .d{color:var(--char-digit)}
-.op-secret .s{color:var(--char-symbol)}
-.op-mask{font:500 16px/24px var(--font-mono);letter-spacing:.18em;color:var(--ink-muted);white-space:nowrap}
-.op-well{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:var(--control-h);padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3);background:var(--sunken);border:1px solid var(--line);border-radius:var(--radius-md);overflow-wrap:anywhere}
-.op-well>:first-child{flex:1;min-width:0}
-.op-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-1)}
-.op-meter i{height:4px;border-radius:var(--radius-xs);background:var(--line)}
-.op-meter[data-level="4"] i{background:var(--key)}
-.op-strength{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--ink-muted)}
-.op-strength b{font-weight:600;color:var(--key-text)}
-.op-chip{height:36px;padding:0 var(--space-4);border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:none;color:var(--ink-muted);font:500 13px/1 var(--font-sans);cursor:pointer;flex:none}
-.op-chip[aria-pressed="true"]{background:var(--key-soft);border-color:var(--key);color:var(--key-text)}
-.op-list{display:grid;gap:2px}
-.op-entry{display:grid;grid-template-columns:var(--monogram) minmax(0,1fr) auto;align-items:center;gap:var(--space-3);min-height:var(--row-h);padding:0 var(--space-2) 0 var(--space-3);border-radius:var(--radius-md);color:var(--ink);cursor:pointer}
-.op-entry:hover{background:var(--hover)}
-.op-entry[aria-selected="true"]{background:var(--key-soft)}
-.op-mono-tile{width:var(--monogram);height:var(--monogram);border-radius:var(--radius-sm);display:grid;place-items:center;background:var(--hover);color:var(--ink);font:600 15px/1 var(--font-mono);flex:none}
-.op-entry[aria-selected="true"] .op-mono-tile{background:var(--key);color:var(--on-key)}
-.op-entry b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.op-entry small{display:block;font-size:13px;line-height:18px;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.op-toast{display:inline-flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4) var(--space-2) var(--space-2);background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--radius-pill);box-shadow:var(--shadow-pop);color:var(--ink);font-size:14px;line-height:18px}
-.op-ring{width:32px;height:32px;flex:none}
-.op-ring circle{fill:none;stroke-width:3}
-.op-ring .track{stroke:var(--line)}
-.op-ring .left{stroke:var(--key);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
-.op-ring text{fill:var(--ink);font:600 11px var(--font-mono);text-anchor:middle;dominant-baseline:central}
-.op-toast--ending .op-ring .left{stroke:var(--warn)}
-.op-card{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5)}
-.op-dialog{background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-pop);max-width:420px;width:100%}
-.op-dialog h3{margin:0 0 var(--space-2);font-size:20px;line-height:26px;font-weight:600}
-.op-choice{display:grid;gap:2px;width:100%;text-align:left;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--ground);color:var(--ink);font:600 15px/22px var(--font-sans);cursor:pointer;margin-top:var(--space-2)}
-.op-choice span{font-weight:400;font-size:13px;line-height:18px;color:var(--ink-muted)}
-.op-choice:hover{background:var(--hover)}
-.op-notice{display:flex;gap:var(--space-2);padding:var(--space-3);border-radius:var(--radius-md);background:var(--danger-soft);color:var(--ink);font-size:14px;line-height:20px}
-.op-notice b{color:var(--danger)}
-.op-check{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--sunken);font-size:14px;line-height:20px;cursor:pointer}
-.op-check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--key)}
-.op-check:has(input:checked){border-color:var(--key)}
-.op-lockmark{width:40px;height:40px;border-radius:var(--radius-md);background:var(--key-soft);display:grid;place-items:center;flex:none}
-.op-btn:focus-visible,.op-chip:focus-visible,.op-entry:focus-visible,.op-choice:focus-visible,.op-check input:focus-visible,a:focus-visible,input[type=range]:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.sd-row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.sd-col{display:grid;gap:var(--space-4)}
+.sd-muted{color:var(--ink-muted)}
+.sd-cap{font-size:12px;line-height:16px;color:var(--ink-muted);margin:0}
+.sd-mono{font-family:var(--font-mono)}
+.sd-btn{height:var(--control-h);padding:0 var(--space-5);border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--raised);color:var(--ink);font:600 15px/1 var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);flex:none}
+.sd-btn:hover{background:var(--hover)}
+.sd-btn--key{background:var(--key);border-color:var(--key);color:var(--on-key)}
+.sd-btn--key:hover{background:var(--key-text);border-color:var(--key-text)}
+.sd-btn--danger{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
+.sd-btn--danger:hover{background:var(--danger)}
+.sd-btn--text{background:none;border-color:transparent;color:var(--key-text);padding:0 var(--space-2)}
+.sd-btn--text:hover{background:var(--hover)}
+.sd-btn[disabled]{background:var(--raised);border-color:var(--line);color:var(--ink-faint);cursor:not-allowed}
+.sd-field{display:grid;gap:var(--space-2)}
+.sd-label{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-muted)}
+.sd-input{display:flex;align-items:center;gap:var(--space-2);min-height:var(--control-h);padding:0 var(--space-2) 0 var(--space-3);background:var(--sunken);border:1px solid var(--line-strong);border-radius:var(--radius-md);color:var(--ink)}
+.sd-input:focus-within{border-color:var(--key);box-shadow:var(--focus-ring)}
+.sd-input input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:400 15px/22px var(--font-sans);padding:0}
+.sd-input input::placeholder{color:var(--ink-faint)}
+.sd-input>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sd-error{font-size:12px;line-height:16px;color:var(--danger)}
+.sd-secret{font:500 16px/24px var(--font-mono);letter-spacing:.02em;color:var(--char-letter);overflow-wrap:anywhere}
+.sd-secret .d{color:var(--char-digit)}
+.sd-secret .s{color:var(--char-symbol)}
+.sd-mask{font:500 16px/24px var(--font-mono);letter-spacing:.18em;color:var(--ink-muted);white-space:nowrap}
+.sd-well{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:var(--control-h);padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3);background:var(--sunken);border:1px solid var(--line);border-radius:var(--radius-md);overflow-wrap:anywhere}
+.sd-well>:first-child{flex:1;min-width:0}
+.sd-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-1)}
+.sd-meter i{height:4px;border-radius:var(--radius-xs);background:var(--line)}
+.sd-meter[data-level="4"] i{background:var(--key)}
+.sd-strength{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--ink-muted)}
+.sd-strength b{font-weight:600;color:var(--key-text)}
+.sd-chip{height:36px;padding:0 var(--space-4);border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:none;color:var(--ink-muted);font:500 13px/1 var(--font-sans);cursor:pointer;flex:none}
+.sd-chip[aria-pressed="true"]{background:var(--key-soft);border-color:var(--key);color:var(--key-text)}
+.sd-list{display:grid;gap:2px}
+.sd-entry{display:grid;grid-template-columns:var(--monogram) minmax(0,1fr) auto;align-items:center;gap:var(--space-3);min-height:var(--row-h);padding:0 var(--space-2) 0 var(--space-3);border-radius:var(--radius-md);color:var(--ink);cursor:pointer}
+.sd-entry:hover{background:var(--hover)}
+.sd-entry[aria-selected="true"]{background:var(--key-soft)}
+.sd-mono-tile{width:var(--monogram);height:var(--monogram);border-radius:var(--radius-sm);display:grid;place-items:center;background:var(--hover);color:var(--ink);font:600 15px/1 var(--font-mono);flex:none}
+.sd-entry[aria-selected="true"] .sd-mono-tile{background:var(--key);color:var(--on-key)}
+.sd-entry b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-entry small{display:block;font-size:13px;line-height:18px;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-toast{display:inline-flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4) var(--space-2) var(--space-2);background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--radius-pill);box-shadow:var(--shadow-pop);color:var(--ink);font-size:14px;line-height:18px}
+.sd-ring{width:32px;height:32px;flex:none}
+.sd-ring circle{fill:none;stroke-width:3}
+.sd-ring .track{stroke:var(--line)}
+.sd-ring .left{stroke:var(--key);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.sd-ring text{fill:var(--ink);font:600 11px var(--font-mono);text-anchor:middle;dominant-baseline:central}
+.sd-toast--ending .sd-ring .left{stroke:var(--warn)}
+.sd-card{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5)}
+.sd-dialog{background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-pop);max-width:420px;width:100%}
+.sd-dialog h3{margin:0 0 var(--space-2);font-size:20px;line-height:26px;font-weight:600}
+.sd-choice{display:grid;gap:2px;width:100%;text-align:left;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--ground);color:var(--ink);font:600 15px/22px var(--font-sans);cursor:pointer;margin-top:var(--space-2)}
+.sd-choice span{font-weight:400;font-size:13px;line-height:18px;color:var(--ink-muted)}
+.sd-choice:hover{background:var(--hover)}
+.sd-notice{display:flex;gap:var(--space-2);padding:var(--space-3);border-radius:var(--radius-md);background:var(--danger-soft);color:var(--ink);font-size:14px;line-height:20px}
+.sd-notice b{color:var(--danger)}
+.sd-check{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--sunken);font-size:14px;line-height:20px;cursor:pointer}
+.sd-check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--key)}
+.sd-check:has(input:checked){border-color:var(--key)}
+.sd-lockmark{width:40px;height:40px;border-radius:var(--radius-md);background:var(--key-soft);display:grid;place-items:center;flex:none}
+.sd-btn:focus-visible,.sd-chip:focus-visible,.sd-entry:focus-visible,.sd-choice:focus-visible,.sd-check input:focus-visible,a:focus-visible,input[type=range]:focus-visible{outline:none;box-shadow:var(--focus-ring)}
 
 /* Page */
 *{box-sizing:border-box;min-width:0}
@@ -134,10 +134,10 @@ code{font:400 14px var(--font-mono);background:var(--sunken);border:1px solid va
 
 /* Inside the mock-ups */
 .center{display:grid;justify-items:center;text-align:center;gap:12px;padding-top:44px}
-.center .op-btn{width:100%;max-width:300px}
+.center .sd-btn{width:100%;max-width:300px}
 .brand{font-size:34px;line-height:38px;font-weight:700;letter-spacing:-.01em}
 .fieldmark{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--sunken);border:1px solid var(--line-strong);border-radius:var(--radius-md)}
-.fieldmark .op-mask{font-size:15px}
+.fieldmark .sd-mask{font-size:15px}
 .fieldmark .cursor{height:18px}
 .panel{max-width:440px;margin:0 auto;display:grid;gap:var(--space-4)}
 .apptop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
@@ -148,7 +148,7 @@ code{font:400 14px var(--font-mono);background:var(--sunken);border:1px solid va
 .pane{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5);display:grid;gap:var(--space-4)}
 .phone .pane{background:none;border:0;padding:0}
 .dhead{display:flex;align-items:center;gap:12px}
-.dhead .op-mono-tile{width:44px;height:44px;font-size:18px;background:var(--key);color:var(--on-key)}
+.dhead .sd-mono-tile{width:44px;height:44px;font-size:18px;background:var(--key);color:var(--on-key)}
 .dhead small{display:block;font:400 12px/16px var(--font-mono);color:var(--ink-muted)}
 .acts{display:flex;gap:0;flex:none}
 .gen{background:var(--ground);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-4);display:grid;gap:var(--space-3)}
@@ -157,10 +157,10 @@ code{font:400 14px var(--font-mono);background:var(--sunken);border:1px solid va
 .scrim{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;padding:16px;z-index:2}
 .toastwrap{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;padding:0 12px;z-index:3}
 .empty{color:var(--ink-muted);font-size:14px;padding:12px}
-.phone .panel.op-card{background:none;border:0;padding:0;margin-top:0}
-.phone .op-well .op-mask{font-size:14px;letter-spacing:.12em}
-.phone .acts .op-btn--text{padding:0 6px}
-.phone .op-well{gap:4px}
+.phone .panel.sd-card{background:none;border:0;padding:0;margin-top:0}
+.phone .sd-well .sd-mask{font-size:14px;letter-spacing:.12em}
+.phone .acts .sd-btn--text{padding:0 6px}
+.phone .sd-well{gap:4px}
 .iconbtn{width:var(--control-h);padding:0}
 
 /* Stories, rules, requirements */
@@ -173,7 +173,7 @@ code{font:400 14px var(--font-mono);background:var(--sunken);border:1px solid va
 .story ul{margin:10px 0 0;padding-left:18px;font-size:15px;flex:1}
 .story li{margin-bottom:4px}
 .story li::marker{color:var(--key)}
-.story .op-btn{align-self:flex-start;margin-top:8px;margin-left:-8px}
+.story .sd-btn{align-self:flex-start;margin-top:8px;margin-left:-8px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
 .rules div{border-top:1px solid var(--line-strong);padding-top:14px;color:var(--ink-muted);font-size:15px}
 .rules b{display:block;font-size:18px;line-height:24px;font-weight:600;color:var(--ink);margin-bottom:6px}
@@ -205,7 +205,7 @@ td:first-child{font:500 13px/22px var(--font-mono);color:var(--key-text);white-s
   <div class="wrap top">
     <div>
       <div class="eyebrow">Spec 001 · Product requirements · 2026-12-15</div>
-      <h1>OnePass vault basics</h1>
+      <h1>Sandi vault basics</h1>
       <p class="lead">Remember one master password; keep every other password in one encrypted file you store anywhere. Works fully offline on desktop and Android.</p>
       <div class="heromask" aria-hidden="true">••••••••••••<i class="cursor"></i></div>
     </div>
@@ -220,22 +220,22 @@ td:first-child{font:500 13px/22px var(--font-mono);color:var(--key-text);white-s
 <section class="band" id="screens">
   <div class="wrap">
     <h2>Every screen, at laptop and phone size</h2>
-    <p class="op-muted">Pick a screen, or use the mock-ups directly: open an entry, reveal or copy a password, generate a new one, lock the vault.</p>
+    <p class="sd-muted">Pick a screen, or use the mock-ups directly: open an entry, reveal or copy a password, generate a new one, lock the vault.</p>
     <div class="pick" id="pick" role="group" aria-label="Screens"></div>
     <div class="stage">
-      <div class="desk"><div class="wbar"><i></i><i></i><i></i><span id="wtitle">OnePass</span></div><div class="screen" id="d"></div></div>
+      <div class="desk"><div class="wbar"><i></i><i></i><i></i><span id="wtitle">Sandi</span></div><div class="screen" id="d"></div></div>
       <div class="phone"><div class="sbar"><span>9:41</span><span>Android</span></div><div class="screen" id="m"></div></div>
     </div>
     <p class="cap" id="cap"></p>
-    <p class="op-cap narrow-note">The laptop layout appears on a wider screen.</p>
-    <p class="op-cap">Sample entries and addresses; not real accounts. Built from the OnePass design system: theme "Vault (dark)".</p>
+    <p class="sd-cap narrow-note">The laptop layout appears on a wider screen.</p>
+    <p class="sd-cap">Sample entries and addresses; not real accounts. Built from the Sandi design system: theme "Vault (dark)".</p>
   </div>
 </section>
 
 <section class="band alt" id="stories">
   <div class="wrap">
     <h2>Seven user stories, two of them already a usable product</h2>
-    <p class="op-muted">Stories 1 and 2 alone solve "I can't remember my passwords" on laptop and phone. The rest make it safe and comfortable.</p>
+    <p class="sd-muted">Stories 1 and 2 alone solve "I can't remember my passwords" on laptop and phone. The rest make it safe and comfortable.</p>
     <div class="stories" id="storyList"></div>
   </div>
 </section>
@@ -245,9 +245,9 @@ td:first-child{font:500 13px/22px var(--font-mono);color:var(--key-text);white-s
     <h2>Rules the user will notice</h2>
     <div class="rules">
       <div><b>No recovery, ever</b>A forgotten master password means a lost vault. The user ticks that they understand before the vault exists.</div>
-      <div><b>Never online</b>Google Drive, Dropbox or Syncthing move the file. OnePass only reads and writes it, and on Android it has no internet permission at all.</div>
+      <div><b>Never online</b>Google Drive, Dropbox or Syncthing move the file. Sandi only reads and writes it, and on Android it has no internet permission at all.</div>
       <div><b>Locks itself</b>After 5 minutes idle, when the laptop sleeps, or 30 seconds after the phone app goes to the background.</div>
-      <div><b>Clipboard clears in 30 s</b>Only if it still holds what OnePass copied. On Android the copy is marked sensitive.</div>
+      <div><b>Clipboard clears in 30 s</b>Only if it still holds what Sandi copied. On Android the copy is marked sensitive.</div>
       <div><b>One message for every failed unlock</b>A wrong password and a damaged file look the same, so an attacker learns nothing.</div>
       <div><b>No silent overwrite</b>If the file changed on another device, saving stops and the user chooses: reload theirs, keep mine, or save mine as a copy.</div>
     </div>
@@ -271,7 +271,7 @@ td:first-child{font:500 13px/22px var(--font-mono);color:var(--key-text);white-s
 <section class="band alt" id="scope">
   <div class="wrap">
     <h2>Not in this feature</h2>
-    <p class="op-muted">Changing the master password is the most important next feature: it is the remedy if the master password is ever exposed.</p>
+    <p class="sd-muted">Changing the master password is the most important next feature: it is the remedy if the master password is ever exposed.</p>
     <ul class="out">
       <li>Changing the master password</li><li>iOS app</li><li>Browser autofill</li><li>Import and export</li><li>Automatic merge of conflicting changes</li><li>Folders, tags, custom fields</li><li>Attachments</li><li>Password history</li><li>Breach checks</li><li>Biometric unlock</li><li>Sharing a vault between people</li>
     </ul>
@@ -281,7 +281,7 @@ td:first-child{font:500 13px/22px var(--font-mono);color:var(--key-text);white-s
 <section class="band files" id="files">
   <div class="wrap">
     <h2>Where the rest lives</h2>
-    <p class="op-muted">The repository holds the record; this page is for viewing.</p>
+    <p class="sd-muted">The repository holds the record; this page is for viewing.</p>
     <ul>
       <li><code>specs/001-vault-basics/spec.md</code>: full acceptance scenarios and edge cases</li>
       <li><code>specs/001-vault-basics/diagrams/screen-flow.html</code>: how screens connect</li>
@@ -310,7 +310,7 @@ const secret=s=>[...s].map(c=>/[0-9]/.test(c)?`<span class="d">${c}</span>`:/[A-
 const rnd=n=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return [...a]};
 const lockIcon=`<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
 const searchIcon=`<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="var(--ink-muted)" stroke-width="2"/><path d="M13 13l4 4" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/></svg>`;
-const lockBtn=ph=>ph?`<button class="op-btn iconbtn" data-go="unlock" aria-label="Lock vault" title="Lock">${lockIcon}</button>`:`<button class="op-btn" data-go="unlock" aria-label="Lock vault">${lockIcon}Lock</button>`;
+const lockBtn=ph=>ph?`<button class="sd-btn iconbtn" data-go="unlock" aria-label="Lock vault" title="Lock">${lockIcon}</button>`:`<button class="sd-btn" data-go="unlock" aria-label="Lock vault">${lockIcon}Lock</button>`;
 
 function gen(){
   const on=Object.keys(SETS).filter(k=>S.sets[k]);
@@ -341,93 +341,93 @@ function rows(){
   return entries.map((e,i)=>({e,i})).filter(({e})=>!q||[e.t,e.u,e.url].some(v=>v.toLowerCase().includes(q)));
 }
 function topbar(ph){
-  return `<div class="apptop"><span class="vname">personal.onepass</span><span class="op-row" style="gap:4px;flex-wrap:nowrap"><button class="op-btn op-btn--text" data-go="settings">Settings</button>${lockBtn(ph)}</span></div>`;
+  return `<div class="apptop"><span class="vname">personal.sandi</span><span class="sd-row" style="gap:4px;flex-wrap:nowrap"><button class="sd-btn sd-btn--text" data-go="settings">Settings</button>${lockBtn(ph)}</span></div>`;
 }
 function list(){
   const r=rows();
   return `<div class="side">
-  <label class="op-input">${searchIcon}<input data-q aria-label="Search entries" value="${esc(S.search)}" placeholder="Search title, URL, username" autocomplete="off"></label>
-  <div class="op-list" role="listbox" aria-label="Entries">${r.map(({e,i})=>`<div class="op-entry" role="option" tabindex="0" aria-selected="${i===S.sel}" data-sel="${i}"><span class="op-mono-tile">${esc(e.t[0].toUpperCase())}</span><span><b>${esc(e.t)}</b><small>${esc(e.u)}</small></span><button class="op-btn op-btn--text" data-copy="Password" data-ci="${i}">Copy</button></div>`).join('')||'<p class="empty">No matching entries</p>'}</div>
-  <button class="op-btn op-btn--key" data-new>Add entry</button></div>`;
+  <label class="sd-input">${searchIcon}<input data-q aria-label="Search entries" value="${esc(S.search)}" placeholder="Search title, URL, username" autocomplete="off"></label>
+  <div class="sd-list" role="listbox" aria-label="Entries">${r.map(({e,i})=>`<div class="sd-entry" role="option" tabindex="0" aria-selected="${i===S.sel}" data-sel="${i}"><span class="sd-mono-tile">${esc(e.t[0].toUpperCase())}</span><span><b>${esc(e.t)}</b><small>${esc(e.u)}</small></span><button class="sd-btn sd-btn--text" data-copy="Password" data-ci="${i}">Copy</button></div>`).join('')||'<p class="empty">No matching entries</p>'}</div>
+  <button class="sd-btn sd-btn--key" data-new>Add entry</button></div>`;
 }
 function details(ph){
   const e=entries[S.sel];
   if(!e)return `<p class="empty">No entry selected.</p>`;
-  return `${ph?'<button class="op-btn op-btn--text" data-go="list" style="justify-self:start;margin-left:-8px">‹ Entries</button>':''}
-  <div class="dhead"><span class="op-mono-tile">${esc(e.t[0].toUpperCase())}</span><div><h3>${esc(e.t)}</h3><small>${esc(e.url)}</small></div></div>
-  <div class="op-field"><span class="op-label">Username</span><div class="op-well"><span>${esc(e.u)}</span><span class="acts"><button class="op-btn op-btn--text" data-copy="Username">Copy</button></span></div></div>
-  <div class="op-field"><span class="op-label">Password</span><div class="op-well">${S.reveal?`<span class="op-secret">${secret(e.pw)}</span>`:`<span class="op-mask">${MASK}</span>`}<span class="acts"><button class="op-btn op-btn--text" data-reveal>${S.reveal?'Hide':'Reveal'}</button><button class="op-btn op-btn--text" data-copy="Password">Copy</button></span></div></div>
-  <div class="op-field"><span class="op-label">URL</span><div class="op-well"><span class="op-mono" style="font-size:14px">${esc(e.url)}</span></div></div>
-  ${e.n?`<div class="op-field"><span class="op-label">Notes</span><div class="op-well"><span>${esc(e.n)}</span></div></div>`:''}
-  <div class="op-row"><button class="op-btn" data-go="form">Edit</button><button class="op-btn" data-del>Delete</button></div>`;
+  return `${ph?'<button class="sd-btn sd-btn--text" data-go="list" style="justify-self:start;margin-left:-8px">‹ Entries</button>':''}
+  <div class="dhead"><span class="sd-mono-tile">${esc(e.t[0].toUpperCase())}</span><div><h3>${esc(e.t)}</h3><small>${esc(e.url)}</small></div></div>
+  <div class="sd-field"><span class="sd-label">Username</span><div class="sd-well"><span>${esc(e.u)}</span><span class="acts"><button class="sd-btn sd-btn--text" data-copy="Username">Copy</button></span></div></div>
+  <div class="sd-field"><span class="sd-label">Password</span><div class="sd-well">${S.reveal?`<span class="sd-secret">${secret(e.pw)}</span>`:`<span class="sd-mask">${MASK}</span>`}<span class="acts"><button class="sd-btn sd-btn--text" data-reveal>${S.reveal?'Hide':'Reveal'}</button><button class="sd-btn sd-btn--text" data-copy="Password">Copy</button></span></div></div>
+  <div class="sd-field"><span class="sd-label">URL</span><div class="sd-well"><span class="sd-mono" style="font-size:14px">${esc(e.url)}</span></div></div>
+  ${e.n?`<div class="sd-field"><span class="sd-label">Notes</span><div class="sd-well"><span>${esc(e.n)}</span></div></div>`:''}
+  <div class="sd-row"><button class="sd-btn" data-go="form">Edit</button><button class="sd-btn" data-del>Delete</button></div>`;
 }
 function form(ph){
   const e=S.isNew?{t:'',u:'',url:''}:(entries[S.sel]||{t:'',u:'',url:''});
   const none=!Object.values(S.sets).some(Boolean);
   return `<h3>${S.isNew?'New entry':'Edit entry'}</h3>
-  <div class="op-field"><span class="op-label">Title (required)</span><label class="op-input"><input value="${esc(e.t)}" placeholder="e.g. GitHub" aria-label="Title"></label></div>
-  <div class="op-field"><span class="op-label">Username</span><label class="op-input"><input value="${esc(e.u)}" aria-label="Username" autocomplete="off"></label></div>
-  <div class="op-field"><span class="op-label">Password</span><div class="op-well"><span class="op-mask">${MASK}</span><span class="acts"><button class="op-btn op-btn--text" data-regen>Generate</button></span></div>${S.used?'<span class="op-cap" style="color:var(--key-text)">Generated password set. Save to keep it.</span>':''}</div>
+  <div class="sd-field"><span class="sd-label">Title (required)</span><label class="sd-input"><input value="${esc(e.t)}" placeholder="e.g. GitHub" aria-label="Title"></label></div>
+  <div class="sd-field"><span class="sd-label">Username</span><label class="sd-input"><input value="${esc(e.u)}" aria-label="Username" autocomplete="off"></label></div>
+  <div class="sd-field"><span class="sd-label">Password</span><div class="sd-well"><span class="sd-mask">${MASK}</span><span class="acts"><button class="sd-btn sd-btn--text" data-regen>Generate</button></span></div>${S.used?'<span class="sd-cap" style="color:var(--key-text)">Generated password set. Save to keep it.</span>':''}</div>
   <div class="gen">
-    <span class="op-label">Generated password</span>
-    ${none?'<span class="op-error">Turn on at least one character type.</span>':`<span class="op-secret big">${secret(S.pw)}</span>`}
-    <div class="op-row" style="flex-wrap:nowrap"><span class="op-label" style="flex:none">Length <b class="op-mono" style="color:var(--ink)" data-lenlabel>${S.len}</b></span><input type="range" min="8" max="128" value="${S.len}" aria-label="Length" data-range></div>
-    <div class="op-row" style="gap:8px">${Object.entries(SETS).map(([k,v])=>`<button class="op-chip" aria-pressed="${S.sets[k]}" data-set="${k}">${esc(v[0])}</button>`).join('')}</div>
-    <div class="op-row" style="gap:8px"><button class="op-btn" data-use ${none?'disabled':''}>Use password</button><button class="op-btn" data-regen ${none?'disabled':''}>New</button><button class="op-btn op-btn--text" data-copy="Password" ${none?'disabled':''}>Copy</button></div>
+    <span class="sd-label">Generated password</span>
+    ${none?'<span class="sd-error">Turn on at least one character type.</span>':`<span class="sd-secret big">${secret(S.pw)}</span>`}
+    <div class="sd-row" style="flex-wrap:nowrap"><span class="sd-label" style="flex:none">Length <b class="sd-mono" style="color:var(--ink)" data-lenlabel>${S.len}</b></span><input type="range" min="8" max="128" value="${S.len}" aria-label="Length" data-range></div>
+    <div class="sd-row" style="gap:8px">${Object.entries(SETS).map(([k,v])=>`<button class="sd-chip" aria-pressed="${S.sets[k]}" data-set="${k}">${esc(v[0])}</button>`).join('')}</div>
+    <div class="sd-row" style="gap:8px"><button class="sd-btn" data-use ${none?'disabled':''}>Use password</button><button class="sd-btn" data-regen ${none?'disabled':''}>New</button><button class="sd-btn sd-btn--text" data-copy="Password" ${none?'disabled':''}>Copy</button></div>
   </div>
-  <div class="op-field"><span class="op-label">URL</span><label class="op-input"><input value="${esc(e.url)}" aria-label="URL"></label></div>
-  <div class="op-row"><button class="op-btn op-btn--key" data-go="details">Save</button><button class="op-btn" data-go="${S.isNew?'list':'details'}">Cancel</button></div>`;
+  <div class="sd-field"><span class="sd-label">URL</span><label class="sd-input"><input value="${esc(e.url)}" aria-label="URL"></label></div>
+  <div class="sd-row"><button class="sd-btn sd-btn--key" data-go="details">Save</button><button class="sd-btn" data-go="${S.isNew?'list':'details'}">Cancel</button></div>`;
 }
-function dialog(inner){return `<div class="scrim"><div class="op-dialog" role="dialog" aria-modal="true">${inner}</div></div>`}
+function dialog(inner){return `<div class="scrim"><div class="sd-dialog" role="dialog" aria-modal="true">${inner}</div></div>`}
 
 const view={
   welcome:()=>`<div class="center">
-    <span class="op-lockmark">${lockIcon.replace(/currentColor/g,'var(--key)')}</span>
-    <div class="brand">OnePass</div>
-    <div class="fieldmark" aria-hidden="true"><span class="op-mask">${MASK}</span><i class="cursor"></i></div>
-    <p class="op-muted" style="margin:0 0 8px">One password to remember.</p>
-    <button class="op-btn op-btn--key" data-go="create">Create new vault</button>
-    <button class="op-btn" data-go="unlock">Open vault</button>
-    <p class="op-cap" style="max-width:300px;margin-top:8px">Your vault is one encrypted file. Put it anywhere: a local folder, Google Drive, Dropbox, a USB drive.</p></div>`,
-  create:()=>`<div class="panel op-card">
+    <span class="sd-lockmark">${lockIcon.replace(/currentColor/g,'var(--key)')}</span>
+    <div class="brand">Sandi</div>
+    <div class="fieldmark" aria-hidden="true"><span class="sd-mask">${MASK}</span><i class="cursor"></i></div>
+    <p class="sd-muted" style="margin:0 0 8px">One password to remember.</p>
+    <button class="sd-btn sd-btn--key" data-go="create">Create new vault</button>
+    <button class="sd-btn" data-go="unlock">Open vault</button>
+    <p class="sd-cap" style="max-width:300px;margin-top:8px">Your vault is one encrypted file. Put it anywhere: a local folder, Google Drive, Dropbox, a USB drive.</p></div>`,
+  create:()=>`<div class="panel sd-card">
     <h3 style="font-size:22px;line-height:28px">Create a vault</h3>
-    <div class="op-field"><span class="op-label">Vault file</span><div class="op-well"><span class="op-mono" style="font-size:13px">Drive/onepass/personal.onepass</span><span class="acts"><button class="op-btn op-btn--text">Change</button></span></div></div>
-    <div class="op-field"><span class="op-label">Master password</span><div class="op-input"><span class="op-mask">${MASK}</span></div>
-      <div class="op-meter" data-level="4"><i></i><i></i><i></i><i></i></div><div class="op-strength"><span>4 random words or 14+ characters</span><b>Strong</b></div></div>
-    <div class="op-field"><span class="op-label">Confirm master password</span><div class="op-input"><span class="op-mask">${MASK}</span></div></div>
-    <label class="op-check"><input type="checkbox" data-ack ${S.ack?'checked':''}><span>I understand that if I forget my master password, my vault <b>cannot be recovered</b>.</span></label>
-    <button class="op-btn op-btn--key" data-go="list" ${S.ack?'':'disabled'}>Create vault</button></div>`,
-  unlock:()=>`<div class="panel op-card" style="max-width:380px;margin-top:28px">
-    <div class="op-row" style="flex-wrap:nowrap"><span class="op-lockmark">${lockIcon.replace(/currentColor/g,'var(--key)')}</span><span><b style="display:block">personal.onepass</b><span class="op-mono op-muted" style="font-size:12px">Drive/onepass/personal.onepass</span></span></div>
-    <label class="op-input"><input type="password" placeholder="Master password" aria-label="Master password" autocomplete="off"></label>
-    <button class="op-btn op-btn--key" data-go="list">Unlock</button>
-    <button class="op-btn op-btn--text" data-go="welcome">Open a different vault</button>
-    <p class="op-cap" style="text-align:center">Forgot it? There is no recovery.</p></div>`,
+    <div class="sd-field"><span class="sd-label">Vault file</span><div class="sd-well"><span class="sd-mono" style="font-size:13px">Drive/sandi/personal.sandi</span><span class="acts"><button class="sd-btn sd-btn--text">Change</button></span></div></div>
+    <div class="sd-field"><span class="sd-label">Master password</span><div class="sd-input"><span class="sd-mask">${MASK}</span></div>
+      <div class="sd-meter" data-level="4"><i></i><i></i><i></i><i></i></div><div class="sd-strength"><span>4 random words or 14+ characters</span><b>Strong</b></div></div>
+    <div class="sd-field"><span class="sd-label">Confirm master password</span><div class="sd-input"><span class="sd-mask">${MASK}</span></div></div>
+    <label class="sd-check"><input type="checkbox" data-ack ${S.ack?'checked':''}><span>I understand that if I forget my master password, my vault <b>cannot be recovered</b>.</span></label>
+    <button class="sd-btn sd-btn--key" data-go="list" ${S.ack?'':'disabled'}>Create vault</button></div>`,
+  unlock:()=>`<div class="panel sd-card" style="max-width:380px;margin-top:28px">
+    <div class="sd-row" style="flex-wrap:nowrap"><span class="sd-lockmark">${lockIcon.replace(/currentColor/g,'var(--key)')}</span><span><b style="display:block">personal.sandi</b><span class="sd-mono sd-muted" style="font-size:12px">Drive/sandi/personal.sandi</span></span></div>
+    <label class="sd-input"><input type="password" placeholder="Master password" aria-label="Master password" autocomplete="off"></label>
+    <button class="sd-btn sd-btn--key" data-go="list">Unlock</button>
+    <button class="sd-btn sd-btn--text" data-go="welcome">Open a different vault</button>
+    <p class="sd-cap" style="text-align:center">Forgot it? There is no recovery.</p></div>`,
   list:ph=>ph?topbar(true)+list():topbar(false)+`<div class="two">${list()}<div class="pane">${details(false)}</div></div>`,
   details:ph=>ph?topbar(true)+`<div class="pane">${details(true)}</div>`:view.list(false),
   form:ph=>ph?topbar(true)+`<div class="pane">${form(true)}</div>`:topbar(false)+`<div class="two">${list()}<div class="pane">${form(false)}</div></div>`,
   settings:ph=>topbar(ph)+`<div class="panel">
     <h3 style="font-size:22px;line-height:28px">Settings</h3>
-    <div class="op-field"><span class="op-label">Auto-lock after (1–60 minutes)</span><label class="op-input"><input value="5" aria-label="Auto-lock minutes" inputmode="numeric"><span class="op-muted" style="flex:none">min</span></label></div>
-    <div class="op-field"><span class="op-label">Clear clipboard after (10–30 seconds)</span><label class="op-input"><input value="30" aria-label="Clipboard seconds" inputmode="numeric"><span class="op-muted" style="flex:none">s</span></label></div>
-    <div class="op-field"><span class="op-label">Generator default length (8–128)</span><label class="op-input"><input value="20" aria-label="Default length" inputmode="numeric"></label></div>
-    <div class="op-field"><span class="op-label">Generator default characters</span><div class="op-row" style="gap:8px">${Object.values(SETS).map(v=>`<button class="op-chip" aria-pressed="true">${esc(v[0])}</button>`).join('')}</div></div>
-    <p class="op-cap">Saved inside the encrypted vault: the same on every device.</p>
-    <div class="op-row"><button class="op-btn op-btn--key" data-go="list">Save</button><button class="op-btn" data-go="list">Cancel</button></div></div>`,
-  conflict:ph=>view.list(ph)+dialog(`<h3>This vault was changed on another device</h3><p class="op-muted" style="font-size:14px">Your change: edited "GitHub". Nothing has been saved yet.</p>
-    <button class="op-choice" data-go="list">Reload theirs<span>Discard my change</span></button>
-    <button class="op-choice" data-go="list">Keep mine<span>Theirs becomes the backup</span></button>
-    <button class="op-choice" data-go="list">Save mine as a copy<span>The original file is untouched</span></button>`)
+    <div class="sd-field"><span class="sd-label">Auto-lock after (1–60 minutes)</span><label class="sd-input"><input value="5" aria-label="Auto-lock minutes" inputmode="numeric"><span class="sd-muted" style="flex:none">min</span></label></div>
+    <div class="sd-field"><span class="sd-label">Clear clipboard after (10–30 seconds)</span><label class="sd-input"><input value="30" aria-label="Clipboard seconds" inputmode="numeric"><span class="sd-muted" style="flex:none">s</span></label></div>
+    <div class="sd-field"><span class="sd-label">Generator default length (8–128)</span><label class="sd-input"><input value="20" aria-label="Default length" inputmode="numeric"></label></div>
+    <div class="sd-field"><span class="sd-label">Generator default characters</span><div class="sd-row" style="gap:8px">${Object.values(SETS).map(v=>`<button class="sd-chip" aria-pressed="true">${esc(v[0])}</button>`).join('')}</div></div>
+    <p class="sd-cap">Saved inside the encrypted vault: the same on every device.</p>
+    <div class="sd-row"><button class="sd-btn sd-btn--key" data-go="list">Save</button><button class="sd-btn" data-go="list">Cancel</button></div></div>`,
+  conflict:ph=>view.list(ph)+dialog(`<h3>This vault was changed on another device</h3><p class="sd-muted" style="font-size:14px">Your change: edited "GitHub". Nothing has been saved yet.</p>
+    <button class="sd-choice" data-go="list">Reload theirs<span>Discard my change</span></button>
+    <button class="sd-choice" data-go="list">Keep mine<span>Theirs becomes the backup</span></button>
+    <button class="sd-choice" data-go="list">Save mine as a copy<span>The original file is untouched</span></button>`)
 };
 
 function toast(live){
   if(!S.toast)return '';
   const off=(81.7*(30-S.toast)/30).toFixed(1);
-  return `<div class="toastwrap"><div class="op-toast ${S.toast<=5?'op-toast--ending':''}" ${live?'role="status"':'aria-hidden="true"'}><svg class="op-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="track" cx="16" cy="16" r="13"/><circle class="left" cx="16" cy="16" r="13" stroke-dasharray="81.7" stroke-dashoffset="${off}"/><text x="16" y="16">${S.toast}</text></svg><span>${S.what} copied. Clears in ${S.toast} s</span></div></div>`;
+  return `<div class="toastwrap"><div class="sd-toast ${S.toast<=5?'sd-toast--ending':''}" ${live?'role="status"':'aria-hidden="true"'}><svg class="sd-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="track" cx="16" cy="16" r="13"/><circle class="left" cx="16" cy="16" r="13" stroke-dasharray="81.7" stroke-dashoffset="${off}"/><text x="16" y="16">${S.toast}</text></svg><span>${S.what} copied. Clears in ${S.toast} s</span></div></div>`;
 }
 function confirmDel(){
   const e=entries[S.sel];
-  return S.confirm&&e?dialog(`<h3>Delete “${esc(e.t)}”?</h3><p class="op-muted" style="font-size:14px">It is removed from the vault file. This cannot be undone.</p><div class="op-row"><button class="op-btn op-btn--danger" data-delok>Delete entry</button><button class="op-btn" data-cancel>Cancel</button></div>`):'';
+  return S.confirm&&e?dialog(`<h3>Delete “${esc(e.t)}”?</h3><p class="sd-muted" style="font-size:14px">It is removed from the vault file. This cannot be undone.</p><div class="sd-row"><button class="sd-btn sd-btn--danger" data-delok>Delete entry</button><button class="sd-btn" data-cancel>Cancel</button></div>`):'';
 }
 const vaultGround=['welcome','create','unlock'];
 const narrow=matchMedia('(max-width:720px)');
@@ -436,14 +436,14 @@ function draw(){
   const a=document.activeElement;
   const keep=a&&a.matches&&a.matches('[data-q]')?{f:a.closest('#m')?'#m':'#d',p:a.selectionStart}:null;
   const sc=screens.find(s=>s.id===S.screen);
-  document.getElementById('pick').innerHTML=screens.map(s=>`<button type="button" class="op-chip" data-go="${s.id}" aria-pressed="${s.id===S.screen}">${s.label}</button>`).join('');
+  document.getElementById('pick').innerHTML=screens.map(s=>`<button type="button" class="sd-chip" data-go="${s.id}" aria-pressed="${s.id===S.screen}">${s.label}</button>`).join('');
   for(const [id,ph] of [['d',false],['m',true]]){
     const el=document.getElementById(id);
     el.className='screen'+(vaultGround.includes(S.screen)?' v':'');
     el.innerHTML=view[S.screen](ph)+confirmDel()+toast(ph===narrow.matches);
   }
   document.getElementById('cap').textContent=sc.cap;
-  document.getElementById('wtitle').textContent=['welcome','create'].includes(S.screen)?'OnePass':'OnePass — personal.onepass';
+  document.getElementById('wtitle').textContent=['welcome','create'].includes(S.screen)?'Sandi':'Sandi — personal.sandi';
   if(keep){const f=document.querySelector(keep.f+' [data-q]');if(f){f.focus();f.setSelectionRange(keep.p,keep.p)}}
 }
 
@@ -456,7 +456,7 @@ const stories=[
   {p:2,t:'Don’t lose changes made on another device',s:'conflict',w:'Using one vault on laptop and phone must never lose data silently.',a:['Checks the file before every save','Reload theirs, keep mine, or save mine as a copy','Keep mine leaves the replaced file as the backup']},
   {p:3,t:'Adjust settings',s:'settings',w:'Safe defaults; changing them is a convenience.',a:['Auto-lock 1–60 min, clipboard 10–30 s, generator defaults','Stored in the vault, the same on every device','Out-of-range values show the allowed range']}
 ];
-document.getElementById('storyList').innerHTML=stories.map((s,i)=>`<article class="story ${s.p===1?'p1':''}"><span class="badge">Story ${i+1} · P${s.p}</span><h3>${s.t}</h3><p class="why">${s.w}</p><ul>${s.a.map(x=>`<li>${x}</li>`).join('')}</ul><button class="op-btn op-btn--text" data-show="${s.s}">Show the screen ›</button></article>`).join('');
+document.getElementById('storyList').innerHTML=stories.map((s,i)=>`<article class="story ${s.p===1?'p1':''}"><span class="badge">Story ${i+1} · P${s.p}</span><h3>${s.t}</h3><p class="why">${s.w}</p><ul>${s.a.map(x=>`<li>${x}</li>`).join('')}</ul><button class="sd-btn sd-btn--text" data-show="${s.s}">Show the screen ›</button></article>`).join('');
 
 const frs=[
   ['Vault file and location'],
@@ -546,7 +546,7 @@ document.addEventListener('input',ev=>{
   else if(t.matches('[data-range]')){const l=t.closest('.gen').querySelector('[data-lenlabel]');if(l)l.textContent=t.value}
 });
 document.addEventListener('keydown',ev=>{
-  if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('.op-entry')){ev.preventDefault();ev.target.click()}
+  if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('.sd-entry')){ev.preventDefault();ev.target.click()}
 });
 draw();
 }

@@ -25,7 +25,7 @@ import (
 // It opens the v1 fixture through the real domain and repository, without process hardening,
 // and stops after each phase until the parent has scanned it.
 func TestHelperMemscan(t *testing.T) {
-	if os.Getenv("ONEPASS_MEMSCAN_CHILD") == "" {
+	if os.Getenv("SANDI_MEMSCAN_CHILD") == "" {
 		t.Skip("helper process only")
 	}
 	in := bufio.NewReader(os.Stdin)
@@ -106,7 +106,7 @@ func scan(t *testing.T, pid int, needles map[string][]byte) []string {
 // threat model.
 func TestSideLeak_ProcessMemory(t *testing.T) {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperMemscan$")
-	cmd.Env = append(os.Environ(), "ONEPASS_MEMSCAN_CHILD=1")
+	cmd.Env = append(os.Environ(), "SANDI_MEMSCAN_CHILD=1")
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "OnePass 001: Layer Architecture",
+    "title": "Sandi 001: Layer Architecture",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/architecture.html",
     "quality_profile": "showcase"
@@ -213,7 +213,7 @@
     {
       "id": "vaultfile",
       "type": "database",
-      "label": "name.onepass + .bak",
+      "label": "name.sandi + .bak",
       "sublabel": "any folder the user picks",
       "pos": [
         550,
@@ -228,7 +228,7 @@
       "id": "cloud",
       "type": "external",
       "label": "Cloud sync app",
-      "sublabel": "Drive, Dropbox: outside OnePass",
+      "sublabel": "Drive, Dropbox: outside Sandi",
       "pos": [
         930,
         1030
@@ -242,7 +242,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "OnePass app: one Go binary, no network",
+      "label": "Sandi app: one Go binary, no network",
       "wraps": [
         "ui",
         "uc_access",

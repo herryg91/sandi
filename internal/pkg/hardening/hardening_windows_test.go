@@ -14,7 +14,7 @@ import (
 
 // TestHelperOpener is not a test: it is the second process that tries to open the parent's memory.
 func TestHelperOpener(t *testing.T) {
-	target := os.Getenv("ONEPASS_OPEN_PID")
+	target := os.Getenv("SANDI_OPEN_PID")
 	if target == "" {
 		t.Skip("helper process only")
 	}
@@ -36,7 +36,7 @@ func TestHarden_WindowsDACL(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperOpener$")
-	cmd.Env = append(os.Environ(), "ONEPASS_OPEN_PID="+strconv.Itoa(os.Getpid()))
+	cmd.Env = append(os.Environ(), "SANDI_OPEN_PID="+strconv.Itoa(os.Getpid()))
 	err := cmd.Run()
 	var exit *exec.ExitError
 	switch {

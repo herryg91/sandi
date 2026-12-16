@@ -60,24 +60,24 @@ const (
 
 // Colour names for text, so a Span can use a token Fyne has no name for.
 const (
-	colorInkMuted   fyne.ThemeColorName = "onepass-ink-muted"
-	colorInkFaint   fyne.ThemeColorName = "onepass-ink-faint"
-	colorKeyText    fyne.ThemeColorName = "onepass-key-text"
-	colorOnKey      fyne.ThemeColorName = "onepass-on-key"
-	colorOnDanger   fyne.ThemeColorName = "onepass-on-danger"
-	colorCharDigit  fyne.ThemeColorName = "onepass-char-digit"
-	colorCharSymbol fyne.ThemeColorName = "onepass-char-symbol"
-	colorDanger     fyne.ThemeColorName = "onepass-danger"
+	colorInkMuted   fyne.ThemeColorName = "sandi-ink-muted"
+	colorInkFaint   fyne.ThemeColorName = "sandi-ink-faint"
+	colorKeyText    fyne.ThemeColorName = "sandi-key-text"
+	colorOnKey      fyne.ThemeColorName = "sandi-on-key"
+	colorOnDanger   fyne.ThemeColorName = "sandi-on-danger"
+	colorCharDigit  fyne.ThemeColorName = "sandi-char-digit"
+	colorCharSymbol fyne.ThemeColorName = "sandi-char-symbol"
+	colorDanger     fyne.ThemeColorName = "sandi-danger"
 )
 
 // Type sizes from the tokens that Fyne has no name for.
 const (
-	sizeDisplay     fyne.ThemeSizeName = "onepass-display"      // 34
-	sizeDialog      fyne.ThemeSizeName = "onepass-dialog-title" // 20
-	sizeSmall       fyne.ThemeSizeName = "onepass-small"        // 14
-	sizeLabel       fyne.ThemeSizeName = "onepass-label"        // 13
-	sizeSecret      fyne.ThemeSizeName = "onepass-secret"       // 16
-	sizeSecretLarge fyne.ThemeSizeName = "onepass-secret-large" // 22
+	sizeDisplay     fyne.ThemeSizeName = "sandi-display"      // 34
+	sizeDialog      fyne.ThemeSizeName = "sandi-dialog-title" // 20
+	sizeSmall       fyne.ThemeSizeName = "sandi-small"        // 14
+	sizeLabel       fyne.ThemeSizeName = "sandi-label"        // 13
+	sizeSecret      fyne.ThemeSizeName = "sandi-secret"       // 16
+	sizeSecretLarge fyne.ThemeSizeName = "sandi-secret-large" // 22
 )
 
 var (
@@ -163,7 +163,7 @@ var sizes = map[fyne.ThemeSizeName]float32{
 	sizeSecretLarge:               22,
 }
 
-// Theme is the one OnePass theme, Vault (dark), built from the design tokens (research R19).
+// Theme is the one Sandi theme, Vault (dark), built from the design tokens (research R19).
 // Bold is Plex Sans SemiBold (600); bold monospace is Plex Mono Medium (500), the secret weight.
 type Theme struct{}
 

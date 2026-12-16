@@ -6,7 +6,7 @@
 
 ## Summary
 
-OnePass MVP: one master password unlocks one encrypted vault file that the user keeps anywhere.
+Sandi MVP: one master password unlocks one encrypted vault file that the user keeps anywhere.
 It is one Go + Fyne codebase for macOS, Windows, Linux and Android.
 
 - **Encryption**: the file is an 80-byte plaintext header plus an XChaCha20-Poly1305 ciphertext.
@@ -139,7 +139,7 @@ NOTICE                        third-party notices (zxcvbn list, IBM Plex)
 docs/
   CONVENTIONS.md              reservin conventions adapted: no DB, GUI, ui instead of api
   vault-format.md             from contracts/vault-format.md
-  threat-model.md             what OnePass protects against and what it does not (incl. R6 limits)
+  threat-model.md             what Sandi protects against and what it does not (incl. R6 limits)
 internal/
   ui/                         one file per screen; theme.go (design tokens + Plex fonts)
     app.go  welcome.go  create.go  unlock.go  list.go  details.go  form.go  generator.go
@@ -166,7 +166,7 @@ internal/
     syslock/                  darwin.go · windows.go · linux.go (logind) · android.go (no-op)
     androidx/                 android only: FLAG_SECURE
 tests/                        UI integration tests (fyne test driver, temp vaults)
-testdata/vault-v1.onepass     fixture, master password `test-only-not-a-real-password`
+testdata/vault-v1.sandi     fixture, master password `test-only-not-a-real-password`
 scripts/nonet/                go run ./scripts/nonet — the import-edge check (R3)
 ```
 
@@ -197,7 +197,7 @@ scripts/nonet/                go run ./scripts/nonet — the import-edge check (
 
 | Deviation | Why needed | Simpler alternative rejected because |
 |---|---|---|
-| **VI**: on Android, the clipboard is cleared at the timeout **without checking** that it still holds OnePass's value | Android 10+ does not let an app in the background read the clipboard, and users switch to another app to paste. Without this the password would stay on the clipboard (R12) | Checking first means never clearing on Android, which leaves the password exposed. The cost of clearing blindly: something the user copied elsewhere in the meantime may be cleared |
+| **VI**: on Android, the clipboard is cleared at the timeout **without checking** that it still holds Sandi's value | Android 10+ does not let an app in the background read the clipboard, and users switch to another app to paste. Without this the password would stay on the clipboard (R12) | Checking first means never clearing on Android, which leaves the password exposed. The cost of clearing blindly: something the user copied elsewhere in the meantime may be cleared |
 | **I**: `net`, `net/http`, `crypto/tls`, godbus appear in the import graph | they are inside Fyne, which the constitution mandates; godbus is local D-Bus IPC only | Forking Fyne is a large maintenance cost. Instead: `netguard`, lint bans, the edge check, and no Android permission (R3) |
 | **Stack**: Go 1.26.5 instead of the latest stable 1.27.5 | the owner's choice (2026-12-15): the installed toolchain; every dependency builds with it (research R1) | Go 1.27.5 is the default the constitution asks for. 1.26 still gets security fixes until Go 1.28 is released; move up then at the latest |
 | Master password kept (sealed) while unlocked | Principle IV's fresh salt per save needs the KDF input on every save (R5) | Reusing the derived key needs a constitution amendment; that is the owner's call |

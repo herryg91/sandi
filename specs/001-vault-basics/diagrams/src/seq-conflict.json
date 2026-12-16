@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "OnePass 001: Changed on Another Device",
+    "title": "Sandi 001: Changed on Another Device",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/seq-conflict.html",
     "quality_profile": "showcase"
@@ -230,7 +230,7 @@
       "from": "repo",
       "to": "file",
       "y": 805,
-      "label": "WriteNew name (conflict date time).onepass",
+      "label": "WriteNew name (conflict date time).sandi",
       "variant": "default"
     },
     {

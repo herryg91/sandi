@@ -3,12 +3,12 @@
 <html>
 <head><meta charset="utf-8"><title>preview</title></head>
 <body>
-<div class="op-card" style="margin:16px;max-width:460px">
-<div class="op-label">Generated password</div>
-<div class="secret-large op-secret" style="font-size:22px;line-height:30px;margin:6px 0 14px" data-secret="Hb4$wN8@zQ1!pV6^rT3k"></div>
-<div class="op-row" style="justify-content:space-between"><span class="op-label">Length <b class="op-mono" style="color:var(--ink)">20</b></span><input type="range" min="8" max="128" value="20" aria-label="Length" style="flex:1;accent-color:var(--key)"></div>
-<div class="op-row" style="margin:12px 0"><button class="op-chip" aria-pressed="true">A–Z</button><button class="op-chip" aria-pressed="true">a–z</button><button class="op-chip" aria-pressed="true">0–9</button><button class="op-chip" aria-pressed="false">!@#</button></div>
-<div class="op-row"><button class="op-btn op-btn--key">Use password</button><button class="op-btn">New</button><button class="op-btn op-btn--text">Copy</button></div>
+<div class="sd-card" style="margin:16px;max-width:460px">
+<div class="sd-label">Generated password</div>
+<div class="secret-large sd-secret" style="font-size:22px;line-height:30px;margin:6px 0 14px" data-secret="Hb4$wN8@zQ1!pV6^rT3k"></div>
+<div class="sd-row" style="justify-content:space-between"><span class="sd-label">Length <b class="sd-mono" style="color:var(--ink)">20</b></span><input type="range" min="8" max="128" value="20" aria-label="Length" style="flex:1;accent-color:var(--key)"></div>
+<div class="sd-row" style="margin:12px 0"><button class="sd-chip" aria-pressed="true">A–Z</button><button class="sd-chip" aria-pressed="true">a–z</button><button class="sd-chip" aria-pressed="true">0–9</button><button class="sd-chip" aria-pressed="false">!@#</button></div>
+<div class="sd-row"><button class="sd-btn sd-btn--key">Use password</button><button class="sd-btn">New</button><button class="sd-btn sd-btn--text">Copy</button></div>
 </div>
 <script>
 document.querySelectorAll('[data-secret]').forEach(function(el){
@@ -18,6 +18,6 @@ document.querySelectorAll('[data-secret]').forEach(function(el){
     return k ? '<span class="'+k+'">'+t+'</span>' : t;
   }).join('');
 });
-document.querySelectorAll('.op-chip').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')==='true'?'false':'true');});});</script>
+document.querySelectorAll('.sd-chip').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')==='true'?'false':'true');});});</script>
 </body>
 </html>

@@ -130,7 +130,7 @@ The domain holds the unlocked vault in memory and its rules. It does no I/O itse
 ```go
 type IVault interface {
 	Create(ctx context.Context, loc Location, master, confirm []byte, acknowledged bool) error
-	Inspect(ctx context.Context, loc Location) (name string, err error) // header only: is it a OnePass vault we can read?
+	Inspect(ctx context.Context, loc Location) (name string, err error) // header only: is it a Sandi vault we can read?
 	Open(ctx context.Context, loc Location, master []byte) error
 	Location() Location // the vault last inspected, opened or created
 	Lock()

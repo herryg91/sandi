@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "OnePass Vault Basics: Screen Flow",
+    "title": "Sandi Vault Basics: Screen Flow",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/screen-flow.html",
     "quality_profile": "showcase",
@@ -11,7 +11,7 @@
         "frontend": { "label": "Screen" },
         "security": { "label": "Security gate" },
         "database": { "label": "Vault file" },
-        "external": { "label": "System / outside OnePass" }
+        "external": { "label": "System / outside Sandi" }
       }
     }
   },
@@ -20,7 +20,7 @@
     { "id": "app_start", "type": "external", "label": "App start", "sublabel": "desktop or Android" },
     { "id": "welcome", "type": "frontend", "label": "Welcome", "sublabel": "create or open a vault" },
     { "id": "create", "type": "frontend", "label": "Create vault", "sublabel": "location, password x2, no-recovery tick", "explanation": "Story 1. The user picks where the vault file goes, types the master password twice, sees a strength meter (weak is rejected), and must tick that a forgotten master password cannot be recovered." },
-    { "id": "picker", "type": "external", "label": "System file picker", "sublabel": "local, Drive, Dropbox, USB", "explanation": "Story 2. The OS picker reaches any folder, including ones synced by Google Drive, Dropbox, OneDrive or Syncthing. On Android OnePass asks for access to the folder, not just the file." },
+    { "id": "picker", "type": "external", "label": "System file picker", "sublabel": "local, Drive, Dropbox, USB", "explanation": "Story 2. The OS picker reaches any folder, including ones synced by Google Drive, Dropbox, OneDrive or Syncthing. On Android Sandi asks for access to the folder, not just the file." },
     { "id": "unlock", "type": "security", "label": "Unlock", "sublabel": "master password", "explanation": "Wrong password and a damaged or tampered file show the same message. No entry data is shown until unlock succeeds." },
     { "id": "list", "type": "frontend", "label": "Entry list", "sublabel": "search, copy, lock", "explanation": "Search filters by title, URL or username as the user types. Copy puts the value on the clipboard and clears it after 30 s." },
     { "id": "details", "type": "frontend", "label": "Entry details", "sublabel": "masked, reveal, copy" },
@@ -29,7 +29,7 @@
     { "id": "delete_confirm", "type": "frontend", "label": "Delete confirm", "sublabel": "cancel keeps the entry" },
     { "id": "settings", "type": "frontend", "label": "Settings", "sublabel": "auto-lock, clipboard, generator" },
     { "id": "vault_file", "type": "database", "label": "Vault file", "sublabel": "encrypted, atomic save + backup" },
-    { "id": "conflict", "type": "security", "label": "Changed on another device", "sublabel": "reload, keep mine, save copy", "explanation": "Story 6. Before each save OnePass checks whether the file changed on disk. If it did, nothing is saved until the user chooses." }
+    { "id": "conflict", "type": "security", "label": "Changed on another device", "sublabel": "reload, keep mine, save copy", "explanation": "Story 6. Before each save Sandi checks whether the file changed on disk. If it did, nothing is saved until the user chooses." }
   ],
   "boundaries": [
     { "kind": "security-group", "label": "Unlocked: entries decrypted in memory only", "wraps": ["list", "details", "form", "generator", "delete_confirm", "settings", "conflict"] }
@@ -55,7 +55,7 @@
     { "id": "list-lock", "from": "list", "to": "unlock", "label": "lock / auto-lock", "variant": "dashed" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "One vault, any folder", "items": ["Open goes through the system file picker", "Cloud apps sync the file; OnePass never goes online"] },
+    { "dot": "cyan", "title": "One vault, any folder", "items": ["Open goes through the system file picker", "Cloud apps sync the file; Sandi never goes online"] },
     { "dot": "rose", "title": "Locking", "items": ["Lock button, 5 min idle, computer sleep, or 30 s in the Android background", "Locking clears the screen, memory and clipboard"] },
     { "dot": "amber", "title": "Saving", "items": ["Every change saves at once; no Save vault step", "A changed file on disk stops the save and asks the user"] }
   ]

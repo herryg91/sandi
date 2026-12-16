@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "erd",
   "meta": {
-    "title": "OnePass 001: Vault File Format v1",
+    "title": "Sandi 001: Vault File Format v1",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/vault-format.html",
     "quality_profile": "showcase"
@@ -15,7 +15,7 @@
   "entities": [
     {
       "id": "vault_file",
-      "label": "name.onepass",
+      "label": "name.sandi",
       "sublabel": "one file, any folder",
       "tag": "on disk",
       "row": 0,
@@ -35,7 +35,7 @@
         },
         {
           "name": "backup",
-          "type": "name.onepass.bak, previous save"
+          "type": "name.sandi.bak, previous save"
         }
       ]
     },
@@ -49,7 +49,7 @@
       "attributes": [
         {
           "name": "magic",
-          "type": "0, 8 B: ONEPASS\\0"
+          "type": "0, 8 B: SANDI\\0\\0\\0"
         },
         {
           "name": "format version",
@@ -245,7 +245,7 @@
       "dot": "rose",
       "title": "Reader rules",
       "items": [
-        "wrong magic: VAULT_NOT_ONEPASS; version above 1: VAULT_NEWER_VERSION",
+        "wrong magic: VAULT_NOT_SANDI; version above 1: VAULT_NEWER_VERSION",
         "KDF bounds checked before the KDF runs: 64 MiB-1 GiB, 3-32 iterations, 1-4 lanes",
         "any other failure: VAULT_WRONG_PASSWORD_OR_DAMAGED"
       ]

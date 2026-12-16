@@ -19,17 +19,17 @@ and Android app (Constitution v1.2.0).
 
 | What | File |
 |---|---|
-| Requirements page: stories, screens (desktop + phone), acceptance criteria | [mockups/requirements.html](mockups/requirements.html) · [Artifact](https://claude.ai/artifact/AWB4gcxSYDcnnWAFFovfSz) |
+| Requirements page: stories, screens (desktop + phone), acceptance criteria | [mockups/requirements.html](mockups/requirements.html) |
 | Screen flow: how the user moves between screens | [diagrams/screen-flow.html](diagrams/screen-flow.html) |
 | User flows, one per user story | [diagrams/user-flows.html](diagrams/user-flows.html) |
 | Vault states: no vault → locked → unlocked → conflict | [diagrams/vault-states.html](diagrams/vault-states.html) |
 
 ## User Scenarios & Testing *(mandatory)*
 
-The user has too many passwords to remember. With OnePass they remember **one master password**;
+The user has too many passwords to remember. With Sandi they remember **one master password**;
 every other password lives in **one encrypted vault file** that they put wherever they like (a
 local folder, a Google Drive or Dropbox folder, a Syncthing folder, a USB drive). Syncing that file
-between laptop and phone is done by those separate apps, never by OnePass (Constitution I, II).
+between laptop and phone is done by those separate apps, never by Sandi (Constitution I, II).
 
 ### User Story 1 - Create a vault and save passwords (Priority: P1)
 
@@ -87,16 +87,16 @@ empty after the timeout.
 4. **Given** the unlock screen, **When** the user enters a wrong master password, or the file is
    damaged or tampered with, **Then** they see the same message "Wrong master password or
    damaged vault file" and no entry data is shown.
-5. **Given** the file picked is not a OnePass vault, **When** the user opens it, **Then** they see
-   "This file is not a OnePass vault".
+5. **Given** the file picked is not a Sandi vault, **When** the user opens it, **Then** they see
+   "This file is not a Sandi vault".
 6. **Given** an unlocked vault, **When** the user types in the search box, **Then** the list
    shows only entries whose title, URL, or username contains the text (case-insensitive), as
    they type.
 7. **Given** an entry, **When** the user taps "Copy password" (or "Copy username"), **Then** the
    value is on the clipboard, a notice says "Password copied. Clears in 30 s", and after 30
    seconds the clipboard is cleared if it still holds that value.
-8. **Given** the user copied something else after OnePass, **When** the timeout passes, **Then**
-   OnePass leaves the clipboard alone.
+8. **Given** the user copied something else after Sandi, **When** the timeout passes, **Then**
+   Sandi leaves the clipboard alone.
 
 ---
 
@@ -180,8 +180,8 @@ with the phone app sent to the background.
 
 ### User Story 6 - Don't lose changes made on another device (Priority: P2)
 
-The vault file may be changed by the cloud sync app while OnePass has it open (for example, the
-user added an entry on the phone and Google Drive synced it to the laptop). OnePass notices before
+The vault file may be changed by the cloud sync app while Sandi has it open (for example, the
+user added an entry on the phone and Google Drive synced it to the laptop). Sandi notices before
 saving and lets the user decide, so nothing is overwritten silently (Constitution V).
 
 **Why this priority**: Using the same vault on laptop and phone is a core goal; silent data loss
@@ -194,7 +194,7 @@ what to do.
 **Acceptance Scenarios**:
 
 1. **Given** an unlocked vault whose file has changed on disk since it was opened or last saved,
-   **When** the user saves a change, **Then** OnePass does not save and shows "This vault was
+   **When** the user saves a change, **Then** Sandi does not save and shows "This vault was
    changed on another device" with three choices.
 2. **Given** that conflict, **When** the user chooses "Reload theirs", **Then** the vault is
    reloaded from disk and the unsaved change is discarded (the user is told which change).
@@ -241,10 +241,10 @@ lock and unlock on another device, and check both apply there.
   the download; if the file cannot be read, the app shows "Could not read the vault file" and
   does not create or change anything.
 - **No write permission** to the vault's folder: unlocking works read-only; any change shows
-  "Can't save: OnePass has no permission to write to this folder" and offers to pick the folder
+  "Can't save: Sandi has no permission to write to this folder" and offers to pick the folder
   again.
-- **Vault from a newer OnePass version**: the app says "This vault needs a newer version of
-  OnePass" and does not open or change it.
+- **Vault from a newer Sandi version**: the app says "This vault needs a newer version of
+  Sandi" and does not open or change it.
 - **Very large vault**: search stays instant up to at least 1,000 entries.
 - **Duplicate titles** are allowed; entries are told apart by their username and URL in the list.
 - **Empty vault**: the list shows a short "No entries yet" hint with an "Add entry" action.
@@ -370,7 +370,7 @@ lock and unlock on another device, and check both apply there.
   platform.
 - **SC-006**: In 100 interrupted saves (app killed mid-save), the vault opens with either the old
   or the new contents every time.
-- **SC-007**: In 100% of tests, a password copied by OnePass is gone from the clipboard within 1
+- **SC-007**: In 100% of tests, a password copied by Sandi is gone from the clipboard within 1
   second after the clipboard clear time.
 - **SC-008**: In 100% of tests where the file changed on another device, the user is asked before
   anything is overwritten; no change is lost silently.
@@ -383,8 +383,8 @@ lock and unlock on another device, and check both apply there.
 
 - **Single user, one vault at a time**: the app opens one vault at a time; switching vaults means
   locking and opening another file. Sharing a vault between people is out of scope.
-- **Sync is outside OnePass**: Google Drive, Dropbox, OneDrive, Syncthing, or git move the file;
-  OnePass only reads and writes it through the system (Constitution II).
+- **Sync is outside Sandi**: Google Drive, Dropbox, OneDrive, Syncthing, or git move the file;
+  Sandi only reads and writes it through the system (Constitution II).
 - **"Setting up" in the input** means user settings (Story 7): auto-lock time, clipboard clear
   time, and generator defaults. First-time setup is the vault creation flow in Story 1.
 - **Platforms**: desktop (macOS, Windows, Linux) and Android in this feature; iOS later

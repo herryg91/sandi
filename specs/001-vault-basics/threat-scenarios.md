@@ -10,11 +10,11 @@ Test vaults use only fake entries and the test-only master password
 `test-only-not-a-real-password`. "Fixture secrets" means every title, URL, username, password
 and note in the test vault.
 
-## If `pwd.onepass` leaks, what does the attacker get?
+## If `pwd.sandi` leaks, what does the attacker get?
 
 | They learn | They do not learn |
 |---|---|
-| It is a OnePass vault, format version 1 | Any title, site, username, password or note |
+| It is a Sandi vault, format version 1 | Any title, site, username, password or note |
 | The KDF settings (64 MiB, 3 iterations) and this save's salt and nonce | How many entries there are, to within the 1 KiB padding |
 | The file size, rounded to 1 KiB | When entries were made or changed (timestamps are inside the ciphertext) |
 
@@ -51,7 +51,7 @@ has already leaked, and that feature is a follow-up anyway.
 | ID | Scenario | Expected | Test |
 |---|---|---|---|
 | T10 | Flip one bit at **every** header byte, and at sampled ciphertext and tag bytes | `VAULT_WRONG_PASSWORD_OR_DAMAGED`; no entry data | `TestTamper_BitFlips` |
-| T11 | Cut the file at every length from 0 to full | `VAULT_NOT_ONEPASS` or damaged; never a panic | `TestTamper_Truncate` |
+| T11 | Cut the file at every length from 0 to full | `VAULT_NOT_SANDI` or damaged; never a panic | `TestTamper_Truncate` |
 | T12 | Append bytes to the end | Damaged | `TestTamper_Append` |
 | T13 | Lower the KDF settings in the header (downgrade) | Damaged, **before** the KDF runs | `TestTamper_DowngradeRejectedFast` |
 | T14 | Raise them to 4 GiB / 2³² iterations (memory or CPU bomb) | Damaged in under 50 ms, with no large allocation | `TestTamper_ParamBombRejectedFast` |
@@ -76,7 +76,7 @@ has already leaked, and that feature is a follow-up anyway.
 | T30 | Logs and stderr during a full UI session | No fixture secret appears | `TestSideLeak_Logs` |
 | T31 | Error messages | No path, title or secret in any `apperror` message | `TestSideLeak_ErrorMessages` |
 | T32 | The preferences file | Only the vault location | `TestSideLeak_Preferences` |
-| T33 | Files in the vault's folder after saves and killed saves | Only `name.onepass`, `name.onepass.bak`, and an encrypted `.tmp` after a crash | `TestSideLeak_FolderContents` |
+| T33 | Files in the vault's folder after saves and killed saves | Only `name.sandi`, `name.sandi.bak`, and an encrypted `.tmp` after a crash | `TestSideLeak_FolderContents` |
 | T34 | **Memory scan** of the running app after unlock, after reveal, and after lock (Linux: the parent reads the child's `/proc/<pid>/mem`; the child is a test helper without process hardening, which T70 checks) | No fixture **password or note** anywhere in memory; after lock, no titles either | `TestSideLeak_ProcessMemory` |
 | T35 | Core dumps | `RLIMIT_CORE` is 0 at start; on Linux and Android the process is also not dumpable | `TestSideLeak_NoCoreDump` |
 | T36 | Clipboard after the timeout, on lock, on quit | Cleared (SC-007) | `TestSideLeak_ClipboardCleared` |
@@ -127,9 +127,9 @@ Research R21. T34 checks what memory holds; these check who can read it.
   Users should protect their cloud account with a strong password and two-factor login.
 - Malware running as admin or root, a kernel driver, or a rooted phone: it can read the
   temporary key or record the master password as it is typed (R21).
-- On Windows, malware written to target OnePass can change the process DACL back and read its
+- On Windows, malware written to target Sandi can change the process DACL back and read its
   memory. The DACL stops generic memory scrapers only (R21).
 - Hibernation files, and physical attacks on RAM (cold boot, DMA).
-- Keyloggers: the master password is captured before it reaches OnePass.
+- Keyloggers: the master password is captured before it reaches Sandi.
 - A master password the user reuses on another site that leaks.
 - Someone who watches the screen while a password is revealed.

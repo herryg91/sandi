@@ -2,7 +2,7 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "OnePass Vault Basics: User Flows per Story",
+    "title": "Sandi Vault Basics: User Flows per Story",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/user-flows.html",
     "quality_profile": "showcase",
@@ -11,7 +11,7 @@
         "frontend": { "label": "User action / screen" },
         "security": { "label": "Security gate" },
         "database": { "label": "Vault file saved" },
-        "external": { "label": "Outside OnePass" }
+        "external": { "label": "Outside Sandi" }
       }
     },
     "views": [

@@ -1,4 +1,4 @@
-// Package hardening keeps other processes out of OnePass's memory and turns core dumps off (research R21).
+// Package hardening keeps other processes out of Sandi's memory and turns core dumps off (research R21).
 package hardening
 
 import "golang.org/x/sys/windows"

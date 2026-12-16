@@ -24,7 +24,7 @@ func NewDesktop(sys fyne.Clipboard) *Desktop {
 	return &Desktop{sys: sys}
 }
 
-// Copy replaces any value OnePass copied before and starts its timer again.
+// Copy replaces any value Sandi copied before and starts its timer again.
 func (d *Desktop) Copy(value []byte, clearAfter time.Duration) (time.Time, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -51,7 +51,7 @@ func (d *Desktop) Copy(value []byte, clearAfter time.Duration) (time.Time, error
 	return d.until, nil
 }
 
-// Clear empties the clipboard only if it still holds the value OnePass copied (research R12).
+// Clear empties the clipboard only if it still holds the value Sandi copied (research R12).
 func (d *Desktop) Clear() {
 	d.mu.Lock()
 	defer d.mu.Unlock()

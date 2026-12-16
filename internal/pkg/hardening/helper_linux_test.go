@@ -12,7 +12,7 @@ import (
 
 // TestHelperChild is not a test: it is the child process the hardening tests start and read from outside.
 func TestHelperChild(t *testing.T) {
-	mode := os.Getenv("ONEPASS_HARDENING_CHILD")
+	mode := os.Getenv("SANDI_HARDENING_CHILD")
 	if mode == "" {
 		t.Skip("helper process only")
 	}
@@ -30,7 +30,7 @@ func TestHelperChild(t *testing.T) {
 func startChild(t *testing.T, mode string) *exec.Cmd {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperChild$")
-	cmd.Env = append(os.Environ(), "ONEPASS_HARDENING_CHILD="+mode)
+	cmd.Env = append(os.Environ(), "SANDI_HARDENING_CHILD="+mode)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

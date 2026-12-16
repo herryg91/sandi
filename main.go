@@ -1,4 +1,4 @@
-// OnePass is an offline password manager: one master password, one encrypted vault file.
+// Sandi is an offline password manager: one master password, one encrypted vault file.
 //
 // main.go only wires the layers, in this order: netguard → hardening → repositories → domains →
 // usecases → ui (docs/CONVENTIONS.md). It is the one file allowed to use fmt and log.

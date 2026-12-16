@@ -2,7 +2,7 @@
   "schema_version": 3,
   "diagram_type": "lifecycle",
   "meta": {
-    "title": "OnePass Vault Basics: Vault States",
+    "title": "Sandi Vault Basics: Vault States",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/vault-states.html",
     "quality_profile": "showcase"

@@ -49,7 +49,7 @@ platform:
 | `fyne.io/fyne/v2/internal/repository` | `net/http` | the `http`/`https` URI repository, registered by `app.New()` |
 | `fyne.io/fyne/v2/storage/repository` | `net` | URI parsing helpers |
 | `github.com/godbus/dbus/v5` (Linux/BSD only) | `net` | D-Bus over a local Unix socket, used for XDG portals |
-| `golang.org/x/sys/windows` (Windows only) | `net` | socket types in its Winsock wrappers; OnePass calls only its security, memory and `user32` functions (found when the Windows packages were written) |
+| `golang.org/x/sys/windows` (Windows only) | `net` | socket types in its Winsock wrappers; Sandi calls only its security, memory and `user32` functions (found when the Windows packages were written) |
 
 So the constitution's first check ("fail if `go list -deps` contains `net` or `net/http`")
 would fail on day one. The constitution allows an exception only where the UI toolkit needs the
@@ -203,7 +203,7 @@ but has no create, rename or delete (verified).
 - **Keep mine**: write *their* bytes to `.bak`, then save ours with the atomic path (R8). Their
   version stays restorable.
 - **Save mine as a copy**:
-  - Write ours to `<name> (conflict 2026-12-15 1430).onepass` next to the original, and never
+  - Write ours to `<name> (conflict 2026-12-15 1430).sandi` next to the original, and never
     overwrite an existing file (a counter is added if needed).
   - The copy becomes the open vault and is remembered as the last vault.
   - The original is not touched.
@@ -236,7 +236,7 @@ but has no create, rename or delete (verified).
 - **Copy**: `ClipData` with the `android.content.extra.IS_SENSITIVE` extra (FR-016). Clearing uses
   `clearPrimaryClip`.
 - **Finding 1**: Android 10+ does not let an app read the clipboard while it is in the
-  background. Users copy a password and switch to the browser, so OnePass is almost always in
+  background. Users copy a password and switch to the browser, so Sandi is almost always in
   the background when the timeout comes and cannot check what the clipboard holds.
   - **Decision**: on Android, the timeout **clears unconditionally**. This deviates from
     Principle VI's "only if the clipboard still holds the copied value"; see
@@ -331,7 +331,7 @@ but has no create, rename or delete (verified).
   - XChaCha20-Poly1305: vector A.3.1 of draft-irtf-cfrg-xchacha-03.
 - Tamper tests flip a bit in the header, in the ciphertext and in the tag. Each must fail with
   the same error.
-- Fixture `testdata/vault-v1.onepass`, with the test-only master password
+- Fixture `testdata/vault-v1.sandi`, with the test-only master password
   `test-only-not-a-real-password`.
 - Fuzzing: `FuzzDecodeHeader` and `FuzzDecodePayload`.
 - Interrupted save (SC-006): the test binary re-runs itself as a child that saves in a loop. The
@@ -421,7 +421,7 @@ but has no create, rename or delete (verified).
 - **Limits** (stated in the threat model):
   - Admin or root, a kernel driver, or a rooted phone can still read everything.
   - On Windows the owner of a process can always change its DACL. Malware written to target
-    OnePass can give itself access again. (2) stops generic memory scrapers and raises the bar;
+    Sandi can give itself access again. (2) stops generic memory scrapers and raises the bar;
     it is not a wall.
   - Hibernation writes all of RAM to disk, locked pages included.
   - Physical attacks: cold boot, DMA.

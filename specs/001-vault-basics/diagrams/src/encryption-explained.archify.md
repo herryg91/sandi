@@ -1,15 +1,15 @@
-# How does OnePass lock and unlock your passwords? {#onepass-encryption}
+# How does Sandi lock and unlock your passwords? {#sandi-encryption}
 
 Your vault file is locked with a key made from your master password. While the vault is open, each password sits in its own **sealed envelope**, and only the one you ask for is opened, for a moment.
 
 - On disk, everything is locked: titles, sites, usernames, passwords and notes. A stolen file shows nothing.[](source:plan)
 - The key is made by a deliberately slow machine, so guessing your master password takes years, not hours.[](source:argon2)
-- Any change to the file, even one bit, breaks its seal, and OnePass refuses to open it.[](source:aead)
+- Any change to the file, even one bit, breaks its seal, and Sandi refuses to open it.[](source:aead)
 - While the vault is open, passwords stay sealed in memory. Locking destroys the temporary key, so the envelopes become useless.
 
-@answer scope="OnePass 001 design (plan.md, research R4–R6) · not built yet · sample data is fake"
+@answer scope="Sandi 001 design (plan.md, research R4–R6) · not built yet · sample data is fake"
 @meta locale=en
-@source plan title="OnePass 001 plan: research R4, R5, R6 and contracts/vault-format.md" url=https://github.com/herryg91/onepass/blob/main/specs/001-vault-basics/research.md
+@source plan title="Sandi 001 plan: research R4, R5, R6 and contracts/vault-format.md" url=https://github.com/herryg91/sandi/blob/main/specs/001-vault-basics/research.md
 @source argon2 title="RFC 9106: Argon2 memory-hard function" url=https://www.rfc-editor.org/rfc/rfc9106
 @source aead title="RFC 8439: ChaCha20 and Poly1305" url=https://www.rfc-editor.org/rfc/rfc8439
 @source xchacha title="XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha)" url=https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03
@@ -25,10 +25,10 @@ Your vault file is locked with a key made from your master password. While the v
 | Temporary key | A random key that seals each password while the vault is open | Only in memory. Destroyed on lock |
 
 @callout level=note title="Why is the front page not secret?"
-The front page (the "header") holds the recipe: salt, nonce and machine settings. OnePass needs it to cut the key again.
+The front page (the "header") holds the recipe: salt, nonce and machine settings. Sandi needs it to cut the key again.
 Knowing the recipe does not help an attacker. They still need your master password.
 
-## What happens when OnePass saves the file? {#save}
+## What happens when Sandi saves the file? {#save}
 
 @workflow id=save-flow title="Saving: locking the whole file"
 | role external | What you give |
@@ -41,7 +41,7 @@ Knowing the recipe does not help an attacker. They still need your master passwo
 | filekey | File key | security |
 | entries | All your entries | backend |
 | lock | Lock and seal | security |
-| file | pwd.onepass | database |
+| file | pwd.sandi | database |
 | master > kdf | |
 | salt > kdf | |
 | kdf > filekey | 0.3 s |
@@ -52,7 +52,7 @@ Knowing the recipe does not help an attacker. They still need your master passwo
 @steps id=save-steps
 | s-kdf | Slow key machine | Your password and a fresh salt go through `Argon2id`. It needs 64 MiB of memory and about 0.3 s on a laptop. That is nothing for you, but enormous for someone trying billions of guesses. | save-flow | kdf |
 | s-lock | Lock and seal | `XChaCha20` scrambles all entries with the file key. `Poly1305` then adds a 16-byte seal that covers the scrambled data and the front page. | save-flow | lock |
-| s-file | pwd.onepass | The file is the front page (80 bytes) plus the sealed data. The file key is wiped from memory. The previous file is kept as `pwd.onepass.bak`. | save-flow | file |
+| s-file | pwd.sandi | The file is the front page (80 bytes) plus the sealed data. The file key is wiped from memory. The previous file is kept as `pwd.sandi.bak`. | save-flow | file |
 
 ## What happens when you unlock? {#unlock}
 
@@ -61,7 +61,7 @@ Knowing the recipe does not help an attacker. They still need your master passwo
 | role backend | Your data |
 | role security | Key or check step |
 | role database | The file on disk |
-| file | pwd.onepass | database |
+| file | pwd.sandi | database |
 | recipe | Read the front page | backend |
 | typed | Password you type | external |
 | kdf | Slow key machine | security |
@@ -76,13 +76,13 @@ Knowing the recipe does not help an attacker. They still need your master passwo
 | check > refuse | no | security |
 
 @steps id=unlock-steps
-| u-recipe | Read the front page | OnePass checks that this is a OnePass file and that the settings are sane. Nothing secret is opened yet. | unlock-flow | recipe |
+| u-recipe | Read the front page | Sandi checks that this is a Sandi file and that the settings are sane. Nothing secret is opened yet. | unlock-flow | recipe |
 | u-kdf | Slow key machine | Your typed password and the salt from the front page cut a key. The right password cuts the same key as on save. | unlock-flow | kdf |
 | u-check | Seal matches? | A wrong password cuts a wrong key, and the seal does not match. A changed file breaks the seal too. | unlock-flow | check |
 | u-refuse | Same error message | Both cases show "Wrong master password or damaged vault file". An attacker cannot tell which one happened. | unlock-flow | refuse |
 
 @callout level=note title="There is no stored password to compare"
-OnePass never stores your password or a hash of it. The seal is the only check, so there is nothing else in the file to attack.
+Sandi never stores your password or a hash of it. The seal is the only check, so there is nothing else in the file to attack.
 
 ## What stays in memory while the vault is open? {#memory}
 
@@ -100,7 +100,7 @@ OnePass never stores your password or a hash of it. The seal is the only check, 
 | envelopes > wipe | then | dashed |
 
 @steps id=reseal-steps
-| r-skey | Temporary key | OnePass makes a random 32-byte key in memory. It is not made from your password and is never saved. | reseal-flow | skey |
+| r-skey | Temporary key | Sandi makes a random 32-byte key in memory. It is not made from your password and is never saved. | reseal-flow | skey |
 | r-env | Passwords and notes | Each password and each note is sealed in its own envelope with the temporary key. Your master password is sealed too, because the next save needs it. | reseal-flow | envelopes |
 | r-names | Titles, sites, usernames | These stay readable, so the list and the search box work as you type. | reseal-flow | names |
 | r-wipe | Unlocked copy wiped | The fully unlocked copy and the file key are overwritten with zeros, a few milliseconds after unlock. | reseal-flow | wipe |
@@ -142,10 +142,10 @@ OnePass never stores your password or a hash of it. The seal is the only check, 
 | Someone who has… | What they get |
 | --- | --- |
 | Your vault file only | Nothing readable. They must guess your master password, slowly {good:Protected} |
-| Your vault file, changed by them | OnePass refuses to open it {good:Detected} |
+| Your vault file, changed by them | Sandi refuses to open it {good:Detected} |
 | A memory dump while the vault is open | The list of your accounts, but not the passwords {caution:Account names leak} |
 | Full control of your unlocked computer | Everything. They can read the temporary key or record your typing {bad:Not protected} |
 
 @callout level=warning title="What no password manager can stop"
-If malware already controls your computer, it can watch you type the master password. OnePass's threat model says so plainly.
+If malware already controls your computer, it can watch you type the master password. Sandi's threat model says so plainly.
 Keep your computer updated, and lock the vault when you step away.

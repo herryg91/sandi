@@ -42,7 +42,7 @@ Use only the test password `test-only-not-a-real-password` and fake entries.
 |---|---|---|---|
 | 1 | Create new vault in a temp folder; try `abc123` | the meter shows Weak with a reason; Create is disabled | Story 1 #2 |
 | 2 | Use the test password twice, tick the box, create | an empty list showing "No entries yet" | Story 1 #1 |
-| 3 | Add **GitHub** with the username `sam@example.com` and a generated password | it appears in the list; the `.onepass` file exists | Story 1 #5, Story 4 |
+| 3 | Add **GitHub** with the username `sam@example.com` and a generated password | it appears in the list; the `.sandi` file exists | Story 1 #5, Story 4 |
 | 4 | `grep -c GitHub <file>` and `grep -c sam@example <file>` | `0` and `0` | SC-009 |
 | 5 | Copy the password, paste it into a text editor, wait 30 s, paste again | the second paste is empty | SC-007 |
 | 6 | Copy, then copy other text within 30 s; wait | the other text is still on the clipboard | Story 2 #8 |
@@ -51,14 +51,14 @@ Use only the test password `test-only-not-a-real-password` and fake entries.
 | 9 | Set auto-lock to 1 min in Settings; leave the app | it locks after 1 min | Story 5 #2, Story 7 |
 | 10 | Lock the screen (or sleep the laptop) with the vault unlocked | the unlock screen on return | Story 5 #4 |
 | 11 | Unlock; in a second copy of the app, add an entry; then edit in the first | the "changed on another device" dialog; try each choice | Story 6 |
-| 12 | Check the folder | `<name>.onepass` and `<name>.onepass.bak`, and nothing else | FR-024, Principle II |
+| 12 | Check the folder | `<name>.sandi` and `<name>.sandi.bak`, and nothing else | FR-024, Principle II |
 
 ## 3. Android walkthrough
 
 ```bash
 make apk           # fyne package -os android, with our AndroidManifest.xml
 make apk-check     # aapt2 dump permissions: must print no permissions (research R15)
-adb install -r onepass.apk
+adb install -r sandi.apk
 ```
 
 | # | Do | Expect | Spec |
@@ -76,9 +76,9 @@ adb install -r onepass.apk
 
 | Platform | Command during a full walkthrough | Expect |
 |---|---|---|
-| Linux | `strace -f -e trace=network ./onepass 2>&1 \| grep -v AF_UNIX` | no `connect` other than `AF_UNIX` (D-Bus) |
-| macOS | `nettop -p $(pgrep onepass) -L 0` | no rows |
-| Windows | Resource Monitor → Network → onepass.exe | no TCP connections |
+| Linux | `strace -f -e trace=network ./sandi 2>&1 \| grep -v AF_UNIX` | no `connect` other than `AF_UNIX` (D-Bus) |
+| macOS | `nettop -p $(pgrep sandi) -L 0` | no rows |
+| Windows | Resource Monitor → Network → sandi.exe | no TCP connections |
 | Android | no `INTERNET` permission (step 3, `make apk-check`) | the OS blocks all sockets |
 
 ## 5. Done when

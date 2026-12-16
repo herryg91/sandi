@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "OnePass 001: Open and Unlock",
+    "title": "Sandi 001: Open and Unlock",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/seq-unlock.html",
     "quality_profile": "showcase"
@@ -119,7 +119,7 @@
       "from": "repo",
       "to": "vault",
       "y": 394,
-      "label": "ok (or NOT_ONEPASS, NEWER_VERSION)",
+      "label": "ok (or NOT_SANDI, NEWER_VERSION)",
       "variant": "return"
     },
     {

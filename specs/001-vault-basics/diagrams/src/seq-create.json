@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "OnePass 001: Create a Vault",
+    "title": "Sandi 001: Create a Vault",
     "locale": "en",
     "output": "specs/001-vault-basics/diagrams/seq-create.html",
     "quality_profile": "showcase"
@@ -179,7 +179,7 @@
       "dot": "emerald",
       "title": "Result",
       "items": [
-        "A new name.onepass in the folder the user chose",
+        "A new name.sandi in the folder the user chose",
         "The vault stays unlocked and is remembered as the last vault"
       ]
     },
