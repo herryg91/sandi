@@ -39,9 +39,13 @@ func (v *vault) save(ctx context.Context, next Vault, desc string) error {
 		v.pending = next
 		v.pendingDesc = desc
 		v.state = StateConflict
-	default:
-		// No permission or an I/O error: the change stays in memory until the vault locks.
+	case apperror.Is(err, apperror.VaultSaveFailed), apperror.Is(err, apperror.VaultNoWritePermission):
+		// The write failed: the change stays in memory until the vault locks (FR-024).
 		v.data = next
+		v.state = StateUnlocked
+	default:
+		// Nothing was written, such as a file that could not be read first: the change is dropped,
+		// so trying again does not apply it twice.
 		v.state = StateUnlocked
 	}
 	return err

@@ -59,12 +59,15 @@ func shortPath(loc vault.Location) string {
 	return p
 }
 
-// wipe clears the secrets of the screen being left and closes its dialog (S1, S3, S4, S5).
+// wipe clears the secrets of the screen being left and closes its dialog (S1, S3, S4, S5). A form
+// left this way is not unsaved work: blanking its fields fires their OnChanged, which marks the
+// form dirty, so dirty is cleared after. locked reads dirty before it calls wipe.
 func (a *App) wipe() {
 	for _, e := range a.secrets {
 		e.SetText("")
 	}
 	a.secrets = nil
+	a.dirty = false
 	clear(a.generated)
 	a.generated = nil
 	if a.dialog != nil {

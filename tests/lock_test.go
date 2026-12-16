@@ -40,6 +40,21 @@ func TestStory5_UnsavedEditDiscarded(t *testing.T) {
 	}
 }
 
+// A saved entry is not unsaved work: after Save and a lock, nothing is reported as discarded.
+func TestStory5_SavedEditNotReportedDiscarded(t *testing.T) {
+	h := start(t)
+	h.create()
+	h.add("GitHub", "sam@example.com", "fake-password-1")
+	for range 2 {
+		h.app.LockNow()
+		h.unlock(master)
+		h.waitShows("GitHub")
+		if h.shows("Unsaved changes discarded") {
+			t.Fatal("a saved entry was reported as discarded")
+		}
+	}
+}
+
 // Story 5 #1: the lock button is on every unlocked screen, counting down to the idle lock.
 func TestStory5_LockButtonEverywhere(t *testing.T) {
 	h := start(t)

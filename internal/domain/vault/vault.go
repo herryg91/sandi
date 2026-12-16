@@ -11,8 +11,8 @@ import (
 
 // Create checks data-model.md "Master password" rules, writes an empty vault and leaves it unlocked.
 func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte, acknowledged bool) error {
-	v.mu.Lock()
-	defer v.mu.Unlock()
+	v.opening.Lock()
+	defer v.opening.Unlock()
 	if subtle.ConstantTimeCompare(master, confirm) != 1 {
 		return errMismatch
 	}
@@ -23,8 +23,18 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 		return errNotAcknowledge
 	}
 	data := Vault{Settings: DefaultSettings}
+	v.mu.Lock()
+	closes := v.closes
+	v.mu.Unlock()
 	if err := v.repo.Create(ctx, loc, master, data); err != nil {
 		return err
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.closes != closes {
+		// Locked while the key was derived: the file is written, but this session does not count.
+		v.repo.Close()
+		return errLocked
 	}
 	v.loc = loc
 	v.data = data
@@ -42,6 +52,7 @@ func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
 		return "", err
 	}
 	v.repo.Close()
+	v.closes++
 	v.data = Vault{}
 	v.pending = Vault{}
 	v.pendingDesc = ""
@@ -51,11 +62,21 @@ func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
 }
 
 func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
+	v.opening.Lock()
+	defer v.opening.Unlock()
 	v.mu.Lock()
-	defer v.mu.Unlock()
+	closes := v.closes
+	v.mu.Unlock()
 	data, err := v.repo.Open(ctx, loc, master)
 	if err != nil {
 		return err
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.closes != closes {
+		// Locked, or another file chosen, while the key was derived: this unlock does not count.
+		v.repo.Close()
+		return errLocked
 	}
 	v.loc = loc
 	v.data = data
@@ -93,6 +114,7 @@ func (v *vault) Lock() {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.repo.Close()
+	v.closes++
 	v.data = Vault{}
 	v.pending = Vault{}
 	v.pendingDesc = ""

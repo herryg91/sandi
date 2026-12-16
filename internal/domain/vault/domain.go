@@ -46,6 +46,11 @@ type vault struct {
 	// The change a save could not write because the file changed on disk, and its description.
 	pending     Vault
 	pendingDesc string
+	// opening runs one Open or Create at a time. Their key derivation takes about a second and
+	// runs without mu, so State, which the UI reads every second on its main thread, never waits
+	// for it. closes counts locks and new locations: an Open that finishes after one does not unlock.
+	opening sync.Mutex
+	closes  uint64
 }
 
 func New(repo IRepositoryVault) IVault {

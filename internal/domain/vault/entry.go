@@ -133,7 +133,12 @@ func (v *vault) UpdateEntry(ctx context.Context, id EntryID, in EntryInput) erro
 	e.Title = strings.TrimSpace(in.Title)
 	e.URL = in.URL
 	e.Username = in.Username
+	// Never before CreatedAt, which another device with a clock ahead may have written: the file
+	// format requires updated ≥ created, and a vault that breaks it does not open.
 	e.UpdatedAt = time.Now().UTC()
+	if e.UpdatedAt.Before(e.CreatedAt) {
+		e.UpdatedAt = e.CreatedAt
+	}
 	next := Vault{Settings: v.data.Settings, Entries: slices.Clone(v.data.Entries)}
 	next.Entries[i] = e
 	v.lastActive = time.Now()

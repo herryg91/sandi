@@ -18,6 +18,8 @@ type fakeRepo struct {
 	nextID    byte
 	copyLoc   vault.Location
 	savedOver []vault.Vault
+	// inOpen, if set, is closed when Open starts, which then waits for gate: a key derivation in progress.
+	inOpen, gate chan struct{}
 }
 
 func owner(o vault.SecretOwner) []byte { return append(o.Entry[:], o.Field...) }
@@ -30,6 +32,10 @@ func (f *fakeRepo) Create(_ context.Context, _ vault.Location, _ []byte, v vault
 	return nil
 }
 func (f *fakeRepo) Open(context.Context, vault.Location, []byte) (vault.Vault, error) {
+	if f.inOpen != nil {
+		close(f.inOpen)
+		<-f.gate
+	}
 	return f.disk, f.openErr
 }
 func (f *fakeRepo) Save(_ context.Context, v vault.Vault) error {

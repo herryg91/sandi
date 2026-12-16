@@ -109,6 +109,17 @@ func TestSave_FailureKeepsChangeConflictHoldsIt(t *testing.T) {
 		t.Errorf("after a failed save: %d entries, state %s; the change stays in memory", len(got), v.State())
 	}
 
+	// Nothing written, such as a file that could not be read first: the change is dropped, so
+	// saving again does not add the entry twice.
+	v, repo = unlocked(t)
+	repo.saveErr = apperror.New(apperror.VaultUnreadable, "")
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "A"}); !apperror.Is(err, apperror.VaultUnreadable) {
+		t.Fatal(err)
+	}
+	if got, _ := v.Summaries(""); len(got) != 0 || v.State() != vault.StateUnlocked {
+		t.Errorf("after a save that wrote nothing: %d entries, state %s", len(got), v.State())
+	}
+
 	v, repo = unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
 	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "Mine"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
@@ -303,5 +314,49 @@ func BenchmarkSearch1000(b *testing.B) {
 		if d := time.Since(start); d > 100*time.Millisecond {
 			b.Fatalf("search took %v, budget 100 ms", d)
 		}
+	}
+}
+
+// An edit never dates an entry before its creation, even when another device's clock was ahead:
+// the file format refuses updated < created, and such a vault would not open again.
+func TestUpdateEntry_ClockBehindCreation(t *testing.T) {
+	ahead := time.Now().UTC().Add(10 * time.Minute)
+	id := vault.EntryID{7}
+	repo := &fakeRepo{disk: vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{ID: id, Title: "X", CreatedAt: ahead, UpdatedAt: ahead}}}}
+	v := vault.New(repo)
+	if err := v.Open(ctx, "file:///tmp/pwd.onepass", []byte(master)); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.UpdateEntry(ctx, id, vault.EntryInput{Title: "Y"}); err != nil {
+		t.Fatal(err)
+	}
+	if e := repo.disk.Entries[0]; e.UpdatedAt.Before(e.CreatedAt) {
+		t.Errorf("updated %v is before created %v", e.UpdatedAt, e.CreatedAt)
+	}
+}
+
+// The key derivation does not hold the vault: State answers while Open runs, as the UI asks every
+// second on its main thread; a lock meanwhile wins over the Open.
+func TestOpen_StateAnswersDuringKeyDerivation(t *testing.T) {
+	repo := &fakeRepo{inOpen: make(chan struct{}), gate: make(chan struct{})}
+	v := vault.New(repo)
+	done := make(chan error, 1)
+	go func() { done <- v.Open(ctx, "file:///tmp/pwd.onepass", []byte(master)) }()
+	<-repo.inOpen
+	answered := make(chan vault.State, 1)
+	go func() { answered <- v.State() }()
+	select {
+	case <-answered:
+	case <-time.After(2 * time.Second):
+		close(repo.gate)
+		t.Fatal("State waited for the key derivation")
+	}
+	v.Lock()
+	close(repo.gate)
+	if err := <-done; !apperror.Is(err, apperror.VaultLocked) {
+		t.Errorf("an Open that finished after a lock: %v", err)
+	}
+	if v.State() == vault.StateUnlocked || repo.closed != 2 {
+		t.Errorf("after a lock during Open: state %s, repository closed %d times", v.State(), repo.closed)
 	}
 }

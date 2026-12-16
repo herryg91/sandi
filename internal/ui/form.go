@@ -17,7 +17,6 @@ import (
 // generated password are cleared on save, cancel or lock (S3, S4, S5).
 func (a *App) Form(id *vault.EntryID) {
 	a.wipe()
-	a.dirty = false
 	title := NewEntry("e.g. GitHub")
 	user := NewEntry("")
 	pw := NewPasswordEntry("")

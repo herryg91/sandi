@@ -28,6 +28,11 @@ vault after each kill.
 |---|---|
 | Changed on another device | The change waits in memory; the conflict dialog offers three choices ([conflicts](../features/conflicts.md)) |
 | No permission, disk full, other write errors | "Could not save the vault. Your change is kept until the vault locks." The change stays in memory and is shown; if the vault locks first, it is lost and the user is told after the next unlock |
+| Nothing was written, such as a file that could not be read before the write | The message for that error. The change is dropped and the form stays open, so saving again applies it once, not twice |
+
+An edit dates the entry with this device's clock, but never before the entry's creation time:
+another device's clock may have been ahead, and the [file format](../vault-format.md) refuses an
+entry updated before it was created.
 
 ## Conflict choices
 

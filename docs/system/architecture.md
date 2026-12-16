@@ -71,7 +71,9 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 - Every screen is an exported method of `ui.App` (`Start`, `Welcome`, `Create`, `Unlock`, `Main`,
   `Details`, `Form`, `Settings`, `Conflict`), so the tests in `tests/` drive them.
 - Unlock and Create run the key derivation on a goroutine and return to the main thread with
-  `fyne.Do`, so the window stays responsive.
+  `fyne.Do`, so the window stays responsive. The vault domain does not hold its mutex during the
+  derivation, so the main thread's once-a-second `State` call never waits for it. One Open or
+  Create runs at a time, and one that finishes after a lock is dropped (`VAULT_LOCKED`).
 - A one-second ticker calls `App.Tick` on the main thread: auto-lock checks, the countdown on
   the Lock button, and the clipboard countdown.
 - The clipboard's clear timer also returns to the main thread with `fyne.Do`, because the system
