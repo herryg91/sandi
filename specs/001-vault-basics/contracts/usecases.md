@@ -20,7 +20,7 @@ nothing the caller owns.
 | Case | Business case | Domains | pkg | Way in (screens) |
 |---|---|---|---|---|
 | `access` | getting into a vault and out of it: create, open, unlock, lock, auto-lock | vault, preference | clipboard, syslock, strength | Welcome, Create, Unlock, Lock button, timers, system events |
-| `safekeeping` | everyday use of saved logins: find, view, copy, add, edit, delete, generate, settle a conflict | vault | clipboard, passgen | Entry list, Entry details, Entry form + generator, Changed-elsewhere dialog |
+| `safekeeping` | everyday use of saved logins: find, view, copy, add, edit, delete, generate, settle a conflict | vault, preference (Save mine as a copy becomes the last vault) | clipboard, passgen | Entry list, Entry details, Entry form + generator, Changed-elsewhere dialog |
 | `setting` | shaping how the vault behaves | vault | — | Settings |
 
 No usecase is named after a domain, and usecases never call each other.
@@ -46,6 +46,8 @@ type IUsecase interface {
 	KeepAlive()
 	// Called every second by the UI ticker; locks on idle, sleep or screen lock (research R11).
 	CheckIdle(ctx context.Context, ev syslock.Event) (locked bool, err error)
+	// The time left before the idle lock, for the countdown on the Lock button; 0 when locked.
+	LockIn() time.Duration
 	// Android only (Story 5 #3).
 	Background(ctx context.Context)
 	Foreground(ctx context.Context) (locked bool, err error)
@@ -59,7 +61,8 @@ type CreateVaultInput struct {
 }
 type StartView struct {
 	LastVault *vault.Location
-	Missing   bool // "Vault file not found"
+	Name      string // the file's name, for the unlock screen
+	Missing   bool   // "Vault file not found"
 }
 type LockView struct{ Location vault.Location; Name string }
 type LockReason string // LockReasonUser, LockReasonIdle, LockReasonSleep, LockReasonScreen, LockReasonBackground, LockReasonQuit
@@ -79,7 +82,9 @@ type IUsecase interface {
 	DeleteEntry(ctx context.Context, id vault.EntryID) error                         // FR-010
 	GeneratePassword(ctx context.Context, opt vault.GeneratorSettings) ([]byte, error) // FR-017, FR-018
 	CopyGenerated(ctx context.Context, password []byte) (ClipboardNotice, error)     // FR-019
-	// Story 6. Only valid while the vault is in the Conflict state.
+	// Story 6. PendingChange names the change the conflict holds ("Added GitHub") for the dialog;
+	// ResolveConflict is only valid while the vault is in the Conflict state.
+	PendingChange() string
 	ResolveConflict(ctx context.Context, choice ConflictChoice) (ConflictResult, error)
 }
 
@@ -125,8 +130,9 @@ The domain holds the unlocked vault in memory and its rules. It does no I/O itse
 ```go
 type IVault interface {
 	Create(ctx context.Context, loc Location, master, confirm []byte, acknowledged bool) error
-	Inspect(ctx context.Context, loc Location) error // header only: is it a OnePass vault we can read?
+	Inspect(ctx context.Context, loc Location) (name string, err error) // header only: is it a OnePass vault we can read?
 	Open(ctx context.Context, loc Location, master []byte) error
+	Location() Location // the vault last inspected, opened or created
 	Lock()
 	State() State // NoVault, Locked, Unlocked, Saving, Conflict
 	LastActive() time.Time
@@ -141,6 +147,7 @@ type IVault interface {
 	Settings() (Settings, error)
 	UpdateSettings(ctx context.Context, s Settings) error
 
+	PendingChange() string // empty outside a conflict
 	ReloadTheirs(ctx context.Context) (dropped string, err error)
 	KeepMine(ctx context.Context) error
 	SaveCopy(ctx context.Context) (Location, error)
@@ -154,14 +161,15 @@ password, the session key and the file fingerprint.
 
 ```go
 type IRepositoryVault interface {
-	Inspect(ctx context.Context, loc Location) error
+	Inspect(ctx context.Context, loc Location) (name string, err error)
 	Create(ctx context.Context, loc Location, master []byte, v Vault) error
 	Open(ctx context.Context, loc Location, master []byte) (Vault, error)
 	Save(ctx context.Context, v Vault) error          // VAULT_CHANGED_ON_DISK if the fingerprint differs (research R9)
 	SaveOver(ctx context.Context, v Vault) error      // Keep mine: theirs becomes .bak
 	SaveCopy(ctx context.Context, v Vault) (Location, error)
 	Reload(ctx context.Context) (Vault, error)
-	Seal(owner SecretOwner, plain []byte) Secret      // owner = entry ID + field (research R6)
+	Seal(owner SecretOwner, plain []byte) (Secret, error) // owner = entry ID + field (research R6)
+	NewEntryID() (EntryID, error)                         // the domain may not import crypto/rand
 	Reveal(owner SecretOwner, s Secret) ([]byte, error) // fails if s was sealed for another owner
 	Close()                                           // zero the session key and the sealed master password
 }
@@ -171,8 +179,8 @@ type IRepositoryVault interface {
 
 ```go
 type IPreference interface {
-	LastVault() (vault.Location, bool)
-	SetLastVault(loc vault.Location) error
+	LastVault() (string, bool)
+	SetLastVault(loc string) error
 }
 type IRepositoryPreference interface {
 	Get(key string) (string, bool)
@@ -180,8 +188,8 @@ type IRepositoryPreference interface {
 }
 ```
 
-Here `preference` imports `vault` only for the `Location` type. If depguard flags it as two
-domains importing each other, `Location` moves to `internal/pkg/location`.
+As built, `preference` keeps the location as a plain string and never imports `vault`; the
+usecases convert with `vault.Location(s)`. Two domains therefore never import each other.
 
 ## `internal/pkg` capability interfaces
 
@@ -192,8 +200,8 @@ domains importing each other, `Location` moves to `internal/pkg/location`.
 | `syslock` | `Watcher{ Poll() Event }` | darwin, windows, linux, android (no-op) |
 | `passgen` | `Generate(opt Options) ([]byte, error)` | — |
 | `strength` | `Estimate(pw []byte) Result` | — |
-| `cryptobox` | `Seal(header, payload, master) ([]byte, error)` / `Open(file, master) (header, payload, error)` | — |
-| `memseal` | `New() (*Box, error); (*Box).Seal(plain, owner []byte) ([]byte, error) / Open(sealed, owner []byte) ([]byte, error) / Destroy()`; locked pages (R21) | — |
+| `cryptobox` | `Seal(payload, master) ([]byte, error)` (builds the header itself) / `ReadHeader(file) (Header, error)` (every reader rule, before the KDF) / `Open(file, master, dst) ([]byte, error)` (decrypts into the caller's locked buffer) | — |
+| `memseal` | `New() (*Box, error); (*Box).Seal(plain, owner []byte) ([]byte, error) / Open(sealed, owner []byte) ([]byte, error) / Use(sealed, owner []byte, fn func([]byte) error) error / Destroy()`; `WithLocked(n, fn)`, `WipeAEAD(aead)`, `Overhead`; locked pages (R21) | — |
 | `hardening` | `Apply() error` | linux, android, darwin, windows (R21) |
 | `apperror` | `New(code, msg) *Error` | — |
 | `netguard` | `Install()` | — |

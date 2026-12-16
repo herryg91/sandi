@@ -49,6 +49,7 @@ platform:
 | `fyne.io/fyne/v2/internal/repository` | `net/http` | the `http`/`https` URI repository, registered by `app.New()` |
 | `fyne.io/fyne/v2/storage/repository` | `net` | URI parsing helpers |
 | `github.com/godbus/dbus/v5` (Linux/BSD only) | `net` | D-Bus over a local Unix socket, used for XDG portals |
+| `golang.org/x/sys/windows` (Windows only) | `net` | socket types in its Winsock wrappers; OnePass calls only its security, memory and `user32` functions (found when the Windows packages were written) |
 
 So the constitution's first check ("fail if `go list -deps` contains `net` or `net/http`")
 would fail on day one. The constitution allows an exception only where the UI toolkit needs the

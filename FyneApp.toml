@@ -1,0 +1,8 @@
+[Details]
+  Name = "OnePass"
+  ID = "io.github.herryg91.onepass"
+  Version = "0.1.0"
+  Build = 1
+
+[Release]
+  BuildName = "onepass"

@@ -1,0 +1,125 @@
+// Package ui is the Fyne interface: one file per screen. A screen reads input, makes one usecase call
+// and renders the result (Principle VIII). It never sees a key or the vault file.
+package ui
+
+import (
+	"context"
+	"time"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/onepass/internal/pkg/syslock"
+	"github.com/herryg91/onepass/internal/usecase/access"
+	"github.com/herryg91/onepass/internal/usecase/safekeeping"
+	"github.com/herryg91/onepass/internal/usecase/setting"
+)
+
+// Cases is what main.go hands the UI.
+type Cases struct {
+	Access      access.IUsecase
+	Safekeeping safekeeping.IUsecase
+	Setting     setting.IUsecase
+	Watcher     syslock.Watcher
+}
+
+// App is the one window. Its exported methods are the screens, so tests can drive them.
+type App struct {
+	Win    fyne.Window
+	cases  Cases
+	ctx    context.Context
+	mobile bool
+
+	loc  vault.Location
+	name string
+
+	// secrets are the password and notes fields on screen, and generated the generator's last
+	// password (S4); wipe clears them when the screen goes.
+	secrets   []*Entry
+	generated []byte
+	dialog    *Modal
+	toast     *ClipboardToast
+	blink     *fyne.Animation
+
+	// dirty: a form has edits not saved. unsaved: a save failed and the change lives only in memory.
+	// discarded: either was lost to a lock, and the user is told after the next unlock (FR-022).
+	dirty, unsaved, discarded bool
+
+	entries []vault.EntrySummary
+	shown   *vault.EntryID // the entry in the pane, highlighted in the list
+	list    *widget.List
+	search  *Entry
+	pane    *fyne.Container
+	lock    *Button // the top bar's Lock, which counts down to the idle lock
+}
+
+// New builds the window and hooks the app's lifecycle; Start shows the first screen.
+func New(fa fyne.App, cases Cases) *App {
+	fa.Settings().SetTheme(Theme{})
+	a := &App{cases: cases, ctx: context.Background(), mobile: fyne.CurrentDevice().IsMobile(), toast: NewClipboardToast()}
+	a.Win = fa.NewWindow("OnePass")
+	a.Win.SetPadded(false) // the screens pad themselves by the spacing tokens
+	a.Win.Resize(fyne.NewSize(960, 640))
+	if a.mobile {
+		fa.Lifecycle().SetOnExitedForeground(func() { a.cases.Access.Background(a.ctx) })
+		fa.Lifecycle().SetOnEnteredForeground(func() {
+			if locked, err := a.cases.Access.Foreground(a.ctx); err == nil && locked {
+				a.locked()
+			}
+		})
+	}
+	fa.Lifecycle().SetOnStopped(func() { _ = a.cases.Access.Lock(a.ctx, access.LockReasonQuit) })
+	return a
+}
+
+// Run shows the first screen, starts the one-second tick and runs the app until it quits.
+func Run(fa fyne.App, cases Cases) {
+	a := New(fa, cases)
+	a.Start()
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	go func() {
+		for range ticker.C {
+			fyne.Do(a.Tick)
+		}
+	}()
+	a.Win.ShowAndRun()
+}
+
+// Start opens on the last vault's unlock screen, or on Welcome (Story 2 #2).
+func (a *App) Start() {
+	v, err := a.cases.Access.Start(a.ctx)
+	switch {
+	case v.LastVault == nil:
+		a.Welcome("")
+	case v.Missing:
+		a.Welcome(apperror.Messages[apperror.VaultNotFound])
+	case err != nil:
+		a.Welcome(message(err))
+	default:
+		a.loc, a.name = *v.LastVault, v.Name
+		a.Unlock()
+	}
+}
+
+// Tick runs every second on the main thread: auto-lock (research R11) and the clipboard countdown.
+func (a *App) Tick() {
+	ev := syslock.None
+	if a.cases.Watcher != nil {
+		ev = a.cases.Watcher.Poll()
+	}
+	if locked, err := a.cases.Access.CheckIdle(a.ctx, ev); err == nil && locked {
+		a.locked()
+		return
+	}
+	a.countdown()
+	a.toast.Tick()
+}
+
+// LockNow is the lock button, on every unlocked screen.
+func (a *App) LockNow() {
+	_ = a.cases.Access.Lock(a.ctx, access.LockReasonUser)
+	a.locked()
+}

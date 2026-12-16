@@ -159,7 +159,7 @@ internal/
       repository/preference_repository/  repository.go
   pkg/
     apperror/  cryptobox/  memseal/  passgen/  strength/  netguard/
-    hardening/                linux.go · android.go (prctl, rlimit) · darwin.go (rlimit) · windows.go (process DACL)
+    hardening/                hardening_linux.go (prctl, rlimit; also Android, which is linux to Go) · hardening_darwin.go (rlimit) · hardening_windows.go (process DACL)
     filestore/                store.go  desktop.go (os, atomic) · android.go (saf)
     saf/                      android only: JNI DocumentsContract
     clipboard/                desktop.go (Fyne) · android.go (JNI, sensitive clip)
@@ -185,13 +185,13 @@ scripts/nonet/                go run ./scripts/nonet — the import-edge check (
 
 | Files | May import | May not import |
 |---|---|---|
-| `internal/ui/**` | usecases, `fyne.io/**`, `internal/pkg/apperror` | domains, repositories, other `internal/pkg` |
+| `internal/ui/**` | usecases, `fyne.io/**`, the `vault` domain for its types only, `internal/pkg/{apperror,strength,syslock}` | the `preference` domain, repositories, other `internal/pkg` |
 | `internal/usecase/**` | domains (interfaces), `internal/pkg/{apperror,clipboard,syslock,passgen,strength}` interfaces | `fyne.io/**`, repositories, `crypto/*`, `os` |
 | `internal/domain/*` (not repository) | `internal/pkg/{apperror,strength}` | `fyne.io/**`, `os`, `crypto/*`, usecases, other domains¹ |
 | `internal/domain/*/repository/**` | its domain, `internal/pkg/{cryptobox,memseal,filestore,apperror}` | usecases, ui |
 | everything | — | `net`, `net/*` except `net/url`, `crypto/tls`, `log`/`fmt.Print*` outside `main.go` |
 
-¹ `preference` uses `vault.Location`; see contracts/usecases.md for the fallback.
+¹ As built, `preference` stores the location as a string and imports no other domain (contracts/usecases.md).
 
 ## Complexity Tracking
 

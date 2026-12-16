@@ -1,0 +1,104 @@
+package vault
+
+import (
+	"context"
+	"crypto/subtle"
+	"time"
+
+	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/onepass/internal/pkg/strength"
+)
+
+// Create checks data-model.md "Master password" rules, writes an empty vault and leaves it unlocked.
+func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte, acknowledged bool) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if subtle.ConstantTimeCompare(master, confirm) != 1 {
+		return errMismatch
+	}
+	if r := strength.Estimate(master); r.Level == strength.Weak {
+		return apperror.New(apperror.MasterPasswordWeak, "Master password is too weak: "+r.Reason)
+	}
+	if !acknowledged {
+		return errNotAcknowledge
+	}
+	data := Vault{Settings: DefaultSettings}
+	if err := v.repo.Create(ctx, loc, master, data); err != nil {
+		return err
+	}
+	v.loc = loc
+	v.data = data
+	v.state = StateUnlocked
+	v.lastActive = time.Now()
+	return nil
+}
+
+// Inspect reads the header of loc; an open vault is locked first, and loc becomes the vault to unlock.
+func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	name, err := v.repo.Inspect(ctx, loc)
+	if err != nil {
+		return "", err
+	}
+	v.repo.Close()
+	v.data = Vault{}
+	v.pending = Vault{}
+	v.pendingDesc = ""
+	v.loc = loc
+	v.state = StateLocked
+	return name, nil
+}
+
+func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	data, err := v.repo.Open(ctx, loc, master)
+	if err != nil {
+		return err
+	}
+	v.loc = loc
+	v.data = data
+	v.state = StateUnlocked
+	v.lastActive = time.Now()
+	return nil
+}
+
+func (v *vault) State() State {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.state
+}
+
+func (v *vault) Location() Location {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.loc
+}
+
+func (v *vault) LastActive() time.Time {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.lastActive
+}
+
+func (v *vault) Touch() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.lastActive = time.Now()
+}
+
+// Lock drops every entry and the session; the location stays so the unlock screen can come back (data-model.md).
+func (v *vault) Lock() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.repo.Close()
+	v.data = Vault{}
+	v.pending = Vault{}
+	v.pendingDesc = ""
+	if v.loc == "" {
+		v.state = StateNoVault
+		return
+	}
+	v.state = StateLocked
+}

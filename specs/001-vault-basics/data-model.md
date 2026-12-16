@@ -82,7 +82,7 @@ username.
 
 | Field | Type | Rules |
 |---|---|---|
-| `LastVault` | `Location` (optional) | the location of the last vault that was unlocked; no content, no entry names |
+| `LastVault` | location string (optional) | the location of the last vault that was unlocked; no content, no entry names |
 
 It is stored in Fyne `Preferences` (research R16).
 
