@@ -1,7 +1,30 @@
-OnePass
-Licensed under the Apache License, Version 2.0 (see LICENSE).
+Sandi
+Copyright (C) 2026 The Sandi Authors
+License: GPL-3.0-or-later
 
-This product includes third-party material under the licenses below.
+Sandi is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version.
+
+Sandi is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details. You
+should have received a copy of it in the file LICENSE; if not, see
+<https://www.gnu.org/licenses/>.
+
+--------------------------------------------------------------------------------
+Additional permission under GNU GPL version 3 section 7
+
+If you modify this Program, or any covered work, by combining it with font
+software licensed under the SIL Open Font License, Version 1.1, or under the
+Bitstream Vera Fonts license (or a modified version of that font software),
+containing parts covered by the terms of those licenses, the licensors of this
+Program grant you additional permission to convey the resulting work.
+
+--------------------------------------------------------------------------------
+This product includes third-party material under the licenses below. Notices
+for the Go modules linked into the app, and for the fonts they embed, are in
+THIRD_PARTY_NOTICES.txt.
 
 --------------------------------------------------------------------------------
 IBM Plex Sans and IBM Plex Mono (internal/ui/fonts/*.ttf)

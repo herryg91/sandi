@@ -45,5 +45,7 @@ jobs:
           version: v2.14.0
       - name: Known vulnerabilities (T60)
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
-      - name: No copyleft licenses (T62)
-        run: go run github.com/google/go-licenses/v2@latest check ./... --disallowed_types=forbidden,restricted
+      - name: Licenses compatible with GPL-3.0-or-later (T62)
+        run: go run github.com/google/go-licenses/v2@v2.0.1 check ./... --allowed_licenses=Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,MIT,Zlib,LGPL-2.1,LGPL-3.0,GPL-3.0,MPL-2.0
+      - name: Third-party notices up to date
+        run: make notices-check

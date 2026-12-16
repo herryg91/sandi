@@ -3,7 +3,7 @@ PKGS      := ./...
 THREATS   := 'Test(Leak|Tamper|Replace|SideLeak|Netguard|Passgen|Strength|Harden|Memseal)_'
 RUN_PREFS := $(shell mktemp -d 2>/dev/null || echo /tmp/sandi-run)
 
-.PHONY: test test-crypto test-threats test-crash lint nonet bench run build apk apk-check mac-app mac-sign mac-check
+.PHONY: test test-crypto test-threats test-crash lint nonet notices notices-check bench run build apk apk-check mac-app mac-sign mac-check
 
 test:
 	$(GO) test -short $(PKGS)
@@ -25,6 +25,13 @@ lint:
 
 nonet:
 	$(GO) run ./scripts/nonet
+
+# THIRD_PARTY_NOTICES.txt: the license files of every linked module (research R8 of spec 002).
+notices:
+	$(GO) run ./scripts/notices
+
+notices-check:
+	$(GO) run ./scripts/notices -check
 
 bench:
 	$(GO) test -run '^$$' -bench 'Benchmark(Unlock|Search1000)' -benchtime 5x ./internal/...

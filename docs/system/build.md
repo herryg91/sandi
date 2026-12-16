@@ -24,6 +24,8 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make test-crash` | the interrupted-save loop (SC-006) |
 | `make lint` | golangci-lint (layer rules, network bans, gosec) and `go vet` |
 | `make nonet` | the import-edge check: no new path to a networking package (research R3) |
+| `make notices` | writes `THIRD_PARTY_NOTICES.txt` from the linked modules' license files ([licensing](licensing.md)) |
+| `make notices-check` | fails if `THIRD_PARTY_NOTICES.txt` is out of date |
 | `make bench` | `BenchmarkUnlock` and `BenchmarkSearch1000` |
 | `make build` | a reproducible desktop binary, `./sandi` (`-trimpath`, no build ID) |
 | `make run` | builds, then runs with a throwaway home folder, so no real preference is touched |
@@ -38,7 +40,8 @@ How to build Sandi and run its checks. The design and the reasons are in
 `.github/workflows/ci.yml` runs on every pull request, on Linux, macOS and Windows:
 
 - `go mod verify`, the tests above, and `make nonet`;
-- golangci-lint, `govulncheck` and a license check that fails on GPL or AGPL dependencies.
+- golangci-lint, `govulncheck`, a license check (`go-licenses` v2.0.1) that fails on any license
+  not compatible with GPL-3.0-or-later, and `make notices-check` ([licensing](licensing.md)).
 
 ## No network
 

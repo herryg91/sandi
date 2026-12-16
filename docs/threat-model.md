@@ -116,7 +116,7 @@ memory and window-station functions), and `netguard` itself.
 |---|---|---|---|
 | T60 | A dependency with a known vulnerability | `govulncheck` | CI |
 | T61 | A dependency changed without review | `go mod verify`, exact versions | CI |
-| T62 | A GPL or AGPL dependency | license check | CI |
+| T62 | A dependency whose license is not compatible with GPL-3.0-or-later | license check with an allow-list ([licensing](system/licensing.md)) | CI |
 
 ## H. Reading the running app
 

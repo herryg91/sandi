@@ -27,6 +27,7 @@ are in [specs/](../specs/).
 
 - [Architecture](system/architecture.md)
 - [Build, test and check](system/build.md)
+- [Licensing](system/licensing.md)
 - [Code conventions](system/conventions.md) → [CONVENTIONS.md](CONVENTIONS.md)
 
 ## Reference
