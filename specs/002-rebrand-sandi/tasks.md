@@ -160,9 +160,9 @@ rename is not.
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T048 Run quickstart Q1 to Q3 and Q5 in full; record the results in the pull request
-- [ ] T049 Run quickstart Q6: `make apk`, `aapt2 dump badging Sandi.apk` shows the new package and label, `make apk-check` passes, and the app starts on a device or emulator (risk: `lib_name`); `make mac-app` produces `Sandi.app`, which launches and shows "Sandi"
-- [ ] T050 Compare with T002: `git grep -i -l onepass -- . ':!specs/002-rebrand-sandi/'` and `git ls-files | grep -i onepass` both print nothing
+- [X] T048 Run quickstart Q1 to Q3 and Q5 in full; record the results in the pull request
+- [ ] T049 Run quickstart Q6: `make apk`, `aapt2 dump badging Sandi.apk` shows the new package and label, `make apk-check` passes, and the app starts on a device or emulator (risk: `lib_name`); `make mac-app` produces `Sandi.app`, which launches and shows "Sandi" *Not run: this machine has no `fyne` tool and no Android NDK (the `fyne` tool could not be installed because the Go checksum database was unreachable). Left for the owner before merge.*
+- [X] T050 Compare with T002: `git grep -i -l onepass -- . ':!specs/002-rebrand-sandi/'` and `git ls-files | grep -i onepass` both print nothing
 - [ ] T051 Mark this file's tasks done, update `specs/002-rebrand-sandi/checklists/requirements.md` if anything changed, and open the pull request from `feat/rebrand-sandi` (summary, quickstart results, the note that contributors may want `go clean -modcache` for the old module path)
 
 ---

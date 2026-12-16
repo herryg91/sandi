@@ -11,8 +11,9 @@ git ls-files | grep -v '^specs/002-rebrand-sandi/' | grep -i onepass
 git grep -n -i -E "'O', *'N', *'E', *'P'|4F 4E 45 50 41 53 53|4f4e455041535300" -- . ':!specs/002-rebrand-sandi/'
 ```
 
-Expected: no output from any of them (`.claude/skills/` holds the spec-kit tool's own instructions, which use "formerly" generically) (`-a` also searches binary files such as the test vault and the
-rendered diagrams). Also read README, `docs/README.md` and the constitution once for any sentence
+Expected: no output from any of them. `-a` also searches binary files such as the test vault and
+the rendered diagrams. `.claude/skills/` is left out because it holds the spec-kit tool's own
+instructions, which use "formerly" in a generic sense. Also read README, `docs/README.md` and the constitution once for any sentence
 that implies the product had another name.
 
 ## Q2. Build, tests, checks (FR-013, SC-004)
