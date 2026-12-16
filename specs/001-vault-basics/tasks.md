@@ -52,8 +52,8 @@ Each spike is a throwaway program kept outside the module tree; only its recorde
 committed. They block Phase 10 (Android) only, not the desktop stories.
 
 - [ ] T011 [P] Spike the research R8 SAF save journal (write `.tmp`, delete `.bak`, rename vault → `.bak`, rename `.tmp` → vault) on local storage, Google Drive and Dropbox providers, including providers without `FLAG_SUPPORTS_RENAME`; record the result in `specs/001-vault-basics/research.md` R8 and plan.md "Open risks"
-- [ ] T012 [P] Spike the Android clipboard timer (research R12 options 1–3: `AlarmManager`, a short foreground service, clear on return and on lock); record the result in research.md R12. If only option 3 works, stop and ask the owner to amend SC-007 for Android before Phase 10
-- [ ] T013 [P] Spike JNI through `driver.RunNative` from Fyne's NativeActivity: one call each for `FLAG_SECURE`, a `ClipData` with `IS_SENSITIVE`, and `DocumentsContract.createDocument`; record the result in plan.md "Open risks"
+- [X] T012 [P] Spike the Android clipboard timer (research R12 options 1–3: `AlarmManager`, a short foreground service, clear on return and on lock); record the result in research.md R12. If only option 3 works, stop and ask the owner to amend SC-007 for Android before Phase 10
+- [X] T013 [P] Spike JNI through `driver.RunNative` from Fyne's NativeActivity: one call each for `FLAG_SECURE`, a `ClipData` with `IS_SENSITIVE`, and `DocumentsContract.createDocument`; record the result in plan.md "Open risks"
 
 ---
 

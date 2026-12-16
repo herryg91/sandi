@@ -210,3 +210,18 @@ scripts/nonet/                go run ./scripts/nonet — the import-edge check (
 | Android may freeze the process before the 30 s clipboard timer fires | the R12 options 1–3 | amend SC-007 for Android: clear on return and on lock, plus the system's auto-clear |
 | Rollback: an older genuine copy opens silently (T22) | decided: a known limit for the MVP (research R20) | a save counter with a per-device warning in a later feature |
 | JNI through `driver.RunNative` from Fyne's NativeActivity | one call each: FLAG_SECURE, sensitive clip, `createDocument` | Fyne ships its own Java activity; extending it would need a fork of the packager template |
+
+**Spike results (2026-12-16, Android 15 emulator):**
+
+| Risk | Result |
+|---|---|
+| SAF journal (T011) | **Local storage: resolved.** The journal, its recovery and the no-rename fallback work; names never overwrite, so the journal checks every display name; Sandi takes the READ and WRITE grant itself (R8). **Google Drive and Dropbox: still open**, they need a signed-in account on the test device |
+| Clipboard timer (T012) | **Resolved, SC-007 kept.** An exact alarm set through JNI wakes the frozen process on time (30.1 s); Fyne's own inexact alarm was 22.6 s late; a foreground service is not possible. Depends on the APK target SDK staying below 31 (R12) |
+| JNI from NativeActivity (T013) | **Resolved, no fork.** System services, a sensitive `ClipData`, `DocumentsContract` and `AlarmManager` work through `driver.RunNative`. `Window.addFlags` from the Go thread throws `CalledFromWrongThreadException`; FLAG_SECURE works through `ANativeActivity_setWindowFlags`, with the `ANativeActivity*` read from `NativeActivity.mNativeHandle` (a non-SDK field, allowed on Android 15 at target SDK 29: re-test on each Android release). Screenshots, screen captures and the recents preview are black. Fyne replaces its activity reference on every `onResume`, so no code keeps `AndroidContext.Ctx` past one call |
+
+Found on the way, for T104:
+
+- fyne tool v1.7.5 rejects `android:fullBackupContent` in `AndroidManifest.xml` ("failed to find
+  table ref by attr/fullBackupContent"). The attribute goes; `android:allowBackup="false"` alone
+  turns backup off.
+- fyne tool v1.7.5 writes `targetSdkVersion` 29 into the APK. The R12 decision depends on it.
