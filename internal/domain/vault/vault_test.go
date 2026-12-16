@@ -1,0 +1,362 @@
+package vault_test
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+)
+
+const master = "test-only-not-a-real-password"
+
+var ctx = context.Background()
+
+// unlocked returns a new vault in the Unlocked state over a fake repository.
+func unlocked(t *testing.T) (vault.IVault, *fakeRepo) {
+	t.Helper()
+	repo := &fakeRepo{}
+	v := vault.New(repo)
+	if err := v.Create(ctx, "file:///tmp/pwd.sandi", []byte(master), []byte(master), true); err != nil {
+		t.Fatal(err)
+	}
+	return v, repo
+}
+
+func TestCreate_MasterPasswordRules(t *testing.T) {
+	cases := []struct {
+		name            string
+		master, confirm string
+		ack             bool
+		want            apperror.Code
+	}{
+		{"mismatch", master, master + "x", true, apperror.MasterPasswordMismatch},
+		{"weak", "abc123", "abc123", true, apperror.MasterPasswordWeak},
+		{"not acknowledged", master, master, false, apperror.MasterPasswordNotAcknowledged},
+	}
+	for _, c := range cases {
+		v := vault.New(&fakeRepo{})
+		err := v.Create(ctx, "file:///tmp/x.sandi", []byte(c.master), []byte(c.confirm), c.ack)
+		if !apperror.Is(err, c.want) {
+			t.Errorf("%s: %v, want %s", c.name, err, c.want)
+		}
+		if v.State() != vault.StateNoVault {
+			t.Errorf("%s: state %s after a refused create", c.name, v.State())
+		}
+	}
+	v, repo := unlocked(t)
+	if v.State() != vault.StateUnlocked || repo.disk.Settings != vault.DefaultSettings {
+		t.Errorf("after create: state %s, settings %+v", v.State(), repo.disk.Settings)
+	}
+}
+
+func TestAddEntry_Rules(t *testing.T) {
+	cases := []struct {
+		name string
+		in   vault.EntryInput
+		want apperror.Code
+	}{
+		{"empty title", vault.EntryInput{Title: "   "}, apperror.EntryTitleRequired},
+		{"title 201", vault.EntryInput{Title: strings.Repeat("é", 201)}, apperror.EntryFieldTooLong},
+		{"url 2049", vault.EntryInput{Title: "x", URL: strings.Repeat("u", 2049)}, apperror.EntryFieldTooLong},
+		{"username 201", vault.EntryInput{Title: "x", Username: strings.Repeat("u", 201)}, apperror.EntryFieldTooLong},
+		{"password 1025", vault.EntryInput{Title: "x", Password: make([]byte, 1025)}, apperror.EntryFieldTooLong},
+		{"notes 10001", vault.EntryInput{Title: "x", Notes: make([]byte, 10001)}, apperror.EntryFieldTooLong},
+	}
+	for _, c := range cases {
+		v, repo := unlocked(t)
+		if _, err := v.AddEntry(ctx, c.in); !apperror.Is(err, c.want) {
+			t.Errorf("%s: %v, want %s", c.name, err, c.want)
+		}
+		if len(repo.saved) != 0 {
+			t.Errorf("%s: saved after a refused entry", c.name)
+		}
+	}
+
+	v, repo := unlocked(t)
+	before := time.Now().UTC()
+	s, err := v.AddEntry(ctx, vault.EntryInput{Title: "  GitHub ", Username: "sam@example.com", Password: []byte("fake-pw"), Notes: []byte("fake note")})
+	if err != nil || s.Title != "GitHub" {
+		t.Fatalf("add: %+v %v", s, err)
+	}
+	e := repo.disk.Entries[0]
+	if e.CreatedAt.Before(before) || e.UpdatedAt != e.CreatedAt || e.CreatedAt.Location() != time.UTC {
+		t.Errorf("timestamps: %v %v", e.CreatedAt, e.UpdatedAt)
+	}
+	if v.State() != vault.StateUnlocked {
+		t.Errorf("state %s after save", v.State())
+	}
+	pw, err := v.Reveal(s.ID, vault.SecretPassword)
+	if err != nil || string(pw) != "fake-pw" {
+		t.Errorf("reveal: %q %v", pw, err)
+	}
+	notes, err := v.Reveal(s.ID, vault.SecretNotes)
+	if err != nil || string(notes) != "fake note" {
+		t.Errorf("reveal notes: %q %v", notes, err)
+	}
+}
+
+func TestSave_FailureKeepsChangeConflictHoldsIt(t *testing.T) {
+	v, repo := unlocked(t)
+	repo.saveErr = apperror.New(apperror.VaultNoWritePermission, "")
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "A"}); !apperror.Is(err, apperror.VaultNoWritePermission) {
+		t.Fatal(err)
+	}
+	if got, _ := v.Summaries(""); len(got) != 1 || v.State() != vault.StateUnlocked {
+		t.Errorf("after a failed save: %d entries, state %s; the change stays in memory", len(got), v.State())
+	}
+
+	// Nothing written, such as a file that could not be read first: the change is dropped, so
+	// saving again does not add the entry twice.
+	v, repo = unlocked(t)
+	repo.saveErr = apperror.New(apperror.VaultUnreadable, "")
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "A"}); !apperror.Is(err, apperror.VaultUnreadable) {
+		t.Fatal(err)
+	}
+	if got, _ := v.Summaries(""); len(got) != 0 || v.State() != vault.StateUnlocked {
+		t.Errorf("after a save that wrote nothing: %d entries, state %s", len(got), v.State())
+	}
+
+	v, repo = unlocked(t)
+	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "Mine"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+		t.Fatal(err)
+	}
+	if v.State() != vault.StateConflict {
+		t.Fatalf("state %s, want Conflict", v.State())
+	}
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "B"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+		t.Errorf("a change during a conflict: %v", err)
+	}
+	if got := v.PendingChange(); got != "Added Mine" {
+		t.Errorf("pending change %q", got)
+	}
+	repo.saveErr = nil
+	repo.disk = vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{ID: vault.EntryID{9}, Title: "Theirs"}}}
+	dropped, err := v.ReloadTheirs(ctx)
+	if err != nil || dropped != "Added Mine" {
+		t.Errorf("reload: %q %v", dropped, err)
+	}
+	if v.PendingChange() != "" {
+		t.Error("the pending change outlived the conflict")
+	}
+	if got, _ := v.Summaries(""); len(got) != 1 || got[0].Title != "Theirs" || v.State() != vault.StateUnlocked {
+		t.Errorf("after reload: %+v %s", got, v.State())
+	}
+}
+
+func TestConflict_KeepMineAndSaveCopy(t *testing.T) {
+	v, repo := unlocked(t)
+	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
+	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "Mine"})
+	if err := v.KeepMine(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.savedOver) != 1 || repo.savedOver[0].Entries[0].Title != "Mine" || v.State() != vault.StateUnlocked {
+		t.Errorf("keep mine: %+v %s", repo.savedOver, v.State())
+	}
+
+	v, repo = unlocked(t)
+	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
+	repo.copyLoc = "file:///tmp/pwd (conflict).sandi"
+	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "Mine"})
+	loc, err := v.SaveCopy(ctx)
+	if err != nil || loc != repo.copyLoc || v.Location() != loc {
+		t.Errorf("save copy: %q %v, location %q", loc, err, v.Location())
+	}
+	if _, err := v.ReloadTheirs(ctx); err == nil {
+		t.Error("ReloadTheirs outside a conflict")
+	}
+}
+
+func TestSummaries_SearchRule(t *testing.T) {
+	v, _ := unlocked(t)
+	for _, in := range []vault.EntryInput{
+		{Title: "GitHub", URL: "https://github.com", Username: "sam@example.com", Password: []byte("needle")},
+		{Title: "github", Username: "alex@example.com"},
+		{Title: "Bank", URL: "https://bank.example", Username: "sam", Notes: []byte("github")},
+		{Title: "Alpha"},
+	} {
+		if _, err := v.AddEntry(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cases := map[string][]string{
+		"":             {"Alpha", "Bank", "github", "GitHub"},
+		"GIT":          {"github", "GitHub"},
+		"git sam":      {"GitHub"},
+		"bank.example": {"Bank"},
+		"needle":       {},
+		"sam":          {"Bank", "GitHub"},
+		"   alpha   ":  {"Alpha"},
+	}
+	for q, want := range cases {
+		got, err := v.Summaries(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var titles []string
+		for _, s := range got {
+			titles = append(titles, s.Title)
+		}
+		if fmt.Sprint(titles) != fmt.Sprint(want) && (len(titles) != 0 || len(want) != 0) {
+			t.Errorf("query %q: %v, want %v", q, titles, want)
+		}
+	}
+}
+
+func TestUpdateDeleteEntry(t *testing.T) {
+	v, repo := unlocked(t)
+	s, _ := v.AddEntry(ctx, vault.EntryInput{Title: "A", Password: []byte("old-pw"), Notes: []byte("n")})
+	created := repo.disk.Entries[0].CreatedAt
+	time.Sleep(2 * time.Millisecond)
+	if err := v.UpdateEntry(ctx, s.ID, vault.EntryInput{Title: "B", Notes: []byte("n2")}); err != nil {
+		t.Fatal(err)
+	}
+	e, _ := v.Entry(s.ID)
+	pw, _ := v.Reveal(s.ID, vault.SecretPassword)
+	if e.Title != "B" || string(pw) != "old-pw" || !e.UpdatedAt.After(created) || e.CreatedAt != created {
+		t.Errorf("update keeping the password: %+v %q", e, pw)
+	}
+	if err := v.UpdateEntry(ctx, s.ID, vault.EntryInput{Title: "B", Password: []byte("new-pw"), PasswordChanged: true}); err != nil {
+		t.Fatal(err)
+	}
+	if pw, _ := v.Reveal(s.ID, vault.SecretPassword); string(pw) != "new-pw" {
+		t.Errorf("changed password: %q", pw)
+	}
+	if err := v.DeleteEntry(ctx, s.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.Entry(s.ID); !apperror.Is(err, apperror.EntryNotFound) {
+		t.Errorf("after delete: %v", err)
+	}
+	if err := v.DeleteEntry(ctx, s.ID); !apperror.Is(err, apperror.EntryNotFound) {
+		t.Errorf("delete twice: %v", err)
+	}
+}
+
+func TestUpdateSettings_Ranges(t *testing.T) {
+	v, repo := unlocked(t)
+	good := vault.DefaultSettings
+	good.AutoLock = time.Minute
+	good.ClipboardClear = 10 * time.Second
+	if err := v.UpdateSettings(ctx, good); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := v.Settings(); got != good || repo.disk.Settings != good {
+		t.Errorf("settings not applied and saved: %+v", got)
+	}
+	bad := []func(*vault.Settings){
+		func(s *vault.Settings) { s.AutoLock = 61 * time.Minute },
+		func(s *vault.Settings) { s.AutoLock = 90 * time.Second },
+		func(s *vault.Settings) { s.ClipboardClear = 9 * time.Second },
+		func(s *vault.Settings) { s.ClipboardClear = 31 * time.Second },
+		func(s *vault.Settings) { s.Generator.Length = 7 },
+		func(s *vault.Settings) { s.Generator.Length = 129 },
+	}
+	for i, edit := range bad {
+		s := vault.DefaultSettings
+		edit(&s)
+		if err := v.UpdateSettings(ctx, s); !apperror.Is(err, apperror.SettingsOutOfRange) {
+			t.Errorf("case %d: %v", i, err)
+		}
+	}
+	none := vault.DefaultSettings
+	none.Generator = vault.GeneratorSettings{Length: 20}
+	if err := v.UpdateSettings(ctx, none); !apperror.Is(err, apperror.GeneratorNoCharset) {
+		t.Errorf("no charset: %v", err)
+	}
+}
+
+func TestLockAndInspect(t *testing.T) {
+	v, repo := unlocked(t)
+	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "A"})
+	v.Lock()
+	if v.State() != vault.StateLocked || repo.closed == 0 {
+		t.Errorf("lock: %s, closed %d", v.State(), repo.closed)
+	}
+	if _, err := v.Summaries(""); !apperror.Is(err, apperror.VaultLocked) {
+		t.Errorf("summaries while locked: %v", err)
+	}
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "B"}); !apperror.Is(err, apperror.VaultLocked) {
+		t.Errorf("add while locked: %v", err)
+	}
+	if err := v.Open(ctx, v.Location(), []byte(master)); err != nil || v.State() != vault.StateUnlocked {
+		t.Errorf("open: %v %s", err, v.State())
+	}
+	name, err := v.Inspect(ctx, "file:///tmp/other.sandi")
+	if err != nil || name == "" || v.State() != vault.StateLocked || v.Location() != "file:///tmp/other.sandi" {
+		t.Errorf("inspect: %q %v %s", name, err, v.State())
+	}
+	fresh := vault.New(&fakeRepo{})
+	fresh.Lock()
+	if fresh.State() != vault.StateNoVault {
+		t.Errorf("lock with no vault: %s", fresh.State())
+	}
+}
+
+func BenchmarkSearch1000(b *testing.B) {
+	repo := &fakeRepo{}
+	v := vault.New(repo)
+	_ = v.Create(ctx, "file:///tmp/pwd.sandi", []byte(master), []byte(master), true)
+	for i := range 1000 {
+		_, _ = v.AddEntry(ctx, vault.EntryInput{Title: fmt.Sprintf("Site %d", i), URL: fmt.Sprintf("https://site%d.example", i), Username: "sam@example.com"})
+	}
+	b.ResetTimer()
+	for range b.N {
+		start := time.Now()
+		if _, err := v.Summaries("site 99"); err != nil {
+			b.Fatal(err)
+		}
+		if d := time.Since(start); d > 100*time.Millisecond {
+			b.Fatalf("search took %v, budget 100 ms", d)
+		}
+	}
+}
+
+// An edit never dates an entry before its creation, even when another device's clock was ahead:
+// the file format refuses updated < created, and such a vault would not open again.
+func TestUpdateEntry_ClockBehindCreation(t *testing.T) {
+	ahead := time.Now().UTC().Add(10 * time.Minute)
+	id := vault.EntryID{7}
+	repo := &fakeRepo{disk: vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{ID: id, Title: "X", CreatedAt: ahead, UpdatedAt: ahead}}}}
+	v := vault.New(repo)
+	if err := v.Open(ctx, "file:///tmp/pwd.sandi", []byte(master)); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.UpdateEntry(ctx, id, vault.EntryInput{Title: "Y"}); err != nil {
+		t.Fatal(err)
+	}
+	if e := repo.disk.Entries[0]; e.UpdatedAt.Before(e.CreatedAt) {
+		t.Errorf("updated %v is before created %v", e.UpdatedAt, e.CreatedAt)
+	}
+}
+
+// The key derivation does not hold the vault: State answers while Open runs, as the UI asks every
+// second on its main thread; a lock meanwhile wins over the Open.
+func TestOpen_StateAnswersDuringKeyDerivation(t *testing.T) {
+	repo := &fakeRepo{inOpen: make(chan struct{}), gate: make(chan struct{})}
+	v := vault.New(repo)
+	done := make(chan error, 1)
+	go func() { done <- v.Open(ctx, "file:///tmp/pwd.sandi", []byte(master)) }()
+	<-repo.inOpen
+	answered := make(chan vault.State, 1)
+	go func() { answered <- v.State() }()
+	select {
+	case <-answered:
+	case <-time.After(2 * time.Second):
+		close(repo.gate)
+		t.Fatal("State waited for the key derivation")
+	}
+	v.Lock()
+	close(repo.gate)
+	if err := <-done; !apperror.Is(err, apperror.VaultLocked) {
+		t.Errorf("an Open that finished after a lock: %v", err)
+	}
+	if v.State() == vault.StateUnlocked || repo.closed != 2 {
+		t.Errorf("after a lock during Open: state %s, repository closed %d times", v.State(), repo.closed)
+	}
+}

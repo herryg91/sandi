@@ -1,0 +1,61 @@
+/* Sandi — generated from tokens.json */
+:root, [data-theme="dark"] {
+  --vault: #07090d;
+  --ground: #0d1117;
+  --sunken: #0a0e13;
+  --raised: #141a22;
+  --hover: #1c2430;
+  --line: #232c38;
+  --line-strong: #5b6878;
+  --ink: #e9edf2;
+  --ink-muted: #a2aebb;
+  --ink-faint: #7d8a98;
+  --key: #5fe3b4;
+  --on-key: #04150f;
+  --key-text: #7ff0c6;
+  --key-soft: #10302a;
+  --focus: #9ff5d6;
+  --char-letter: var(--ink);
+  --char-digit: #7fb2ff;
+  --char-symbol: #ffa37c;
+  --danger: #ff6b6b;
+  --on-danger: #1d0405;
+  --danger-soft: #3a1418;
+  --warn: #f2c55c;
+  --on-warn: #1d1404;
+  --scrim: rgba(3, 5, 8, 0.72);
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --focus-ring: 0 0 0 2px #0d1117, 0 0 0 4px #9ff5d6;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --control-h: 44px;
+  --row-h: 56px;
+  --monogram: 36px;
+  --pane-w: 320px;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+.display { font-family: var(--font-sans); font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -0.01em; }
+.title { font-family: var(--font-sans); font-size: 22px; line-height: 28px; font-weight: 600; }
+.heading { font-family: var(--font-sans); font-size: 17px; line-height: 24px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+.body-strong { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
+.label { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+.secret { font-family: var(--font-mono); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: 0.02em; }
+.secret-mask { font-family: var(--font-mono); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: 0.18em; }
+.secret-large { font-family: var(--font-mono); font-size: 22px; line-height: 30px; font-weight: 500; letter-spacing: 0.03em; }
+.meta-mono { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; }

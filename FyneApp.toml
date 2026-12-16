@@ -1,0 +1,8 @@
+[Details]
+  Name = "Sandi"
+  ID = "io.github.herryg91.sandi"
+  Version = "0.1.0"
+  Build = 1
+
+[Release]
+  BuildName = "sandi"

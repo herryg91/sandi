@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Sandi 001: Save a Change",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/seq-save.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "ui",
+      "sublabel": "Fyne screen"
+    },
+    {
+      "id": "safe",
+      "type": "backend",
+      "label": "usecase/safekeeping"
+    },
+    {
+      "id": "vault",
+      "type": "backend",
+      "label": "domain/vault"
+    },
+    {
+      "id": "repo",
+      "type": "security",
+      "label": "vault_repository",
+      "sublabel": "crypto + session key"
+    },
+    {
+      "id": "file",
+      "type": "database",
+      "label": "filestore",
+      "sublabel": "vault folder"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 283,
+      "label": "Apply"
+    },
+    {
+      "from": 293,
+      "to": 423,
+      "label": "Changed elsewhere?"
+    },
+    {
+      "from": 433,
+      "to": 588,
+      "label": "Atomic write"
+    },
+    {
+      "from": 598,
+      "to": 716,
+      "label": "Done"
+    }
+  ],
+  "messages": [
+    {
+      "id": "s1",
+      "from": "user",
+      "to": "ui",
+      "y": 165,
+      "label": "Save entry",
+      "variant": "default"
+    },
+    {
+      "id": "s2",
+      "from": "ui",
+      "to": "safe",
+      "y": 197,
+      "label": "AddEntry(input)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s3",
+      "from": "safe",
+      "to": "vault",
+      "y": 229,
+      "label": "AddEntry(input)",
+      "variant": "emphasis",
+      "note": "title required, lengths; applied in memory; state Saving"
+    },
+    {
+      "id": "s4",
+      "from": "vault",
+      "to": "repo",
+      "y": 305,
+      "label": "Save(vault)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s5",
+      "from": "repo",
+      "to": "file",
+      "y": 337,
+      "label": "read current bytes",
+      "variant": "default"
+    },
+    {
+      "id": "s6",
+      "from": "file",
+      "to": "repo",
+      "y": 369,
+      "label": "bytes",
+      "variant": "return",
+      "note": "SHA-256 differs from the last known? VAULT_CHANGED_ON_DISK"
+    },
+    {
+      "id": "s7",
+      "from": "repo",
+      "to": "file",
+      "y": 445,
+      "label": "write .tmp, fsync",
+      "variant": "security",
+      "note": "open sealed master; new salt + nonce; Argon2id; encrypt"
+    },
+    {
+      "id": "s8",
+      "from": "repo",
+      "to": "file",
+      "y": 514,
+      "label": "write .bak = current bytes",
+      "variant": "default"
+    },
+    {
+      "id": "s9",
+      "from": "repo",
+      "to": "file",
+      "y": 546,
+      "label": "rename .tmp over vault, fsync dir",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s10",
+      "from": "file",
+      "to": "repo",
+      "y": 578,
+      "label": "done",
+      "variant": "return"
+    },
+    {
+      "id": "s11",
+      "from": "repo",
+      "to": "vault",
+      "y": 610,
+      "label": "ok, new SHA-256",
+      "variant": "return"
+    },
+    {
+      "id": "s12",
+      "from": "vault",
+      "to": "safe",
+      "y": 642,
+      "label": "EntrySummary",
+      "variant": "return"
+    },
+    {
+      "id": "s13",
+      "from": "safe",
+      "to": "ui",
+      "y": 674,
+      "label": "summary",
+      "variant": "return"
+    },
+    {
+      "id": "s14",
+      "from": "ui",
+      "to": "user",
+      "y": 706,
+      "label": "entry in the list",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Never a half-written vault",
+      "items": [
+        "A crash leaves the old or the new file, and the .bak (SC-006)",
+        "Edits are disabled while a save runs, up to 2 s on a phone"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Android (SAF)",
+      "items": [
+        "write name.tmp, delete old .bak, rename vault to .bak, rename .tmp to vault",
+        "on open: vault missing but a valid .tmp present, finish the last rename"
+      ]
+    }
+  ]
+}

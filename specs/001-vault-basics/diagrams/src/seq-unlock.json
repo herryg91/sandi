@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Sandi 001: Open and Unlock",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/seq-unlock.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "ui",
+      "sublabel": "Fyne screen"
+    },
+    {
+      "id": "access",
+      "type": "backend",
+      "label": "usecase/access"
+    },
+    {
+      "id": "vault",
+      "type": "backend",
+      "label": "domain/vault"
+    },
+    {
+      "id": "repo",
+      "type": "security",
+      "label": "vault_repository",
+      "sublabel": "crypto + session key"
+    },
+    {
+      "id": "file",
+      "type": "database",
+      "label": "filestore",
+      "sublabel": "vault folder"
+    },
+    {
+      "id": "pref",
+      "type": "database",
+      "label": "domain/preference"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 436,
+      "label": "Open: header only"
+    },
+    {
+      "from": 446,
+      "to": 789,
+      "label": "Unlock"
+    },
+    {
+      "from": 799,
+      "to": 917,
+      "label": "Ready"
+    }
+  ],
+  "messages": [
+    {
+      "id": "u1",
+      "from": "user",
+      "to": "ui",
+      "y": 165,
+      "label": "Open vault (system file picker)",
+      "variant": "default"
+    },
+    {
+      "id": "u2",
+      "from": "ui",
+      "to": "access",
+      "y": 197,
+      "label": "OpenVault(loc)",
+      "variant": "default"
+    },
+    {
+      "id": "u3",
+      "from": "access",
+      "to": "vault",
+      "y": 229,
+      "label": "Inspect(loc)",
+      "variant": "default"
+    },
+    {
+      "id": "u4",
+      "from": "vault",
+      "to": "repo",
+      "y": 261,
+      "label": "Inspect(loc)",
+      "variant": "default"
+    },
+    {
+      "id": "u5",
+      "from": "repo",
+      "to": "file",
+      "y": 293,
+      "label": "read header",
+      "variant": "default"
+    },
+    {
+      "id": "u6",
+      "from": "file",
+      "to": "repo",
+      "y": 325,
+      "label": "80 bytes",
+      "variant": "return",
+      "note": "magic, version and KDF bounds checked; no KDF yet"
+    },
+    {
+      "id": "u7",
+      "from": "repo",
+      "to": "vault",
+      "y": 394,
+      "label": "ok (or NOT_SANDI, NEWER_VERSION)",
+      "variant": "return"
+    },
+    {
+      "id": "u8",
+      "from": "access",
+      "to": "ui",
+      "y": 426,
+      "label": "lock screen",
+      "variant": "return"
+    },
+    {
+      "id": "u9",
+      "from": "user",
+      "to": "ui",
+      "y": 458,
+      "label": "master password",
+      "variant": "default"
+    },
+    {
+      "id": "u10",
+      "from": "ui",
+      "to": "access",
+      "y": 490,
+      "label": "Unlock(master)",
+      "variant": "emphasis",
+      "note": "ui empties the password field (S1)"
+    },
+    {
+      "id": "u11",
+      "from": "access",
+      "to": "vault",
+      "y": 548,
+      "label": "Open(loc, master)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u12",
+      "from": "vault",
+      "to": "repo",
+      "y": 580,
+      "label": "Open(loc, master)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u13",
+      "from": "repo",
+      "to": "file",
+      "y": 612,
+      "label": "read file",
+      "variant": "default"
+    },
+    {
+      "id": "u14",
+      "from": "file",
+      "to": "repo",
+      "y": 644,
+      "label": "bytes",
+      "variant": "return",
+      "note": "Argon2id gives the key; XChaCha20 opens with the header as AAD; any failure: one error"
+    },
+    {
+      "id": "u15",
+      "from": "repo",
+      "to": "vault",
+      "y": 724,
+      "label": "Vault, secrets sealed",
+      "variant": "security",
+      "note": "random session key; password, notes and master re-sealed; buffer and file key zeroed"
+    },
+    {
+      "id": "u16",
+      "from": "vault",
+      "to": "access",
+      "y": 811,
+      "label": "ok",
+      "variant": "return"
+    },
+    {
+      "id": "u17",
+      "from": "access",
+      "to": "pref",
+      "y": 843,
+      "label": "SetLastVault(loc)",
+      "variant": "default"
+    },
+    {
+      "id": "u18",
+      "from": "access",
+      "to": "ui",
+      "y": 875,
+      "label": "unlocked",
+      "variant": "return"
+    },
+    {
+      "id": "u19",
+      "from": "ui",
+      "to": "user",
+      "y": 907,
+      "label": "entry list: titles only",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "One error for both",
+      "items": [
+        "Wrong password, tampered header, ciphertext or tag: VAULT_WRONG_PASSWORD_OR_DAMAGED",
+        "No entry data is shown in either case"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Second layer in memory (research R6)",
+      "items": [
+        "After unlock only title, URL and username are readable in memory",
+        "Each password and note stays sealed under a session key until one Reveal or Copy"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Sandi Vault Basics: User Flows per Story",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/user-flows.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "User action / screen" },
+        "security": { "label": "Security gate" },
+        "database": { "label": "Vault file saved" },
+        "external": { "label": "Outside Sandi" }
+      }
+    },
+    "views": [
+      { "id": "daily", "label": "Daily use (P1)", "focus": ["s1_start", "s1_location", "s1_password", "s1_ack", "s1_add", "s1_saved", "s2_sync", "s2_open", "s2_unlock", "s2_search", "s2_copy", "s2_clear"], "note": "Stories 1 and 2: the MVP on its own" },
+      { "id": "safety", "label": "Safety nets", "focus": ["s5_unlocked", "s5_trigger", "s5_locked", "s5_unlock", "s6_other", "s6_sync", "s6_save", "s6_check", "s6_choose", "s6_saved"], "note": "Stories 5 and 6: locking and changes from another device" }
+    ]
+  },
+  "lanes": [
+    { "id": "us1", "label": "1 Create vault (P1)" },
+    { "id": "us2", "label": "2 Open + copy (P1)" },
+    { "id": "us3", "label": "3 Edit / delete (P2)" },
+    { "id": "us4", "label": "4 Generate (P2)" },
+    { "id": "us5", "label": "5 Lock (P2)", "variant": "exception" },
+    { "id": "us6", "label": "6 Other device (P2)", "variant": "exception" },
+    { "id": "us7", "label": "7 Settings (P3)" }
+  ],
+  "nodes": [
+    { "id": "s1_start", "lane": "us1", "col": 0, "type": "frontend", "label": "Create new vault", "sublabel": "first run" },
+    { "id": "s1_location", "lane": "us1", "col": 1, "type": "external", "label": "Choose location", "sublabel": "system dialog / picker" },
+    { "id": "s1_password", "lane": "us1", "col": 2, "type": "security", "label": "Master password x2", "sublabel": "weak is rejected" },
+    { "id": "s1_ack", "lane": "us1", "col": 3, "type": "security", "label": "Tick: no recovery", "sublabel": "required" },
+    { "id": "s1_add", "lane": "us1", "col": 4, "type": "frontend", "label": "Add entry", "sublabel": "title required" },
+    { "id": "s1_saved", "lane": "us1", "col": 5, "type": "database", "label": "Saved", "sublabel": "on every change" },
+
+    { "id": "s2_sync", "lane": "us2", "col": 0, "type": "external", "label": "Cloud app syncs", "sublabel": "Drive, Dropbox..." },
+    { "id": "s2_open", "lane": "us2", "col": 1, "type": "external", "label": "Pick vault file", "sublabel": "system file picker" },
+    { "id": "s2_unlock", "lane": "us2", "col": 2, "type": "security", "label": "Unlock", "sublabel": "master password" },
+    { "id": "s2_search", "lane": "us2", "col": 3, "type": "frontend", "label": "Search", "sublabel": "title, URL, username" },
+    { "id": "s2_copy", "lane": "us2", "col": 4, "type": "frontend", "label": "Copy password", "sublabel": "or username" },
+    { "id": "s2_clear", "lane": "us2", "col": 5, "type": "security", "label": "Clipboard cleared", "sublabel": "after 30 s" },
+
+    { "id": "s3_list", "lane": "us3", "col": 0, "type": "frontend", "label": "Pick entry", "sublabel": "from the list" },
+    { "id": "s3_details", "lane": "us3", "col": 1, "type": "frontend", "label": "Details", "sublabel": "password masked" },
+    { "id": "s3_reveal", "lane": "us3", "col": 2, "type": "frontend", "label": "Reveal", "sublabel": "optional" },
+    { "id": "s3_change", "lane": "us3", "col": 3, "type": "frontend", "label": "Edit or delete", "sublabel": "delete asks to confirm" },
+    { "id": "s3_saved", "lane": "us3", "col": 5, "type": "database", "label": "Saved", "sublabel": "cancel keeps all" },
+
+    { "id": "s4_form", "lane": "us4", "col": 0, "type": "frontend", "label": "Entry form", "sublabel": "add or edit" },
+    { "id": "s4_open", "lane": "us4", "col": 1, "type": "frontend", "label": "Generate", "sublabel": "20 chars, all types" },
+    { "id": "s4_adjust", "lane": "us4", "col": 2, "type": "frontend", "label": "Adjust", "sublabel": "length 8-128, types" },
+    { "id": "s4_use", "lane": "us4", "col": 3, "type": "frontend", "label": "Use password", "sublabel": "fills field, masked" },
+    { "id": "s4_save", "lane": "us4", "col": 4, "type": "frontend", "label": "Save entry" },
+    { "id": "s4_saved", "lane": "us4", "col": 5, "type": "database", "label": "Saved" },
+
+    { "id": "s5_unlocked", "lane": "us5", "col": 0, "type": "frontend", "label": "Vault unlocked", "sublabel": "any screen" },
+    { "id": "s5_trigger", "lane": "us5", "col": 1, "type": "security", "label": "Lock trigger", "sublabel": "button, 5 min idle, sleep, 30 s bg" },
+    { "id": "s5_locked", "lane": "us5", "col": 3, "type": "security", "label": "Locked", "sublabel": "screen, memory, clipboard cleared" },
+    { "id": "s5_unlock", "lane": "us5", "col": 5, "type": "frontend", "label": "Unlock screen", "sublabel": "unsaved edits reported" },
+
+    { "id": "s6_other", "lane": "us6", "col": 0, "type": "external", "label": "Phone saves", "sublabel": "same vault" },
+    { "id": "s6_sync", "lane": "us6", "col": 1, "type": "external", "label": "Cloud app syncs", "sublabel": "to the laptop" },
+    { "id": "s6_save", "lane": "us6", "col": 2, "type": "frontend", "label": "Laptop saves", "sublabel": "a change" },
+    { "id": "s6_check", "lane": "us6", "col": 3, "type": "security", "label": "File changed?", "sublabel": "checked before save" },
+    { "id": "s6_choose", "lane": "us6", "col": 4, "type": "frontend", "label": "User chooses", "sublabel": "reload, keep, copy" },
+    { "id": "s6_saved", "lane": "us6", "col": 5, "type": "database", "label": "Saved", "sublabel": "backup kept" },
+
+    { "id": "s7_open", "lane": "us7", "col": 0, "type": "frontend", "label": "Settings", "sublabel": "unlocked vault" },
+    { "id": "s7_change", "lane": "us7", "col": 1, "type": "frontend", "label": "Change values", "sublabel": "range checked" },
+    { "id": "s7_saved", "lane": "us7", "col": 2, "type": "database", "label": "Saved in vault", "sublabel": "encrypted" },
+    { "id": "s7_everywhere", "lane": "us7", "col": 3, "type": "frontend", "label": "Same everywhere", "sublabel": "every device" }
+  ],
+  "edges": [
+    { "from": "s1_start", "to": "s1_location" },
+    { "from": "s1_location", "to": "s1_password" },
+    { "from": "s1_password", "to": "s1_ack", "label": "match + strong" },
+    { "from": "s1_ack", "to": "s1_add", "label": "created" },
+    { "from": "s1_add", "to": "s1_saved" },
+
+    { "from": "s2_sync", "to": "s2_open" },
+    { "from": "s2_open", "to": "s2_unlock" },
+    { "from": "s2_unlock", "to": "s2_search", "label": "correct", "variant": "emphasis" },
+    { "from": "s2_search", "to": "s2_copy" },
+    { "from": "s2_copy", "to": "s2_clear" },
+
+    { "from": "s3_list", "to": "s3_details" },
+    { "from": "s3_details", "to": "s3_reveal" },
+    { "from": "s3_reveal", "to": "s3_change" },
+    { "from": "s3_change", "to": "s3_saved", "label": "save / confirm" },
+
+    { "from": "s4_form", "to": "s4_open" },
+    { "from": "s4_open", "to": "s4_adjust" },
+    { "from": "s4_adjust", "to": "s4_use" },
+    { "from": "s4_use", "to": "s4_save" },
+    { "from": "s4_save", "to": "s4_saved" },
+
+    { "from": "s5_unlocked", "to": "s5_trigger" },
+    { "from": "s5_trigger", "to": "s5_locked", "variant": "security" },
+    { "from": "s5_locked", "to": "s5_unlock" },
+
+    { "from": "s6_other", "to": "s6_sync", "variant": "dashed" },
+    { "from": "s6_sync", "to": "s6_save", "variant": "dashed" },
+    { "from": "s6_save", "to": "s6_check" },
+    { "from": "s6_check", "to": "s6_choose", "label": "yes", "variant": "security" },
+    { "from": "s6_choose", "to": "s6_saved" },
+
+    { "from": "s7_open", "to": "s7_change" },
+    { "from": "s7_change", "to": "s7_saved" },
+    { "from": "s7_saved", "to": "s7_everywhere" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Read each lane left to right", "items": ["One lane is one user story from spec.md", "Stories 1 and 2 alone are a usable MVP"] },
+    { "dot": "rose", "title": "Failure paths", "items": ["Weak or mismatched master password: stay on the form", "Wrong password or damaged file: same message, nothing shown"] }
+  ]
+}

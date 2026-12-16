@@ -1,0 +1,84 @@
+package tests
+
+import (
+	"bytes"
+	"log"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"fyne.io/fyne/v2/test"
+)
+
+// fixtureSecrets are the values a session types; none may leave through logs or the title.
+var fixtureSecrets = []string{"GitHub", "sam@example.com", "fake-password-1", "fake recovery note", master}
+
+// session walks through create, add, reveal, copy, edit, generate, settings, lock and unlock,
+// calling check after every step.
+func session(h *harness, check func(step string)) {
+	h.create()
+	check("create")
+	h.tap("Add entry")
+	e := h.entries()
+	// search, title, URL, username, password, notes
+	test.Type(e[1], "GitHub")
+	test.Type(e[3], "sam@example.com")
+	test.Type(e[4], "fake-password-1")
+	test.Type(e[5], "fake recovery note")
+	h.tap("Save")
+	h.waitShows("GitHub")
+	check("add")
+	h.tap("Reveal")
+	check("reveal")
+	h.copyPassword()
+	check("copy")
+	h.tap("Edit")
+	h.tap("Generate")
+	h.tap("Use password")
+	h.tap("Cancel")
+	check("generate")
+	h.tap("Settings")
+	h.tap("Cancel")
+	check("settings")
+	test.Tap(h.lockButton())
+	check("lock")
+	h.unlock("wrong-guess")
+	h.waitShows("Wrong master password")
+	h.unlock(master)
+	h.waitShows("GitHub")
+	check("unlock")
+}
+
+// T30: nothing the user typed or saved reaches stdout, stderr or the log.
+func TestSideLeak_Logs(t *testing.T) {
+	out, err := os.Create(filepath.Join(t.TempDir(), "output.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, logOut := os.Stdout, os.Stderr, log.Writer()
+	os.Stdout, os.Stderr = out, out
+	log.SetOutput(out)
+	h := start(t)
+	session(h, func(string) {})
+	os.Stdout, os.Stderr = stdout, stderr
+	log.SetOutput(logOut)
+	if err := out.Close(); err != nil {
+		t.Fatal(err)
+	}
+	written := readFile(t, out.Name())
+	for _, s := range fixtureSecrets {
+		if bytes.Contains(written, []byte(s)) {
+			t.Errorf("%q was written to stdout, stderr or the log", s)
+		}
+	}
+}
+
+// T37: the window title is only "Sandi", or "Sandi — " and the vault's file name, on every screen.
+func TestSideLeak_WindowTitle(t *testing.T) {
+	h := start(t)
+	session(h, func(step string) {
+		if got := h.app.Win.Title(); got != "Sandi" && got != title {
+			t.Errorf("after %s the window title is %q", step, got)
+		}
+	})
+}

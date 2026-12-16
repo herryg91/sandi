@@ -1,0 +1,169 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Sandi Vault Basics: Vault States",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/vault-states.html",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "no_vault",
+    "locked",
+    "unlocked",
+    "saving"
+  ],
+  "states": [
+    {
+      "id": "no_vault",
+      "type": "start",
+      "label": "No vault open",
+      "sublabel": "first run or missing",
+      "step": "01"
+    },
+    {
+      "id": "locked",
+      "type": "waiting",
+      "label": "Locked",
+      "sublabel": "nothing decrypted",
+      "step": "02"
+    },
+    {
+      "id": "unlocked",
+      "type": "active",
+      "label": "Unlocked",
+      "sublabel": "entries in memory",
+      "step": "03"
+    },
+    {
+      "id": "saving",
+      "type": "active",
+      "label": "Saving",
+      "sublabel": "atomic + backup",
+      "step": "04"
+    },
+    {
+      "id": "creating",
+      "type": "active",
+      "label": "Creating",
+      "sublabel": "location + password"
+    },
+    {
+      "id": "rejected",
+      "type": "failure",
+      "label": "Rejected",
+      "sublabel": "same message for both"
+    },
+    {
+      "id": "conflict",
+      "type": "decision",
+      "label": "Conflict",
+      "sublabel": "changed elsewhere"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "open",
+      "from": "no_vault",
+      "to": "locked",
+      "label": "open file"
+    },
+    {
+      "id": "unlock",
+      "from": "locked",
+      "to": "unlocked",
+      "label": "correct password",
+      "variant": "emphasis"
+    },
+    {
+      "id": "change",
+      "from": "unlocked",
+      "to": "saving",
+      "label": "add / edit / delete"
+    },
+    {
+      "id": "saved",
+      "from": "saving",
+      "to": "unlocked",
+      "label": "saved"
+    },
+    {
+      "id": "lock",
+      "from": "unlocked",
+      "to": "locked",
+      "label": "lock or auto-lock",
+      "note": "button, 5 min idle, sleep, 30 s in background; clears screen, memory, clipboard",
+      "variant": "security"
+    },
+    {
+      "id": "create",
+      "from": "no_vault",
+      "to": "creating",
+      "label": "create new"
+    },
+    {
+      "id": "created",
+      "from": "creating",
+      "to": "unlocked",
+      "label": "created"
+    },
+    {
+      "id": "wrong",
+      "from": "locked",
+      "to": "rejected",
+      "label": "wrong / damaged",
+      "variant": "security"
+    },
+    {
+      "id": "retry",
+      "from": "rejected",
+      "to": "locked",
+      "label": "try again"
+    },
+    {
+      "id": "changed",
+      "from": "saving",
+      "to": "conflict",
+      "label": "file changed",
+      "variant": "security"
+    },
+    {
+      "id": "keep",
+      "from": "conflict",
+      "to": "saving",
+      "label": "keep mine / copy"
+    },
+    {
+      "id": "reload",
+      "from": "conflict",
+      "to": "unlocked",
+      "label": "reload theirs"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Only one state holds secrets",
+      "items": [
+        "Entries exist in memory only while Unlocked or Saving",
+        "Every other state has nothing decrypted"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "No recovery",
+      "items": [
+        "Rejected never reveals whether the password or the file was wrong",
+        "There is no reset path out of Locked"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Never lose a change silently",
+      "items": [
+        "Conflict stops the save until the user chooses",
+        "Keep mine leaves the replaced file as the backup"
+      ]
+    }
+  ]
+}

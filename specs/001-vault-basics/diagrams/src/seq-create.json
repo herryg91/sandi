@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Sandi 001: Create a Vault",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/seq-create.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "ui",
+      "sublabel": "Fyne screen"
+    },
+    {
+      "id": "access",
+      "type": "backend",
+      "label": "usecase/access"
+    },
+    {
+      "id": "vault",
+      "type": "backend",
+      "label": "domain/vault"
+    },
+    {
+      "id": "repo",
+      "type": "security",
+      "label": "vault_repository",
+      "sublabel": "crypto + session key"
+    },
+    {
+      "id": "file",
+      "type": "database",
+      "label": "filestore",
+      "sublabel": "vault folder"
+    },
+    {
+      "id": "pref",
+      "type": "database",
+      "label": "domain/preference"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 309,
+      "label": "Check the master password"
+    },
+    {
+      "from": 319,
+      "to": 561,
+      "label": "Write the new file"
+    },
+    {
+      "from": 571,
+      "to": 721,
+      "label": "Remember and show"
+    }
+  ],
+  "messages": [
+    {
+      "id": "c1",
+      "from": "user",
+      "to": "ui",
+      "y": 165,
+      "label": "location, password twice, tick",
+      "variant": "default"
+    },
+    {
+      "id": "c2",
+      "from": "ui",
+      "to": "access",
+      "y": 197,
+      "label": "CreateVault(input)",
+      "variant": "emphasis",
+      "note": "ui sets both password fields to empty (S1)"
+    },
+    {
+      "id": "c3",
+      "from": "access",
+      "to": "vault",
+      "y": 255,
+      "label": "Create(loc, master, confirm, ack)",
+      "variant": "default",
+      "note": "equal (constant time), strength not Weak, box ticked"
+    },
+    {
+      "id": "c4",
+      "from": "vault",
+      "to": "repo",
+      "y": 331,
+      "label": "Create(loc, master, empty vault)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c5",
+      "from": "repo",
+      "to": "file",
+      "y": 363,
+      "label": "exists?",
+      "variant": "default"
+    },
+    {
+      "id": "c6",
+      "from": "file",
+      "to": "repo",
+      "y": 395,
+      "label": "no (else VAULT_EXISTS)",
+      "variant": "return"
+    },
+    {
+      "id": "c7",
+      "from": "repo",
+      "to": "file",
+      "y": 427,
+      "label": "WriteNew(header + ciphertext)",
+      "variant": "security",
+      "note": "new salt + nonce, Argon2id 64 MiB, XChaCha20-Poly1305, header is AAD"
+    },
+    {
+      "id": "c8",
+      "from": "file",
+      "to": "repo",
+      "y": 507,
+      "label": "written",
+      "variant": "return",
+      "note": "SHA-256 kept; session key made; master sealed"
+    },
+    {
+      "id": "c9",
+      "from": "repo",
+      "to": "vault",
+      "y": 583,
+      "label": "ok",
+      "variant": "return"
+    },
+    {
+      "id": "c10",
+      "from": "vault",
+      "to": "access",
+      "y": 615,
+      "label": "ok",
+      "variant": "return"
+    },
+    {
+      "id": "c11",
+      "from": "access",
+      "to": "pref",
+      "y": 647,
+      "label": "SetLastVault(loc)",
+      "variant": "default"
+    },
+    {
+      "id": "c12",
+      "from": "access",
+      "to": "ui",
+      "y": 679,
+      "label": "unlocked",
+      "variant": "return"
+    },
+    {
+      "id": "c13",
+      "from": "ui",
+      "to": "user",
+      "y": 711,
+      "label": "No entries yet",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Result",
+      "items": [
+        "A new name.sandi in the folder the user chose",
+        "The vault stays unlocked and is remembered as the last vault"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Refused before any file is written",
+      "items": [
+        "MASTER_PASSWORD_MISMATCH, MASTER_PASSWORD_WEAK with its reason, MASTER_PASSWORD_NOT_ACKNOWLEDGED",
+        "VAULT_EXISTS: never overwrites a file"
+      ]
+    }
+  ]
+}

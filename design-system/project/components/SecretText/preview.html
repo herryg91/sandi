@@ -1,0 +1,21 @@
+<!-- @dsCard group="Secrets" height=176 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>preview</title></head>
+<body>
+<div class="sd-col sd-pad" style="max-width:440px">
+<div class="sd-field"><span class="sd-label">Password · masked</span>
+<div class="sd-well"><span class="sd-mask">••••••••••••</span><span class="sd-row" style="gap:0"><button class="sd-btn sd-btn--text">Reveal</button><button class="sd-btn sd-btn--text">Copy</button></span></div></div>
+<div class="sd-field"><span class="sd-label">Password · revealed</span>
+<div class="sd-well"><span class="sd-secret" data-secret="v9#Tq2!mR8x@Lk4pZ7&amp;e0Ol1"></span><span class="sd-row" style="gap:0"><button class="sd-btn sd-btn--text">Hide</button><button class="sd-btn sd-btn--text">Copy</button></span></div></div>
+</div>
+<script>
+document.querySelectorAll('[data-secret]').forEach(function(el){
+  el.innerHTML = el.getAttribute('data-secret').split('').map(function(c){
+    var k = /[0-9]/.test(c) ? 'd' : (/[A-Za-z]/.test(c) ? '' : 's');
+    var t = c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    return k ? '<span class="'+k+'">'+t+'</span>' : t;
+  }).join('');
+});</script>
+</body>
+</html>

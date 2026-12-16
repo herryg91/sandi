@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Sandi 001: Vault File Format v1",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/vault-format.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 72,
+    "gapY": 48
+  },
+  "entities": [
+    {
+      "id": "vault_file",
+      "label": "name.sandi",
+      "sublabel": "one file, any folder",
+      "tag": "on disk",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "header",
+          "type": "bytes 0-79, plaintext"
+        },
+        {
+          "name": "ciphertext",
+          "type": "byte 80 to end"
+        },
+        {
+          "name": "max size",
+          "type": "64 MiB"
+        },
+        {
+          "name": "backup",
+          "type": "name.sandi.bak, previous save"
+        }
+      ]
+    },
+    {
+      "id": "header",
+      "label": "header (80 B)",
+      "sublabel": "plaintext, = AAD",
+      "tag": "on disk",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "magic",
+          "type": "0, 8 B: SANDI\\0\\0\\0"
+        },
+        {
+          "name": "format version",
+          "type": "8, u16 = 1"
+        },
+        {
+          "name": "header length",
+          "type": "10, u16 = 80"
+        },
+        {
+          "name": "kdf id",
+          "type": "12, u8 = 1 Argon2id"
+        },
+        {
+          "name": "memory KiB",
+          "type": "13, u32 = 65536"
+        },
+        {
+          "name": "iterations",
+          "type": "17, u32 = 3"
+        },
+        {
+          "name": "parallelism",
+          "type": "21, u8 = 4"
+        },
+        {
+          "name": "salt length",
+          "type": "22, u8 = 32"
+        },
+        {
+          "name": "salt",
+          "type": "23, 32 B, new every save"
+        },
+        {
+          "name": "cipher id",
+          "type": "55, u8 = 1 XChaCha20-Poly1305"
+        },
+        {
+          "name": "nonce",
+          "type": "56, 24 B, new every save"
+        }
+      ]
+    },
+    {
+      "id": "ciphertext",
+      "label": "ciphertext",
+      "sublabel": "XChaCha20-Poly1305",
+      "tag": "on disk",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "sealed payload",
+          "type": "n B"
+        },
+        {
+          "name": "tag",
+          "type": "16 B Poly1305"
+        },
+        {
+          "name": "key",
+          "type": "Argon2id(master, salt)"
+        },
+        {
+          "name": "aad",
+          "type": "header[0:80]"
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "entry",
+      "sublabel": "repeated N times",
+      "tag": "inside, after decrypt",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "16 B random",
+          "key": "pk"
+        },
+        {
+          "name": "created at",
+          "type": "i64 Unix ms"
+        },
+        {
+          "name": "updated at",
+          "type": "i64 Unix ms"
+        },
+        {
+          "name": "title",
+          "type": "u32 len + UTF-8, 1-200"
+        },
+        {
+          "name": "url",
+          "type": "u32 len + UTF-8, 0-2048"
+        },
+        {
+          "name": "username",
+          "type": "u32 len + UTF-8, 0-200"
+        },
+        {
+          "name": "password",
+          "type": "u32 len + bytes, 0-1024"
+        },
+        {
+          "name": "notes",
+          "type": "u32 len + UTF-8, 0-10000"
+        }
+      ]
+    },
+    {
+      "id": "payload",
+      "label": "payload",
+      "sublabel": "plaintext only in memory",
+      "tag": "inside, after decrypt",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "payload version",
+          "type": "0, u16 = 1"
+        },
+        {
+          "name": "auto-lock s",
+          "type": "2, u32, 60-3600"
+        },
+        {
+          "name": "clipboard clear s",
+          "type": "6, u16, 10-30"
+        },
+        {
+          "name": "generator length",
+          "type": "8, u16, 8-128"
+        },
+        {
+          "name": "generator flags",
+          "type": "10, u8: upper lower digits symbols"
+        },
+        {
+          "name": "entry count N",
+          "type": "11, u32, 0-10000"
+        },
+        {
+          "name": "entries",
+          "type": "15, N entries"
+        },
+        {
+          "name": "padding",
+          "type": "zeros to a 1 KiB multiple"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "file_header",
+      "from": "vault_file",
+      "to": "header",
+      "label": "starts with",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "header_cipher",
+      "from": "header",
+      "to": "ciphertext",
+      "label": "AAD + KDF params",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "cipher_payload",
+      "from": "ciphertext",
+      "to": "payload",
+      "label": "decrypts to",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "payload_entry",
+      "from": "entry",
+      "to": "payload",
+      "label": "listed in",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Reader rules",
+      "items": [
+        "wrong magic: VAULT_NOT_SANDI; version above 1: VAULT_NEWER_VERSION",
+        "KDF bounds checked before the KDF runs: 64 MiB-1 GiB, 3-32 iterations, 1-4 lanes",
+        "any other failure: VAULT_WRONG_PASSWORD_OR_DAMAGED"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Writer rules",
+      "items": [
+        "new salt and nonce on every save, atomic, previous file kept as .bak",
+        "all integers big-endian; full spec in contracts/vault-format.md"
+      ]
+    }
+  ]
+}
