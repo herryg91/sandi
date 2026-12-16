@@ -1,15 +1,15 @@
-# OnePass Constitution
+# Sandi Constitution
 
-**Purpose**: People have too many passwords to remember. OnePass lets the user remember exactly
-one master password and keep every other password in a single encrypted file that they store
-wherever they want. Every principle below serves that goal: one password to remember, one file
-to carry, and nothing that can leak it.
+**Purpose**: People have too many passwords to remember. Sandi (Indonesian for "password")
+lets the user remember exactly one master password and keep every other password in a single
+encrypted file that they store wherever they want. Every principle below serves that goal: one
+password to remember, one file to carry, and nothing that can leak it.
 
 ## Core Principles
 
 ### I. Offline-Only, Zero Network (NON-NEGOTIABLE)
 
-OnePass is a fully offline password manager.
+Sandi is a fully offline password manager.
 
 - The application MUST NOT open any network connection: no accounts, no servers, no sync APIs,
   no telemetry, no analytics, no crash reporting, no remote update checks, no favicon fetching.
@@ -29,12 +29,14 @@ no way for secrets to leave the device except as the encrypted file the user mov
   (SQLite, IndexedDB, embedded KV stores, etc.), no server, and no hidden side files holding
   secrets or metadata.
 - The vault file MUST be portable: copying that one file to any location or device, and opening
-  it with OnePass plus the master password, MUST restore the full vault.
+  it with Sandi plus the master password, MUST restore the full vault.
+- A vault file is identified by the Sandi signature at its start, never by its file name or
+  extension. New vaults get the default extension `.sandi`.
 - The app MUST let the user choose where the vault file is stored and MUST work with any
   ordinary filesystem path, including folders synced by cloud storage clients.
 - The app accesses the vault only through the OS filesystem or the system file picker (on
   Android, the Storage Access Framework). Cloud storage and sync (Google Drive, Dropbox,
-  OneDrive, Syncthing, git) are done by separate apps outside OnePass; OnePass MUST NOT contain
+  OneDrive, Syncthing, git) are done by separate apps outside Sandi; Sandi MUST NOT contain
   any built-in integration with them.
 - On Android the app MUST ask for access to the folder that holds the vault, not only the file,
   so it can write the backup and save safely (Principle V).
@@ -91,7 +93,7 @@ authenticated constructions with a memory-hard KDF make offline brute force impr
 - Before saving, the app MUST detect whether the vault file changed on disk since it was opened
   (e.g. updated by a cloud sync client from another device) and MUST NOT silently overwrite
   those changes. The user MUST be offered a merge or a choice of which copy to keep.
-- Newer app versions MUST be able to open every older vault format version. Upgrading the
+- Newer app versions MUST be able to open every released vault format version. Upgrading the
   format on save MUST be explicit and MUST keep a backup of the old-format file.
 - Export to an unencrypted format, if offered, MUST require re-entering the master password and
   MUST show a clear warning.
@@ -140,8 +142,8 @@ tests make the guarantees in Principles III–V enforceable.
 
 ### VIII. Clean Architecture
 
-OnePass follows clean architecture, in the same shape as the owner's reservin backend. Because
-reservin is private and OnePass will be public (Principle XI), every rule MUST be written out in
+Sandi follows clean architecture, in the same shape as the owner's reservin backend. Because
+reservin is private and Sandi will be public (Principle XI), every rule MUST be written out in
 this repository; nothing may depend on reading reservin. All application logic lives under
 `internal/`; `main.go` only wires the layers together and runs.
 
@@ -155,7 +157,7 @@ internal/domain/<name>/        business rules of one domain (e.g. vault: entries
   repository/<x>_repository/   storage of the domain's data. There is no database: the
                                repository reads and writes the encrypted vault file
                                (format, encrypt/decrypt, atomic save)
-internal/pkg/                  infrastructure with no OnePass business knowledge
+internal/pkg/                  infrastructure with no Sandi business knowledge
                                (e.g. cryptobox, atomicfile, clipboard, passgen, apperror)
 ```
 
@@ -235,9 +237,15 @@ paragraphs is skimmed, and mistakes slip through.
 The repository is private for now but will be published. Everything is written as if it were
 already public.
 
-- OnePass is licensed under **Apache License 2.0** (`LICENSE` at the repository root). Every
-  dependency MUST have a license compatible with Apache-2.0 (e.g. MIT, BSD, Apache-2.0, ISC);
-  copyleft dependencies (GPL, AGPL) are forbidden.
+- Sandi is licensed under the **GNU General Public License, version 3 or later**
+  (GPL-3.0-or-later). `LICENSE` at the repository root holds the full GPL-3.0 text, and README
+  and NOTICE name the same license. Contributions are accepted under the same license.
+- Every dependency MUST be compatible with GPL-3.0-or-later (e.g. MIT, BSD, ISC, Apache-2.0,
+  LGPL, GPL-3.0). GPL-2.0-only and proprietary licenses are forbidden. Bundled assets that are
+  not code (fonts, word lists) MAY use another free license (e.g. SIL OFL) if they ship as
+  separate data. Every plan that adds a dependency or asset MUST record its license check.
+- `NOTICE` MUST keep every copyright and license notice that a bundled third-party component's
+  license requires.
 - The repository MUST NOT contain secrets, real vaults, personal data, internal URLs, or
   references that only make sense with access to private repositories. Test fixtures use
   throwaway master passwords that are clearly marked as test-only.
@@ -247,8 +255,10 @@ already public.
   a `SECURITY.md` (how to report a vulnerability privately), and a `CONTRIBUTING.md` pointing to
   this constitution and `docs/CONVENTIONS.md`.
 
-**Rationale**: A password manager earns trust by being auditable. Writing for an outside reader
-from day one avoids a painful cleanup, and accidental leaks, on the day it goes public.
+**Rationale**: A password manager earns trust by being auditable. The GPL makes every
+distributed copy of Sandi, including someone else's modified build, come with source anyone can
+audit, so a closed fork cannot legally hide what it does. Writing for an outside reader from day
+one avoids a painful cleanup, and accidental leaks, on the day it goes public.
 
 ## Security Requirements & Constraints
 
@@ -260,7 +270,7 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
 - **Format specification**: The vault format specification (header layout, KDF and cipher
   identifiers, versioning rules) MUST be kept in the repository and updated in the same change
   as any format change.
-- **Threat model**: A written threat model MUST exist in the repository and state what OnePass
+- **Threat model**: A written threat model MUST exist in the repository and state what Sandi
   protects against (offline attacker holding the vault file, file tampering, sync conflicts) and
   what it does not (a compromised OS, keyloggers, an attacker with access to the unlocked
   session).
@@ -274,21 +284,23 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
 
 ## Technology Stack & Architecture
 
-- **Language**: OnePass MUST be written in Go (latest stable release at the time of each plan),
+- **Language**: Sandi MUST be written in Go (latest stable release at the time of each plan),
   using Go modules with `go.mod` and `go.sum` committed.
 - **Cryptography sources**: Crypto MUST come from the Go standard library (`crypto/aes`,
   `crypto/cipher`, `crypto/rand`, `crypto/subtle`) or the Go team's `golang.org/x/crypto`
   (`argon2`, `chacha20poly1305`). Other crypto libraries require a constitution amendment.
 - **Interface**: A graphical app built with **Fyne**, from one Go codebase, for desktop (macOS,
   Windows, Linux) and **Android**. iOS is a planned later target; its plan MUST re-check
-  Principles I and VI against iOS limits. There is no CLI in the current phase.
+  Principles I and VI against iOS limits, and how iOS builds can be distributed under
+  GPL-3.0-or-later. There is no CLI in the current phase.
 - **Layered architecture**: As defined in Principle VIII. The vault format, cryptography, and file
   I/O sit behind the repository and `internal/pkg`, so another interface can be added later
   without changing crypto code.
 - **Distribution**: One release artifact per platform (desktop binaries and a signed Android
-  APK), built from a tagged commit. CGO is allowed because the UI toolkit requires it; builds
-  MUST still be reproducible as far as each platform's toolchain allows, and the plan MUST
-  document any platform where they are not.
+  APK), built from a tagged commit, through channels whose terms allow GPL-3.0 (direct download,
+  Google Play, F-Droid; not the Apple App Store). CGO is allowed because the UI toolkit
+  requires it; builds MUST still be reproducible as far as each platform's toolchain allows, and
+  the plan MUST document any platform where they are not.
 - **Go-specific secret handling** (applies Principle VI):
   - Master passwords, keys, and decrypted secrets MUST be held in `[]byte`, never in `string`,
     and zeroed with an explicit loop or `clear()` immediately after use.
@@ -346,8 +358,14 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
 - Every change touching cryptography, the vault format, key handling, or file saving MUST be
   reviewed specifically for constitutional compliance, and the review MUST name which
   principles were checked.
-- A change that alters the vault format MUST include: a format version bump, an updated format
-  specification, a new compatibility fixture, and a migration test from the previous version.
+- A change that alters a released vault format MUST include: a format version bump, an updated
+  format specification, a new compatibility fixture, and a migration test from the previous
+  version.
+- A format version that has never been released MAY change in place, with no version bump and
+  no migration, because no user holds such a vault. The change MUST still update the format
+  specification and replace the compatibility fixture. Feature 002 used this rule to replace the
+  pre-release signature, made under the product's former name, with the Sandi signature; Sandi
+  does not open files that carry the old signature.
 - CI (or the local pre-merge check) MUST run the full test suite from Principle VII,
   `golangci-lint` with the layer rules from Principle VIII, dependency vulnerability scanning,
   and a scan for accidental secret or plaintext logging.
@@ -371,4 +389,4 @@ from day one avoids a painful cleanup, and accidental leaks, on the day it goes 
   CRITICAL. Any added complexity MUST be justified against Principle II's single-file model and
   the minimal-dependency rule.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 2.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16
