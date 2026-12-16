@@ -12,7 +12,7 @@ import (
 
 // Android is the clipboard on Android (research R12). Since Android 10 a background app cannot read
 // the clipboard, so the timeout clears it without checking what it holds. A frozen app's Go timer
-// does not run, so an exact alarm wakes the process at the deadline; the overdue timer then fires.
+// does not run, so an alarm wakes the process at the deadline; the overdue timer then fires.
 type Android struct {
 	mu      sync.Mutex
 	pending bool // a value Sandi copied may still be on the clipboard
@@ -45,7 +45,7 @@ func (c *Android) Copy(value []byte, clearAfter time.Duration) (time.Time, error
 		}
 		j.Void(cm, "setPrimaryClip", "(Landroid/content/ClipData;)V", cd)
 		am, pi := alarm(j)
-		j.Void(am, "setExactAndAllowWhileIdle", "(IJLandroid/app/PendingIntent;)V", int32(0), until.UnixMilli(), pi)
+		setAlarm(j, am, pi, until.UnixMilli())
 		return nil
 	})
 	if err != nil {

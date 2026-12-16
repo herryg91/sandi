@@ -30,8 +30,8 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 
 ## Clipboard and secure window
 
-- [Clipboard](../howitwork/clipboard.md#android): sensitive clips, a timer plus an exact alarm,
-  an unconditional clear.
+- [Clipboard](../howitwork/clipboard.md#android): sensitive clips, a timer plus an alarm (exact
+  below Android 12, inexact from Android 12 on), an unconditional clear.
 - The window has `FLAG_SECURE`: screenshots and screen recordings are black and the recent-apps
   preview is blank (FR-027). It is set through the NDK (`ANativeActivity_setWindowFlags`), with
   the `ANativeActivity` read from `NativeActivity.mNativeHandle`, and set again every time the app
@@ -51,12 +51,25 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 ## Build and permissions
 
 - `make apk` builds a test APK for arm64, `make release-android` one signed APK per CPU type,
-  arm64 and arm ([build](build.md)). Without debug info and with one CPU type each, a release APK
-  is about 26–27 MB; a debug APK with all four types is about 128 MB.
-- The APK declares **no permissions**; `make apk-check` fails if one appears. Without the
+  arm64 and arm ([build](build.md)). The native code is compressed in the APK: a test APK for
+  arm64 is about 17 MB, and a release APK, without debug info, is smaller.
+- **Relink.** The fyne tool builds the code (`classes.dex`, `lib/`) but writes target SDK 29 and
+  its own resource table, which launchers on recent Android cannot read: the app showed Android's
+  robot icon and the name `org.golang.app.GoNativeActivity`. `scripts/apk-relink.sh` keeps only the
+  code and links the repository's `AndroidManifest.xml`, the app icon (`Icon.png`, as
+  `@mipmap/icon`) and the target SDK with `aapt2`. The fyne tool refuses `android:icon` and
+  `uses-sdk` in the manifest, so the script adds the icon and `aapt2` the SDK versions.
+- **Target SDK 35** (`TARGET_SDK`), minimum SDK 21. Play Protect warns at install ("built for an
+  older version of Android and doesn't include the latest privacy protections") about an app whose
+  target SDK is more than two below the newest Android; that is what target SDK 29 did. Linking
+  needs the `android.jar` of an installed SDK platform (`ANDROID_JAR`, default: the newest).
+- The native code is built for 16 KB memory pages (`-z max-page-size=16384`), which newer phones
+  use; with 4 KB pages Android 15 and later warn or run the app in a compatibility mode.
+- The APK declares **no permissions**. `make apk-check` fails if one appears, if the target SDK is
+  not `TARGET_SDK`, if the app name or icon is missing, or if the APK is debuggable. Without the
   `INTERNET` permission the system blocks every network socket.
-- The fyne tool writes target SDK 29 into the APK. The exact clipboard alarm needs no permission
-  only below SDK 31.
+- Without a permission, an app that targets SDK 31 or later may not set an exact alarm, so from
+  Android 12 on the clipboard alarm is inexact ([clipboard](../howitwork/clipboard.md#android)).
 - `android:allowBackup="false"` keeps the app's data out of Android backups. The fyne tool
   refuses `android:fullBackupContent`, so the manifest does not have it.
 
@@ -64,9 +77,11 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 
 - `make emulator` starts the emulator and waits until it has booted; `make apk apk-install`
   builds a test APK, installs it and opens Sandi. `AVD=<name>` picks another emulator.
-- A release APK is signed with another key than a test APK, so Android refuses one over the
-  other: uninstall Sandi first (`adb uninstall io.github.herryg91.sandi`), which deletes the
-  app's settings but not the vault files.
+- A test APK is signed with the debug key, `~/.android/debug.keystore` (`DEBUG_KEYSTORE`), the one
+  Android Studio uses; `make apk` makes it if it is missing. A release APK is signed with another
+  key, and APKs built before the relink were signed with the fyne tool's own debug key, so Android
+  refuses one over the other: uninstall Sandi first (`adb uninstall io.github.herryg91.sandi`),
+  which deletes the app's settings but not the vault files.
 - Screenshots of the real app are black (the secure window). To look at the screens during a
   manual test, build once with `secureWindow` doing nothing, and never commit that change.
 - `adb shell input text` typed into a Fyne field can come out doubled; the on-screen keyboard
@@ -76,6 +91,8 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 
 - Tested on the Android 15 emulator only. A test on a physical phone, and the unlock time on a
   mid-range phone (SC-003), are still to do.
-- `mNativeHandle` is a non-SDK field. Android 15 allows it at target SDK 29; check it on every
-  new Android release.
+- `mNativeHandle` is a non-SDK field. Android 15 allows it at target SDK 35 (the window has
+  `FLAG_SECURE` on the emulator); check it on every new Android release and every new target SDK.
+- Target SDK 35 was tested on the Android 15 emulator: icon and name in the launcher, the screens
+  inside the system bars, creating and saving a vault in a picked folder, copying with the alarm.
 - A vault on Google Drive or Dropbox is copied to and from the phone by hand.

@@ -382,7 +382,8 @@ lock and unlock on another device, and check both apply there.
 - **SC-006**: In 100 interrupted saves (app killed mid-save), the vault opens with either the old
   or the new contents every time.
 - **SC-007**: In 100% of tests, a password copied by Sandi is gone from the clipboard within 1
-  second after the clipboard clear time.
+  second after the clipboard clear time. Exception: on Android 12 and later, while Android has
+  frozen Sandi in the background, the clear may come later (research R12, revisited 2026-12-16).
 - **SC-008**: In 100% of tests where the file changed on another device, the user is asked before
   anything is overwritten; no change is lost silently.
 - **SC-009**: Searching the raw vault file for a known entry title, username, URL, or password

@@ -47,9 +47,20 @@ build:
 # A test APK, signed with the debug key; `make release-android` builds the signed ones.
 # APK_ARCH: arm64 (default, phones and Apple Silicon emulators), arm, amd64, 386, or "" for all in one.
 APK_ARCH ?= arm64
+# Like a release APK it is relinked (RELINK) and checked (apk-check). The debug key is
+# DEBUG_KEYSTORE, made the way Android Studio makes it if it is missing.
+DEBUG_KEYSTORE ?= $(HOME)/.android/debug.keystore
 apk:
+	@$(ANDROID_TOOLS_CHECK)
 	@mkdir -p $(WORK)
-	$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" package -os android$(if $(APK_ARCH),/$(APK_ARCH)) -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); exit $$s
+	$(FYNE_KEEP_TOML); $(ANDROID_BUILD) "$(FYNE)" package -os android$(if $(APK_ARCH),/$(APK_ARCH)) -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); exit $$s
+	$(RELINK) Sandi.apk $(WORK)/relinked.apk
+	$(MAKE) --no-print-directory apk-check APK=$(WORK)/relinked.apk
+	"$(AAPT2_DIR)zipalign" -P 16 -f 4 $(WORK)/relinked.apk $(WORK)/aligned.apk
+	@test -f "$(DEBUG_KEYSTORE)" || { mkdir -p "$(dir $(DEBUG_KEYSTORE))" && "$(JAVA_HOME)/bin/keytool" -genkeypair -keystore "$(DEBUG_KEYSTORE)" \
+		-storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"; }
+	JAVA_HOME="$(JAVA_HOME)" "$(AAPT2_DIR)apksigner" sign --ks "$(DEBUG_KEYSTORE)" --ks-pass pass:android --out Sandi.apk $(WORK)/aligned.apk
+	@rm -f Sandi.apk.idsig $(WORK)/relinked.apk $(WORK)/aligned.apk
 
 # Start the Android emulator AVD (default: the first one Android Studio made) and wait until it
 # has booted. It keeps running after make ends; close its window to stop it.
@@ -72,10 +83,17 @@ apk-install:
 	"$(ADB)" install -r Sandi.apk
 	"$(ADB)" shell am start -n $(APP_ID)/org.golang.app.GoNativeActivity
 
+# Checks APK (default Sandi.apk): no permission at all, target SDK TARGET_SDK, the app's name and
+# icon, not debuggable.
+APK ?= Sandi.apk
 apk-check:
-	@out="$$(PATH="$(AAPT2_DIR):$$PATH" aapt2 dump permissions Sandi.apk | grep -i 'uses-permission' || true)"; \
+	@out="$$("$(AAPT2_DIR)aapt2" dump permissions "$(APK)" | grep -i 'uses-permission' || true)"; \
 	if [ -n "$$out" ]; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
-	echo "apk-check: no permissions"
+	badging="$$("$(AAPT2_DIR)aapt2" dump badging "$(APK)")" || exit 1; \
+	echo "$$badging" | grep -q "^targetSdkVersion:'$(TARGET_SDK)'" || { echo "apk-check: target SDK is not $(TARGET_SDK)"; exit 1; }; \
+	echo "$$badging" | grep -q "^application: label='Sandi' icon='res/mipmap" || { echo "apk-check: the app name or icon is missing"; exit 1; }; \
+	if echo "$$badging" | grep -q application-debuggable; then echo "apk-check: the APK is debuggable"; exit 1; fi; \
+	echo "apk-check: no permissions, target SDK $(TARGET_SDK), name and icon, not debuggable"
 
 # A macOS release: package the app, then sign it with the hardened runtime (research R21, T72).
 # SIGN_ID is a "Developer ID Application" identity from the keychain.
@@ -102,6 +120,8 @@ mac-check:
 #   ANDROID_HOME      Android SDK (default ~/Library/Android/sdk)
 #   ANDROID_NDK_HOME  NDK r27 (default: the newest NDK in the SDK)
 #   ANDROID_ARCHS     one APK per CPU type, so each is small (default: arm64 arm)
+#   TARGET_SDK        the Android target SDK of the APKs (default 35)
+#   ANDROID_JAR       android.jar of an installed SDK platform, to link with (default: the newest)
 #   JAVA_HOME         a Java runtime for apksigner (default: the system's, else Android Studio's)
 # ---------------------------------------------------------------------------------------------
 VERSION          := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' FyneApp.toml)
@@ -116,6 +136,18 @@ ANDROID_HOME     ?= $(HOME)/Library/Android/sdk
 ANDROID_NDK_HOME ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
 ANDROID_ARCHS    ?= arm64 arm
 AAPT2_DIR        := $(dir $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*/aapt2))))
+ANDROID_JAR      ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/platforms/android-*/android.jar)))
+# Play Protect warns at install about an app whose target SDK is more than two below the newest
+# Android ("built for an older version of Android").
+TARGET_SDK       ?= 35
+# Native code aligned for 16 KB memory pages, which newer phones use (as fyne's release mode does).
+ANDROID_BUILD    = CGO_LDFLAGS="-Wl,-z,max-page-size=16384" ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)"
+# Of the fyne tool's APK only the code is kept: scripts/apk-relink.sh links the manifest, the icon
+# and TARGET_SDK with aapt2. The fyne tool writes target SDK 29, and its icon and name do not show.
+RELINK           = AAPT2="$(AAPT2_DIR)aapt2" ANDROID_JAR="$(ANDROID_JAR)" TARGET_SDK=$(TARGET_SDK) sh scripts/apk-relink.sh
+ANDROID_TOOLS_CHECK = test -x "$(AAPT2_DIR)aapt2" || { echo "no aapt2 in the Android build-tools of $(ANDROID_HOME)"; exit 1; }; \
+	test -f "$(ANDROID_JAR)" || { echo "no android.jar: install an SDK platform (Android Studio, SDK Manager)"; exit 1; }; \
+	test -x "$(JAVA_HOME)/bin/java" || { echo "no Java runtime for apksigner; set JAVA_HOME (Android Studio has one)"; exit 1; }
 STUDIO_JAVA      := /Applications/Android Studio.app/Contents/jbr/Contents/Home
 JAVA_HOME        ?= $(shell /usr/libexec/java_home 2>/dev/null || { test -d "$(STUDIO_JAVA)" && echo "$(STUDIO_JAVA)"; })
 # fyne package -release rewrites FyneApp.toml (it bumps Build); every fyne call puts it back.
@@ -161,28 +193,29 @@ release-windows:
 
 # Android: one APK per CPU type in ANDROID_ARCHS. `fyne release` makes a Play Store bundle (.aab,
 # it needs bundletool), so the APK is built with `fyne package` without debug info (-ldflags=-w,
-# as fyne's release mode does), checked for permissions and for debuggable, then aligned and signed
-# with the release keystore by apksigner. The password is asked once, not echoed, and handed to
-# apksigner in an environment variable that ends with the recipe.
+# as fyne's release mode does), relinked with the manifest, the icon and TARGET_SDK (RELINK),
+# checked (apk-check), then aligned and signed with the release keystore by apksigner. The
+# password is asked once, not echoed, and handed to apksigner in an environment variable that
+# ends with the recipe.
 release-android:
 	@test -f "$(KEYSTORE)" || { echo "release-android: keystore $(KEYSTORE) not found (set KEYSTORE=...)"; exit 1; }
 	@test -f "$(ANDROID_NDK_HOME)/source.properties" || { echo "release-android: no NDK at '$(ANDROID_NDK_HOME)'; set ANDROID_NDK_HOME to an NDK r27"; exit 1; }
 	@test -x "$(AAPT2_DIR)apksigner" || { echo "release-android: no apksigner in the Android build-tools"; exit 1; }
-	@test -x "$(JAVA_HOME)/bin/java" || { echo "release-android: no Java runtime for apksigner; set JAVA_HOME (Android Studio has one)"; exit 1; }
+	@$(ANDROID_TOOLS_CHECK)
 	@mkdir -p $(DIST) $(WORK)
 	@printf "Keystore password for $(KEYSTORE): "; stty -echo 2>/dev/null; read -r SANDI_KS_PASS; stty echo 2>/dev/null; echo; \
 	export SANDI_KS_PASS; \
 	for arch in $(ANDROID_ARCHS); do \
 		echo "release-android: $$arch"; \
-		rm -f Sandi.apk $(WORK)/aligned.apk; \
-		$(FYNE_KEEP_TOML); GOFLAGS=-ldflags=-w ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" package -os android/$$arch -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); \
+		rm -f Sandi.apk $(WORK)/relinked.apk $(WORK)/aligned.apk; \
+		$(FYNE_KEEP_TOML); GOFLAGS=-ldflags=-w $(ANDROID_BUILD) "$(FYNE)" package -os android/$$arch -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); \
 		[ $$s -eq 0 ] || exit $$s; \
-		PATH="$(AAPT2_DIR):$$PATH" $(MAKE) --no-print-directory apk-check || exit 1; \
-		if "$(AAPT2_DIR)aapt2" dump badging Sandi.apk | grep -q application-debuggable; then echo "release-android: the APK is debuggable"; exit 1; fi; \
-		"$(AAPT2_DIR)zipalign" -P 16 -f 4 Sandi.apk $(WORK)/aligned.apk || exit 1; \
+		$(RELINK) Sandi.apk $(WORK)/relinked.apk || exit 1; \
+		$(MAKE) --no-print-directory apk-check APK=$(WORK)/relinked.apk || exit 1; \
+		"$(AAPT2_DIR)zipalign" -P 16 -f 4 $(WORK)/relinked.apk $(WORK)/aligned.apk || exit 1; \
 		JAVA_HOME="$(JAVA_HOME)" "$(AAPT2_DIR)apksigner" sign --ks "$(KEYSTORE)" --ks-key-alias $(KEY_NAME) --ks-pass env:SANDI_KS_PASS --out $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk $(WORK)/aligned.apk || exit 1; \
 		JAVA_HOME="$(JAVA_HOME)" "$(AAPT2_DIR)apksigner" verify $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk || exit 1; \
-		rm -f Sandi.apk $(WORK)/aligned.apk $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk.idsig; \
+		rm -f Sandi.apk $(WORK)/relinked.apk $(WORK)/aligned.apk $(DIST)/Sandi-v$(VERSION)-android-$$arch.apk.idsig; \
 	done
 
 release-sums:
