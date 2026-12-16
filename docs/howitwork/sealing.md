@@ -36,7 +36,7 @@ the vault is unlocked, and is destroyed on lock.
 - `WipeAEAD` zeroes the copy of the key that the cipher library keeps. It first checks, at run
   time, that the copy is where it expects; if the library changes, the test fails.
 
-## Copies outside OnePass's control
+## Copies outside Sandi's control
 
 Fyne's text fields, labels and clipboard use Go strings, which cannot be zeroed. Each such copy is
 named in [contracts/usecases.md](../../specs/001-vault-basics/contracts/usecases.md) (S1–S6):
@@ -56,5 +56,5 @@ named in [contracts/usecases.md](../../specs/001-vault-basics/contracts/usecases
 | Windows | a process DACL that grants full access to SYSTEM and limited access to the owner, without memory read or write | generic memory scrapers of the same user |
 
 **Limits**: malware running as administrator or root, a kernel driver, or a rooted phone can
-still read memory. On Windows, malware aimed at OnePass can change the DACL back. See
+still read memory. On Windows, malware aimed at Sandi can change the DACL back. See
 [threat-model.md](../threat-model.md#not-covered).

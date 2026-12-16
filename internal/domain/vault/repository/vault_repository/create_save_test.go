@@ -17,7 +17,7 @@ func TestCreateSaveOpen_RoundTrip(t *testing.T) {
 	if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: vault.DefaultSettings}); !apperror.Is(err, apperror.VaultExists) {
 		t.Errorf("create over an existing vault: %v", err)
 	}
-	before := readFile(t, filepath.Join(dir, "pwd.onepass"))
+	before := readFile(t, filepath.Join(dir, "pwd.sandi"))
 
 	other := vault_repository.New(filestore.Desktop{})
 	defer other.Close()
@@ -40,7 +40,7 @@ func TestCreateSaveOpen_RoundTrip(t *testing.T) {
 	if err := other.Save(ctx, v); err != nil {
 		t.Fatal(err)
 	}
-	if bak := readFile(t, filepath.Join(dir, "pwd.onepass.bak")); !bytes.Equal(bak, before) {
+	if bak := readFile(t, filepath.Join(dir, "pwd.sandi.bak")); !bytes.Equal(bak, before) {
 		t.Error(".bak is not the previous file")
 	}
 	other.Close()
@@ -52,13 +52,13 @@ func TestCreateSaveOpen_RoundTrip(t *testing.T) {
 // T01: the vault file holds no fixture secret in any common encoding.
 func TestLeak_NoPlaintextInFile(t *testing.T) {
 	_, _, dir := newVault(t)
-	assertNoSecrets(t, "pwd.onepass", readFile(t, filepath.Join(dir, "pwd.onepass")))
+	assertNoSecrets(t, "pwd.sandi", readFile(t, filepath.Join(dir, "pwd.sandi")))
 }
 
 // T23: a swapped or deleted .bak does not stop the vault opening, and the next save writes a fresh one.
 func TestReplace_BackupTampered(t *testing.T) {
 	repo, loc, dir := newVault(t)
-	bakPath := filepath.Join(dir, "pwd.onepass.bak")
+	bakPath := filepath.Join(dir, "pwd.sandi.bak")
 	for name, tamper := range map[string]func() error{
 		"garbage": func() error { return os.WriteFile(bakPath, []byte("not a vault"), 0o600) },
 		"deleted": func() error { return os.Remove(bakPath) },
@@ -66,7 +66,7 @@ func TestReplace_BackupTampered(t *testing.T) {
 		if err := tamper(); err != nil {
 			t.Fatal(err)
 		}
-		current := readFile(t, filepath.Join(dir, "pwd.onepass"))
+		current := readFile(t, filepath.Join(dir, "pwd.sandi"))
 		v, err := repo.Open(ctx, loc, []byte(master))
 		if err != nil {
 			t.Fatalf("%s: open: %v", name, err)

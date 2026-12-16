@@ -48,7 +48,7 @@ func TestHeader_RoundTrip(t *testing.T) {
 // T03: the header is the v1 template except for salt and nonce; nothing there can check a guess.
 func TestLeak_HeaderHasNoVerifier(t *testing.T) {
 	f := sealed(t)
-	template := []byte{'O', 'N', 'E', 'P', 'A', 'S', 'S', 0, 0, 1, 0, 80, 1, 0, 1, 0, 0, 0, 0, 0, 3, 4, 32}
+	template := []byte{'S', 'A', 'N', 'D', 'I', 0, 0, 0, 0, 1, 0, 80, 1, 0, 1, 0, 0, 0, 0, 0, 3, 4, 32}
 	if !bytes.Equal(f[:23], template) {
 		t.Errorf("header[0:23] = %x, want %x", f[:23], template)
 	}
@@ -123,23 +123,45 @@ func TestTamper_NewerVersionUntouched(t *testing.T) {
 	}
 }
 
+// The file starts with the Sandi signature, in the bytes docs/vault-format.md gives.
+func TestHeader_Signature(t *testing.T) {
+	want := []byte{0x53, 0x41, 0x4E, 0x44, 0x49, 0x00, 0x00, 0x00}
+	if f := sealed(t); !bytes.Equal(f[:8], want) {
+		t.Errorf("signature % X, want % X", f[:8], want)
+	}
+}
+
+// A file with any other signature is refused before anything else is read, and is left as it was.
+func TestHeader_OtherSignatureUntouched(t *testing.T) {
+	f := sealed(t)
+	copy(f, "NOTAVLT\x00")
+	before := bytes.Clone(f)
+	if _, err := cryptobox.ReadHeader(f); !apperror.Is(err, apperror.VaultNotSandi) {
+		t.Errorf("other signature: %v", err)
+	}
+	if !bytes.Equal(f, before) {
+		t.Error("ReadHeader changed the file")
+	}
+}
+
 func TestHeader_ReaderRules(t *testing.T) {
 	cases := map[string]struct {
 		edit func([]byte) []byte
 		want apperror.Code
 	}{
-		"empty":          {func([]byte) []byte { return nil }, apperror.VaultNotSandi},
-		"7 bytes":        {func(f []byte) []byte { return f[:7] }, apperror.VaultNotSandi},
-		"wrong magic":    {func(f []byte) []byte { f[0] = 'X'; return f }, apperror.VaultNotSandi},
-		"header only":    {func(f []byte) []byte { return f[:80] }, apperror.VaultWrongPasswordOrDamaged},
-		"header length":  {func(f []byte) []byte { f[11] = 81; return f }, apperror.VaultWrongPasswordOrDamaged},
-		"kdf id":         {func(f []byte) []byte { f[12] = 2; return f }, apperror.VaultWrongPasswordOrDamaged},
-		"memory 1 GiB+1": {func(f []byte) []byte { binary.BigEndian.PutUint32(f[13:], 1048577); return f }, apperror.VaultWrongPasswordOrDamaged},
-		"iterations 33":  {func(f []byte) []byte { binary.BigEndian.PutUint32(f[17:], 33); return f }, apperror.VaultWrongPasswordOrDamaged},
-		"parallelism 5":  {func(f []byte) []byte { f[21] = 5; return f }, apperror.VaultWrongPasswordOrDamaged},
-		"salt length":    {func(f []byte) []byte { f[22] = 16; return f }, apperror.VaultWrongPasswordOrDamaged},
-		"cipher id":      {func(f []byte) []byte { f[55] = 2; return f }, apperror.VaultWrongPasswordOrDamaged},
-		"over 64 MiB":    {func(f []byte) []byte { return append(f, make([]byte, 64<<20)...) }, apperror.VaultWrongPasswordOrDamaged},
+		"empty":           {func([]byte) []byte { return nil }, apperror.VaultNotSandi},
+		"7 bytes":         {func(f []byte) []byte { return f[:7] }, apperror.VaultNotSandi},
+		"wrong signature": {func(f []byte) []byte { f[0] = 'X'; return f }, apperror.VaultNotSandi},
+		"other signature": {func(f []byte) []byte { copy(f, "NOTAVLT\x00"); return f }, apperror.VaultNotSandi},
+		"header only":     {func(f []byte) []byte { return f[:80] }, apperror.VaultWrongPasswordOrDamaged},
+		"header length":   {func(f []byte) []byte { f[11] = 81; return f }, apperror.VaultWrongPasswordOrDamaged},
+		"kdf id":          {func(f []byte) []byte { f[12] = 2; return f }, apperror.VaultWrongPasswordOrDamaged},
+		"memory 1 GiB+1":  {func(f []byte) []byte { binary.BigEndian.PutUint32(f[13:], 1048577); return f }, apperror.VaultWrongPasswordOrDamaged},
+		"iterations 33":   {func(f []byte) []byte { binary.BigEndian.PutUint32(f[17:], 33); return f }, apperror.VaultWrongPasswordOrDamaged},
+		"parallelism 5":   {func(f []byte) []byte { f[21] = 5; return f }, apperror.VaultWrongPasswordOrDamaged},
+		"salt length":     {func(f []byte) []byte { f[22] = 16; return f }, apperror.VaultWrongPasswordOrDamaged},
+		"cipher id":       {func(f []byte) []byte { f[55] = 2; return f }, apperror.VaultWrongPasswordOrDamaged},
+		"over 64 MiB":     {func(f []byte) []byte { return append(f, make([]byte, 64<<20)...) }, apperror.VaultWrongPasswordOrDamaged},
 	}
 	for name, c := range cases {
 		if _, err := cryptobox.ReadHeader(c.edit(sealed(t))); !apperror.Is(err, c.want) {

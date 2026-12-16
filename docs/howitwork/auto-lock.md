@@ -24,7 +24,7 @@ a screen lock or a long background still locks at once.
 
 ## What a lock does
 
-1. Clears the clipboard if it still holds what OnePass copied.
+1. Clears the clipboard if it still holds what Sandi copied.
 2. Destroys the session key, drops every entry and the sealed master password.
 3. Clears every secret field on screen and closes any dialog, then shows the unlock screen.
 4. If a form had unsaved edits, or a save had failed, the user is told after the next unlock:

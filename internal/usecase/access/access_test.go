@@ -30,7 +30,7 @@ func (f *fakeVault) Inspect(_ context.Context, loc vault.Location) (string, erro
 		return "", f.inspectErr
 	}
 	f.loc, f.state = loc, vault.StateLocked
-	return "pwd.onepass", nil
+	return "pwd.sandi", nil
 }
 func (f *fakeVault) Create(_ context.Context, loc vault.Location, _, _ []byte, _ bool) error {
 	f.loc, f.state = loc, vault.StateUnlocked
@@ -69,11 +69,11 @@ func TestStart(t *testing.T) {
 	if v, err := u.Start(ctx); err != nil || v.LastVault != nil {
 		t.Errorf("fresh device: %+v %v", v, err)
 	}
-	u = access.New(&fakeVault{}, &fakePref{last: "file:///tmp/pwd.onepass"}, &fakeClip{})
-	if v, err := u.Start(ctx); err != nil || v.LastVault == nil || v.Name != "pwd.onepass" || v.Missing {
+	u = access.New(&fakeVault{}, &fakePref{last: "file:///tmp/pwd.sandi"}, &fakeClip{})
+	if v, err := u.Start(ctx); err != nil || v.LastVault == nil || v.Name != "pwd.sandi" || v.Missing {
 		t.Errorf("last vault: %+v %v", v, err)
 	}
-	u = access.New(&fakeVault{inspectErr: apperror.New(apperror.VaultNotFound, "")}, &fakePref{last: "file:///tmp/gone.onepass"}, &fakeClip{})
+	u = access.New(&fakeVault{inspectErr: apperror.New(apperror.VaultNotFound, "")}, &fakePref{last: "file:///tmp/gone.sandi"}, &fakeClip{})
 	if v, err := u.Start(ctx); err != nil || !v.Missing {
 		t.Errorf("missing last vault: %+v %v", v, err)
 	}
@@ -87,16 +87,16 @@ func TestCreateOpenUnlock_RememberLastVault(t *testing.T) {
 	pref := &fakePref{}
 	fv := &fakeVault{}
 	u := access.New(fv, pref, &fakeClip{})
-	if err := u.CreateVault(ctx, access.CreateVaultInput{Location: "file:///tmp/a.onepass"}); err != nil || pref.last != "file:///tmp/a.onepass" {
+	if err := u.CreateVault(ctx, access.CreateVaultInput{Location: "file:///tmp/a.sandi"}); err != nil || pref.last != "file:///tmp/a.sandi" {
 		t.Errorf("create: %v, last %q", err, pref.last)
 	}
-	if lv, err := u.OpenVault(ctx, "file:///tmp/b.onepass"); err != nil || lv.Name != "pwd.onepass" {
+	if lv, err := u.OpenVault(ctx, "file:///tmp/b.sandi"); err != nil || lv.Name != "pwd.sandi" {
 		t.Errorf("open: %+v %v", lv, err)
 	}
-	if err := u.Unlock(ctx, []byte("wrong")); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) || pref.last != "file:///tmp/a.onepass" {
+	if err := u.Unlock(ctx, []byte("wrong")); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) || pref.last != "file:///tmp/a.sandi" {
 		t.Errorf("wrong password: %v, last %q", err, pref.last)
 	}
-	if err := u.Unlock(ctx, []byte("test-only-not-a-real-password")); err != nil || pref.last != "file:///tmp/b.onepass" {
+	if err := u.Unlock(ctx, []byte("test-only-not-a-real-password")); err != nil || pref.last != "file:///tmp/b.sandi" {
 		t.Errorf("unlock: %v, last %q", err, pref.last)
 	}
 }

@@ -215,9 +215,9 @@ func (h *harness) waitTitle(title string) {
 }
 
 // title is the window title while a vault is open or locked: the app and the file name only (T37).
-const title = "Sandi — Passwords.onepass"
+const title = "Sandi — Passwords.sandi"
 
-// create makes Passwords.onepass in the home folder through the Create screen and waits for the list.
+// create makes Passwords.sandi in the home folder through the Create screen and waits for the list.
 func (h *harness) create() string {
 	h.t.Helper()
 	h.tap("Create new vault")
@@ -229,7 +229,7 @@ func (h *harness) create() string {
 	h.tap("Create vault")
 	h.waitTitle(title)
 	h.waitShows("No entries yet")
-	return filepath.Join(h.home, "Passwords.onepass")
+	return filepath.Join(h.home, "Passwords.sandi")
 }
 
 // add saves an entry through the form.

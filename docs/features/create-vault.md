@@ -10,11 +10,11 @@ The vault is unlocked right away and becomes this device's last vault.
 ## How to use it
 
 1. On Welcome, choose **Create new vault**. **‹ Back** returns to the previous screen.
-2. **Vault file** shows where the vault will go: `Passwords.onepass` in your home folder by
+2. **Vault file** shows where the vault will go: `Passwords.sandi` in your home folder by
    default. To put it elsewhere, choose **Change**. The **Vault file** dialog has:
    - **Folder** with **Choose folder**: any folder the system picker reaches, including a synced
      cloud folder;
-   - **File name**: without an extension, `.onepass` is added.
+   - **File name**: without an extension, `.sandi` is added.
 
    **Use this file** keeps the choice; **Cancel** keeps the previous one.
 3. Type the **master password**, then again in **Confirm master password**. The meter below the

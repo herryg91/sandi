@@ -49,7 +49,7 @@ func TestStory1_CreateRules(t *testing.T) {
 	h.tap("Create vault")
 	h.waitShows("Passwords do not match")
 
-	if err := os.WriteFile(filepath.Join(h.home, "Passwords.onepass"), []byte("someone else's file"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(h.home, "Passwords.sandi"), []byte("someone else's file"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	e[1].SetText(master)

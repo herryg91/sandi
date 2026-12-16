@@ -29,7 +29,7 @@ var fixtureSecrets = []string{
 func newVault(t testing.TB) (vault.IRepositoryVault, vault.Location, string) {
 	t.Helper()
 	dir := t.TempDir()
-	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.onepass")))
+	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.sandi")))
 	repo := vault_repository.New(filestore.Desktop{})
 	if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)

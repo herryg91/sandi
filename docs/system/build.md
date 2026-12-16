@@ -54,4 +54,4 @@ bans networking imports and calls in our code. Details: [threat model](../threat
 |---|---|---|
 | next to the code (`*_test.go`) | packages, domains with fakes, repositories on files in `t.TempDir()` | `go test` |
 | `tests/` | one file per user story, driving the real app through Fyne's test driver | `go test ./tests/` |
-| `testdata/vault-v1.onepass` | the v1 fixture that every release must keep opening | `TestFixture_V1Opens`; regenerate with `go test -run TestFixture ./internal/domain/vault/repository/vault_repository/ -args -update` |
+| `testdata/vault-v1.sandi` | the v1 fixture that every release must keep opening | `TestFixture_V1Opens`; regenerate with `go test -run TestFixture ./internal/domain/vault/repository/vault_repository/ -args -update` |

@@ -1,6 +1,6 @@
-# OnePass documentation
+# Sandi documentation
 
-What OnePass is and how it works, **as it is built today**. The design and the reasons behind it
+What Sandi is and how it works, **as it is built today**. The design and the reasons behind it
 are in [specs/](../specs/).
 
 ## Features

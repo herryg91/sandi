@@ -63,7 +63,7 @@ has already leaked, and that feature is a follow-up anyway.
 
 **T10, as built**: a flipped bit gives "Wrong master password or damaged vault file" everywhere
 except in two places, which give their own message as [vault-format.md](vault-format.md) says:
-the magic bytes ("This file is not a Sandi vault") and the version bytes when the result is
+the signature bytes ("This file is not a Sandi vault") and the version bytes when the result is
 higher than 1 ("This vault needs a newer version of Sandi"). Neither reveals anything about the
 contents.
 
@@ -83,7 +83,7 @@ contents.
 | T30 | No fixture secret in stdout, stderr or the log during a full UI session | `TestSideLeak_Logs` | macOS, Linux |
 | T31 | No path, title or secret in any error message | `TestSideLeak_ErrorMessages` | macOS, Linux |
 | T32 | The preferences hold only the vault location | `TestSideLeak_Preferences` | macOS, Linux |
-| T33 | Only `name.onepass`, `name.onepass.bak` and an encrypted `.tmp` after killed saves | `TestCrash_InterruptedSaves` | macOS, Linux |
+| T33 | Only `name.sandi`, `name.sandi.bak` and an encrypted `.tmp` after killed saves | `TestCrash_InterruptedSaves` | macOS, Linux |
 | T34 | No fixture password or note in the running app's memory after unlock, after a reveal and after lock | `TestSideLeak_ProcessMemory` | Linux |
 | T35 | No core dumps; on Linux and Android, not dumpable | `TestSideLeak_NoCoreDump`, `TestSideLeak_NoCoreDumpNotDumpable` | macOS, Linux |
 | T36 | The clipboard is cleared after the timeout, on lock and on quit (desktop) | `TestDesktop_ClearsAfterTimeout`, `TestSideLeak_ClipboardCleared`, `TestSideLeak_ClipboardClearedOnQuit` | macOS, Linux |

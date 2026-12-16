@@ -1,4 +1,4 @@
-# OnePass conventions
+# Sandi conventions
 
 How the Go code in this repository is written. The constitution (Principles VIII and IX) sets the
 rules; this file spells out the details. Changing a detail here is an edit to this file, not a
@@ -17,7 +17,7 @@ internal/usecase/<case> one business case per package, one flow per method
 internal/domain/<name>  business rules of one domain, behind an I<Name> interface; pure, no I/O
   repository/<x>_repository/   storage of that domain's data: the encrypted vault file, or the
                                device preferences
-internal/pkg/<name>     infrastructure with no OnePass business knowledge
+internal/pkg/<name>     infrastructure with no Sandi business knowledge
 scripts/<name>/         developer tools, `go run ./scripts/<name>`
 tests/                  UI integration tests (Fyne test driver, vaults in t.TempDir())
 testdata/               the format fixtures

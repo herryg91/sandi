@@ -25,7 +25,7 @@ type fakeRepo struct {
 func owner(o vault.SecretOwner) []byte { return append(o.Entry[:], o.Field...) }
 
 func (f *fakeRepo) Inspect(context.Context, vault.Location) (string, error) {
-	return "pwd.onepass", f.openErr
+	return "pwd.sandi", f.openErr
 }
 func (f *fakeRepo) Create(_ context.Context, _ vault.Location, _ []byte, v vault.Vault) error {
 	f.disk = v

@@ -19,7 +19,7 @@ import (
 // openFile writes data as a vault file and opens it with pw in a fresh repository.
 func openFile(t *testing.T, data []byte, pw string) (vault.Vault, error) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "x.onepass")
+	path := filepath.Join(t.TempDir(), "x.sandi")
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func openFile(t *testing.T, data []byte, pw string) (vault.Vault, error) {
 // The magic and the version keep their own codes (VAULT_NOT_SANDI, VAULT_NEWER_VERSION); the rest are damaged.
 func TestTamper_BitFlips(t *testing.T) {
 	_, _, dir := newVault(t)
-	good := readFile(t, filepath.Join(dir, "pwd.onepass"))
+	good := readFile(t, filepath.Join(dir, "pwd.sandi"))
 	offsets := []int{}
 	for i := range 80 {
 		offsets = append(offsets, i)
@@ -63,7 +63,7 @@ func TestTamper_BitFlips(t *testing.T) {
 // T11: a file cut at any length never panics and never opens.
 func TestTamper_Truncate(t *testing.T) {
 	_, _, dir := newVault(t)
-	good := readFile(t, filepath.Join(dir, "pwd.onepass"))
+	good := readFile(t, filepath.Join(dir, "pwd.sandi"))
 	for n := range len(good) {
 		_, err := openFile(t, good[:n], master)
 		if !apperror.Is(err, apperror.VaultNotSandi) && !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
@@ -75,7 +75,7 @@ func TestTamper_Truncate(t *testing.T) {
 // T12: bytes appended to the end make the file damaged.
 func TestTamper_Append(t *testing.T) {
 	_, _, dir := newVault(t)
-	good := readFile(t, filepath.Join(dir, "pwd.onepass"))
+	good := readFile(t, filepath.Join(dir, "pwd.sandi"))
 	if _, err := openFile(t, append(bytes.Clone(good), 0), master); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
 		t.Errorf("appended: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestTamper_Append(t *testing.T) {
 // T15: a newer version is refused and the file is not changed.
 func TestTamper_NewerVersionUntouched(t *testing.T) {
 	repo, loc, dir := newVault(t)
-	path := filepath.Join(dir, "pwd.onepass")
+	path := filepath.Join(dir, "pwd.sandi")
 	f := readFile(t, path)
 	binary.BigEndian.PutUint16(f[8:], 2)
 	if err := os.WriteFile(path, f, 0o600); err != nil {
@@ -105,8 +105,8 @@ func TestTamper_NewerVersionUntouched(t *testing.T) {
 func TestTamper_Splice(t *testing.T) {
 	_, _, dirA := newVault(t)
 	_, _, dirB := newVault(t)
-	a := readFile(t, filepath.Join(dirA, "pwd.onepass"))
-	b := readFile(t, filepath.Join(dirB, "pwd.onepass"))
+	a := readFile(t, filepath.Join(dirA, "pwd.sandi"))
+	b := readFile(t, filepath.Join(dirB, "pwd.sandi"))
 	if _, err := openFile(t, append(bytes.Clone(a[:80]), b[80:]...), master); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
 		t.Errorf("splice: %v", err)
 	}
@@ -128,7 +128,7 @@ func minOpen(t *testing.T, data []byte, pw string) (time.Duration, error) {
 // T04 and T17: a wrong password and a tampered file give the same code and message, and cost a full KDF run.
 func TestTamper_SameErrorSameTime(t *testing.T) {
 	_, _, dir := newVault(t)
-	good := readFile(t, filepath.Join(dir, "pwd.onepass"))
+	good := readFile(t, filepath.Join(dir, "pwd.sandi"))
 	tampered := bytes.Clone(good)
 	tampered[len(tampered)-20] ^= 1
 	// The right password's cost up to decryption: the KDF and the AEAD, not the decoding that only a right one reaches.
@@ -156,7 +156,7 @@ func TestTamper_SameErrorSameTime(t *testing.T) {
 // T21: a vault made with someone else's password at the same place fails with the usual message.
 func TestReplace_ForeignVault(t *testing.T) {
 	dir := t.TempDir()
-	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.onepass")))
+	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.sandi")))
 	attacker := vault_repository.New(filestore.Desktop{})
 	if err := attacker.Create(ctx, loc, []byte("attacker-test-only-password"), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
@@ -171,7 +171,7 @@ func TestReplace_ForeignVault(t *testing.T) {
 // T22, a known limit (research R20): an older genuine copy put back in place opens without a warning.
 func TestReplace_RollbackKnownLimit(t *testing.T) {
 	repo, loc, dir := newVault(t)
-	path := filepath.Join(dir, "pwd.onepass")
+	path := filepath.Join(dir, "pwd.sandi")
 	old := readFile(t, path)
 	if err := repo.Save(ctx, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
@@ -187,7 +187,7 @@ func TestReplace_RollbackKnownLimit(t *testing.T) {
 
 func TestInspect(t *testing.T) {
 	repo, loc, dir := newVault(t)
-	if name, err := repo.Inspect(ctx, loc); err != nil || name != "pwd.onepass" {
+	if name, err := repo.Inspect(ctx, loc); err != nil || name != "pwd.sandi" {
 		t.Errorf("inspect: %q %v", name, err)
 	}
 	notVault := filepath.Join(dir, "notes.txt")

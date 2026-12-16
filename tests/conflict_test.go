@@ -80,7 +80,7 @@ func TestStory6_ConflictSaveCopy(t *testing.T) {
 	if !bytes.Equal(readFile(t, path), before) {
 		t.Error("their file changed")
 	}
-	copies, _ := filepath.Glob(filepath.Join(h.home, "Passwords (conflict *).onepass"))
+	copies, _ := filepath.Glob(filepath.Join(h.home, "Passwords (conflict *).sandi"))
 	if len(copies) != 1 {
 		t.Errorf("copies: %v", copies)
 	}

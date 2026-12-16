@@ -12,8 +12,8 @@ saved yet." It offers three choices, each with a line under it:
 | Choice | Line under it | Result |
 |---|---|---|
 | **Reload theirs** | Discard my change | Their version is loaded. Your change is discarded, and Sandi names it |
-| **Keep mine** | Theirs becomes the backup | Your version is saved over theirs. Their file is kept as `<name>.onepass.bak` |
-| **Save mine as a copy** | The original file is untouched | Your version is saved as `<name> (conflict YYYY-MM-DD HHMM).onepass` next to theirs and becomes the open vault |
+| **Keep mine** | Theirs becomes the backup | Your version is saved over theirs. Their file is kept as `<name>.sandi.bak` |
+| **Save mine as a copy** | The original file is untouched | Your version is saved as `<name> (conflict YYYY-MM-DD HHMM).sandi` next to theirs (the copy keeps the vault's own extension, or none if it has none) and becomes the open vault |
 
 ## Limits
 

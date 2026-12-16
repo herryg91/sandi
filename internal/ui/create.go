@@ -23,7 +23,7 @@ func (a *App) Create() {
 	if home, err := os.UserHomeDir(); err == nil {
 		folder, _ = storage.ListerForURI(storage.NewFileURI(home))
 	}
-	name := "Passwords.onepass"
+	name := "Passwords.sandi"
 	where := NewText(TextPath, " ").Truncate()
 	if folder != nil {
 		where.SetText(shortPath(location(folder)) + string(filepath.Separator) + name)
@@ -55,7 +55,7 @@ func (a *App) Create() {
 			at.SetText(shortPath(location(folder)))
 		}
 		picked := folder
-		file := NewEntry("Passwords.onepass")
+		file := NewEntry("Passwords.sandi")
 		file.SetText(name)
 		choose := NewButton("Choose folder", ButtonText, func() {
 			d := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
@@ -86,7 +86,7 @@ func (a *App) Create() {
 				return
 			}
 			if !strings.Contains(n, ".") {
-				n += ".onepass"
+				n += ".sandi"
 			}
 			folder, name = picked, n
 			where.SetText(shortPath(location(folder)) + string(filepath.Separator) + name)

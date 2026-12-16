@@ -29,7 +29,7 @@ func TestHelperMemscan(t *testing.T) {
 		t.Skip("helper process only")
 	}
 	in := bufio.NewReader(os.Stdin)
-	path, _ := filepath.Abs("../testdata/vault-v1.onepass")
+	path, _ := filepath.Abs("../testdata/vault-v1.sandi")
 	ctx := context.Background()
 	v := vault.New(vault_repository.New(filestore.Desktop{}))
 	m := []byte(master)

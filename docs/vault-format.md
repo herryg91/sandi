@@ -1,18 +1,18 @@
 # Vault file format, version 1
 
-The format of a `.onepass` file as OnePass writes and reads it today. Code:
+The format of a `.sandi` file as Sandi writes and reads it today. Code:
 `internal/pkg/cryptobox/header.go` (header, encryption) and
 `internal/domain/vault/repository/vault_repository/codec.go` (payload). Fixture:
-`testdata/vault-v1.onepass`. Diagram:
+`testdata/vault-v1.sandi`. Diagram:
 [specs/001-vault-basics/diagrams/vault-format.html](../specs/001-vault-basics/diagrams/vault-format.html).
 
-A vault is one file, by convention named `<name>.onepass`. All integers are **big-endian**
+A vault is one file, by convention named `<name>.sandi`. All integers are **big-endian**
 and unsigned unless stated otherwise. The file is an 80-byte plaintext header followed by one
 authenticated ciphertext.
 
 ```text
 ┌──────────────── header (80 bytes, plaintext, = AAD) ────────────────┐┌── ciphertext ──┐
-│ magic │ ver │ hlen │ kdf │ mem │ iter │ par │ slen │ salt │ ciph │ nonce ││ payload │ tag │
+│ sig.  │ ver │ hlen │ kdf │ mem │ iter │ par │ slen │ salt │ ciph │ nonce ││ payload │ tag │
 └──────────────────────────────────────────────────────────────────────┘└────────────────┘
 ```
 
@@ -20,7 +20,7 @@ authenticated ciphertext.
 
 | Offset | Size | Field | v1 value | Reader rule |
 |---:|---:|---|---|---|
-| 0 | 8 | magic | `4F 4E 45 50 41 53 53 00` (`ONEPASS\0`) | different, or file shorter than 8 bytes → `VAULT_NOT_ONEPASS` |
+| 0 | 8 | signature | `53 41 4E 44 49 00 00 00` (`SANDI\0\0\0`) | different, or file shorter than 8 bytes → `VAULT_NOT_SANDI`; the file is not read further |
 | 8 | 2 | format version | `1` | greater than 1 → `VAULT_NEWER_VERSION`; 0 → damaged |
 | 10 | 2 | header length | `80` | for v1 it must be exactly 80, else damaged |
 | 12 | 1 | KDF id | `1` = Argon2id v1.3 | anything else → damaged |
@@ -84,14 +84,14 @@ ciphertext = XChaCha20-Poly1305.Seal(key, nonce, plaintext = payload, additional
 
 - **Every save**:
   - draw a new salt and a new nonce from `crypto/rand`, and run the KDF again ([research R5](../specs/001-vault-basics/research.md));
-  - save atomically, and keep the previous file as `<name>.onepass.bak` ([research R8](../specs/001-vault-basics/research.md)).
+  - save atomically, and keep the previous file as `<name>.sandi.bak` ([research R8](../specs/001-vault-basics/research.md)).
 - Write parameters no lower than the v1 values above. Raising them for new vaults is allowed
   within the reader bounds.
 
 ## Compatibility
 
 - A reader of version *v* opens every version ≤ *v* (Principle V). Every released version keeps
-  a fixture in `testdata/` (`vault-v1.onepass`, master password `test-only-not-a-real-password`)
+  a fixture in `testdata/` (`vault-v1.sandi`, master password `test-only-not-a-real-password`)
   that must keep opening.
 - Changing any field, algorithm or bound means: a new format version, this document updated, a
   new fixture, and a migration test (Development Workflow).

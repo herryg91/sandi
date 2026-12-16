@@ -26,7 +26,7 @@ func TestReplace_ChangedOnDiskBlocksSave(t *testing.T) {
 	if err := theirs.Save(ctx, v); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, "pwd.onepass")
+	path := filepath.Join(dir, "pwd.sandi")
 	onDisk := readFile(t, path)
 	if err := mine.Save(ctx, vault.Vault{Settings: vault.DefaultSettings}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Fatalf("save over a changed file: %v", err)
@@ -47,7 +47,7 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 	tv, _ := theirs.Open(ctx, loc, []byte(master))
 	tv.Entries = nil
 	_ = theirs.Save(ctx, tv)
-	path := filepath.Join(dir, "pwd.onepass")
+	path := filepath.Join(dir, "pwd.sandi")
 
 	reloaded, err := mine.Reload(ctx)
 	if err != nil || len(reloaded.Entries) != 0 {
@@ -59,7 +59,7 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 	if err := mine.SaveOver(ctx, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(readFile(t, filepath.Join(dir, "pwd.onepass.bak")), theirFile) {
+	if !bytes.Equal(readFile(t, filepath.Join(dir, "pwd.sandi.bak")), theirFile) {
 		t.Error("keep mine: their file is not the .bak")
 	}
 
@@ -78,7 +78,7 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 		}
 		names = append(names, filestore.Desktop{}.Name(string(c)))
 	}
-	if !strings.HasPrefix(names[0], "pwd (conflict ") || !strings.HasSuffix(names[1], " 2).onepass") {
+	if !strings.HasPrefix(names[0], "pwd (conflict ") || !strings.HasSuffix(names[1], " 2).sandi") {
 		t.Errorf("copy names: %q %q", names[0], names[1])
 	}
 	if !bytes.Equal(readFile(t, path), original) {
@@ -100,5 +100,26 @@ func TestLeak_NoPlaintextInSiblings(t *testing.T) {
 	}
 	if len(names) < 3 {
 		t.Errorf("expected the vault, its .bak and a copy: %v", names)
+	}
+}
+
+// A conflict copy keeps the extension of the vault it was made from, or has none if the vault had none.
+func TestConflict_CopyKeepsExtension(t *testing.T) {
+	cases := map[string]string{"pwd.sandi": ").sandi", "pwd.vault": ").vault", "pwd": ")"}
+	for file, suffix := range cases {
+		loc := vault.Location(filestore.FileURI(filepath.Join(t.TempDir(), file)))
+		repo := vault_repository.New(filestore.Desktop{})
+		if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
+			t.Fatal(err)
+		}
+		c, err := repo.SaveCopy(ctx, vault.Vault{Settings: vault.DefaultSettings})
+		repo.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := filestore.Desktop{}.Name(string(c))
+		if !strings.HasPrefix(name, "pwd (conflict ") || !strings.HasSuffix(name, suffix) {
+			t.Errorf("%s: copy named %q, want it to end in %q", file, name, suffix)
+		}
 	}
 }

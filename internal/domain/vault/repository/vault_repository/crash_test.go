@@ -45,7 +45,7 @@ func TestCrash_InterruptedSaves(t *testing.T) {
 	}
 	repo, loc, dir := newVault(t)
 	repo.Close()
-	path := filepath.Join(dir, "pwd.onepass")
+	path := filepath.Join(dir, "pwd.sandi")
 	for i := range 100 {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestHelperSaver$")
 		cmd.Env = append(os.Environ(), "ONEPASS_SAVER_VAULT="+path)
@@ -80,8 +80,8 @@ func TestCrash_InterruptedSaves(t *testing.T) {
 	for _, e := range entries {
 		name := e.Name()
 		switch {
-		case name == "pwd.onepass", name == "pwd.onepass.bak":
-		case strings.HasPrefix(name, ".pwd.onepass.tmp-"):
+		case name == "pwd.sandi", name == "pwd.sandi.bak":
+		case strings.HasPrefix(name, ".pwd.sandi.tmp-"):
 			assertNoSecrets(t, name, readFile(t, filepath.Join(dir, name)))
 		default:
 			t.Errorf("unexpected file in the vault folder: %s", name)

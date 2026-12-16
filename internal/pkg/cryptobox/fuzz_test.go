@@ -8,7 +8,7 @@ import (
 
 // T18: random bytes into the header decoder never panic.
 func FuzzDecodeHeader(f *testing.F) {
-	f.Add([]byte("ONEPASS\x00"))
+	f.Add([]byte("SANDI\x00\x00\x00"))
 	f.Add(make([]byte, 1120))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		_, _ = cryptobox.ReadHeader(data)

@@ -17,10 +17,10 @@ func TestLastVault(t *testing.T) {
 	if _, ok := p.LastVault(); ok {
 		t.Error("a last vault on a fresh device")
 	}
-	if err := p.SetLastVault("file:///tmp/pwd.onepass"); err != nil {
+	if err := p.SetLastVault("file:///tmp/pwd.sandi"); err != nil {
 		t.Fatal(err)
 	}
-	if loc, ok := p.LastVault(); !ok || loc != "file:///tmp/pwd.onepass" {
+	if loc, ok := p.LastVault(); !ok || loc != "file:///tmp/pwd.sandi" {
 		t.Errorf("last vault: %q %v", loc, ok)
 	}
 	if len(repo) != 1 {

@@ -12,9 +12,9 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
-var update = flag.Bool("update", false, "write testdata/vault-v1.onepass again (only when the format version changes)")
+var update = flag.Bool("update", false, "write testdata/vault-v1.sandi again (only when the format version changes)")
 
-const fixturePath = "../../../../../testdata/vault-v1.onepass"
+const fixturePath = "../../../../../testdata/vault-v1.sandi"
 
 var fixtureSettings = vault.Settings{
 	AutoLock: 10 * time.Minute, ClipboardClear: 20 * time.Second,
@@ -55,7 +55,7 @@ func TestFixture_V1Opens(t *testing.T) {
 	defer repo.Close()
 	v, err := repo.Open(ctx, loc, []byte(master))
 	if err != nil {
-		t.Fatalf("testdata/vault-v1.onepass does not open: %v", err)
+		t.Fatalf("testdata/vault-v1.sandi does not open: %v", err)
 	}
 	if v.Settings != fixtureSettings || len(v.Entries) != len(fixtureEntries) {
 		t.Fatalf("fixture: %+v", v)

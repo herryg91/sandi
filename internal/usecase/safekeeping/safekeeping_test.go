@@ -129,8 +129,8 @@ func TestGeneratePassword(t *testing.T) {
 }
 
 func TestResolveConflict(t *testing.T) {
-	fv := &fakeVault{dropped: "Added GitHub", copyLoc: "file:///tmp/pwd (conflict).onepass"}
-	pref := &fakePref{last: "file:///tmp/pwd.onepass"}
+	fv := &fakeVault{dropped: "Added GitHub", copyLoc: "file:///tmp/pwd (conflict).sandi"}
+	pref := &fakePref{last: "file:///tmp/pwd.sandi"}
 	u := safekeeping.New(fv, pref, &fakeClip{})
 	if got := u.PendingChange(); got != "Added GitHub" {
 		t.Errorf("pending change %q", got)

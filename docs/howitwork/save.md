@@ -14,7 +14,7 @@ Every change (add, edit, delete, settings) is saved at once. There is no Save bu
 3. **Encrypt** with a fresh salt and nonce ([encryption](encryption.md)).
 4. **Write atomically** (desktop):
    1. write `.<name>.tmp-<random>` in the same folder and `fsync` it;
-   2. write the current file's bytes to `<name>.onepass.bak` through a temporary file and a rename;
+   2. write the current file's bytes to `<name>.sandi.bak` through a temporary file and a rename;
    3. rename the temporary file over the vault, then `fsync` the folder.
 5. **Keep the new fingerprint.**
 
@@ -40,6 +40,6 @@ entry updated before it was created.
 |---|---|
 | Reload theirs | Nothing. Their file is read again and the waiting change is dropped; the user is told which change |
 | Keep mine | This device's version, over theirs. Their bytes go to `.bak` |
-| Save mine as a copy | A new file `<name> (conflict YYYY-MM-DD HHMM).onepass` next to theirs (with ` 2`, ` 3`… if taken). The copy becomes the open vault and the device's last vault. Their file is untouched |
+| Save mine as a copy | A new file `<name> (conflict YYYY-MM-DD HHMM).sandi` next to theirs, keeping the vault's own extension (or none) (with ` 2`, ` 3`… if taken). The copy becomes the open vault and the device's last vault. Their file is untouched |
 
 There is no automatic merge.

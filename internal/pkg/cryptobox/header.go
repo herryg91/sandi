@@ -18,7 +18,7 @@ const (
 	xchacha     = 1
 )
 
-var magic = []byte("ONEPASS\x00")
+var magic = []byte("SANDI\x00\x00\x00")
 
 // Params are the Argon2id settings stored in the header.
 type Params struct {

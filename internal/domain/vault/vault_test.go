@@ -20,7 +20,7 @@ func unlocked(t *testing.T) (vault.IVault, *fakeRepo) {
 	t.Helper()
 	repo := &fakeRepo{}
 	v := vault.New(repo)
-	if err := v.Create(ctx, "file:///tmp/pwd.onepass", []byte(master), []byte(master), true); err != nil {
+	if err := v.Create(ctx, "file:///tmp/pwd.sandi", []byte(master), []byte(master), true); err != nil {
 		t.Fatal(err)
 	}
 	return v, repo
@@ -39,7 +39,7 @@ func TestCreate_MasterPasswordRules(t *testing.T) {
 	}
 	for _, c := range cases {
 		v := vault.New(&fakeRepo{})
-		err := v.Create(ctx, "file:///tmp/x.onepass", []byte(c.master), []byte(c.confirm), c.ack)
+		err := v.Create(ctx, "file:///tmp/x.sandi", []byte(c.master), []byte(c.confirm), c.ack)
 		if !apperror.Is(err, c.want) {
 			t.Errorf("%s: %v, want %s", c.name, err, c.want)
 		}
@@ -161,7 +161,7 @@ func TestConflict_KeepMineAndSaveCopy(t *testing.T) {
 
 	v, repo = unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
-	repo.copyLoc = "file:///tmp/pwd (conflict).onepass"
+	repo.copyLoc = "file:///tmp/pwd (conflict).sandi"
 	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "Mine"})
 	loc, err := v.SaveCopy(ctx)
 	if err != nil || loc != repo.copyLoc || v.Location() != loc {
@@ -287,8 +287,8 @@ func TestLockAndInspect(t *testing.T) {
 	if err := v.Open(ctx, v.Location(), []byte(master)); err != nil || v.State() != vault.StateUnlocked {
 		t.Errorf("open: %v %s", err, v.State())
 	}
-	name, err := v.Inspect(ctx, "file:///tmp/other.onepass")
-	if err != nil || name == "" || v.State() != vault.StateLocked || v.Location() != "file:///tmp/other.onepass" {
+	name, err := v.Inspect(ctx, "file:///tmp/other.sandi")
+	if err != nil || name == "" || v.State() != vault.StateLocked || v.Location() != "file:///tmp/other.sandi" {
 		t.Errorf("inspect: %q %v %s", name, err, v.State())
 	}
 	fresh := vault.New(&fakeRepo{})
@@ -301,7 +301,7 @@ func TestLockAndInspect(t *testing.T) {
 func BenchmarkSearch1000(b *testing.B) {
 	repo := &fakeRepo{}
 	v := vault.New(repo)
-	_ = v.Create(ctx, "file:///tmp/pwd.onepass", []byte(master), []byte(master), true)
+	_ = v.Create(ctx, "file:///tmp/pwd.sandi", []byte(master), []byte(master), true)
 	for i := range 1000 {
 		_, _ = v.AddEntry(ctx, vault.EntryInput{Title: fmt.Sprintf("Site %d", i), URL: fmt.Sprintf("https://site%d.example", i), Username: "sam@example.com"})
 	}
@@ -324,7 +324,7 @@ func TestUpdateEntry_ClockBehindCreation(t *testing.T) {
 	id := vault.EntryID{7}
 	repo := &fakeRepo{disk: vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{ID: id, Title: "X", CreatedAt: ahead, UpdatedAt: ahead}}}}
 	v := vault.New(repo)
-	if err := v.Open(ctx, "file:///tmp/pwd.onepass", []byte(master)); err != nil {
+	if err := v.Open(ctx, "file:///tmp/pwd.sandi", []byte(master)); err != nil {
 		t.Fatal(err)
 	}
 	if err := v.UpdateEntry(ctx, id, vault.EntryInput{Title: "Y"}); err != nil {
@@ -341,7 +341,7 @@ func TestOpen_StateAnswersDuringKeyDerivation(t *testing.T) {
 	repo := &fakeRepo{inOpen: make(chan struct{}), gate: make(chan struct{})}
 	v := vault.New(repo)
 	done := make(chan error, 1)
-	go func() { done <- v.Open(ctx, "file:///tmp/pwd.onepass", []byte(master)) }()
+	go func() { done <- v.Open(ctx, "file:///tmp/pwd.sandi", []byte(master)) }()
 	<-repo.inOpen
 	answered := make(chan vault.State, 1)
 	go func() { answered <- v.State() }()

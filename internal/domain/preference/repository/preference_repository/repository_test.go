@@ -25,13 +25,13 @@ func (r *recording) SetString(k, v string) {
 func TestSideLeak_Preferences(t *testing.T) {
 	prefs := &recording{Preferences: test.NewTempApp(t).Preferences(), written: map[string]string{}}
 	p := preference.New(preference_repository.New(prefs))
-	if err := p.SetLastVault("file:///tmp/pwd.onepass"); err != nil {
+	if err := p.SetLastVault("file:///tmp/pwd.sandi"); err != nil {
 		t.Fatal(err)
 	}
-	if len(prefs.written) != 1 || prefs.written[preference.KeyLastVault] != "file:///tmp/pwd.onepass" {
+	if len(prefs.written) != 1 || prefs.written[preference.KeyLastVault] != "file:///tmp/pwd.sandi" {
 		t.Errorf("written: %v", prefs.written)
 	}
-	if loc, ok := p.LastVault(); !ok || loc != "file:///tmp/pwd.onepass" {
+	if loc, ok := p.LastVault(); !ok || loc != "file:///tmp/pwd.sandi" {
 		t.Errorf("read back: %q %v", loc, ok)
 	}
 }

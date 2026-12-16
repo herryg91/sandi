@@ -34,8 +34,8 @@ Thumbs.db
 .idea/
 
 # Never commit a real vault; the only vault in the repo is the test fixture
-*.onepass
-*.onepass.bak
-!testdata/vault-v1.onepass
+*.sandi
+*.sandi.bak
+!testdata/vault-v1.sandi
 
 build/

@@ -3,6 +3,7 @@ package vault_repository
 import (
 	"context"
 	"crypto/sha256"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -13,7 +14,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
-// SaveCopy writes v as "<name> (conflict YYYY-MM-DD HHMM).onepass" next to the original, never over an existing
+// SaveCopy writes v as "<name> (conflict YYYY-MM-DD HHMM)<ext>" next to the original, never over an existing
 // file, and the copy becomes the session's file (research R10).
 func (r *repository) SaveCopy(_ context.Context, v vault.Vault) (vault.Location, error) {
 	r.mu.Lock()
@@ -32,12 +33,14 @@ func (r *repository) SaveCopy(_ context.Context, v vault.Vault) (vault.Location,
 	if err != nil {
 		return "", err
 	}
-	base := strings.TrimSuffix(r.store.Name(string(r.loc)), ".onepass")
+	orig := r.store.Name(string(r.loc))
+	ext := filepath.Ext(orig)
+	base := strings.TrimSuffix(orig, ext)
 	stamp := time.Now().Format("2006-01-02 1504")
 	for n := 1; n <= 100; n++ {
-		name := base + " (conflict " + stamp + ").onepass"
+		name := base + " (conflict " + stamp + ")" + ext
 		if n > 1 {
-			name = base + " (conflict " + stamp + " " + strconv.Itoa(n) + ").onepass"
+			name = base + " (conflict " + stamp + " " + strconv.Itoa(n) + ")" + ext
 		}
 		loc := r.store.Sibling(string(r.loc), name)
 		err := r.store.WriteNew(loc, file)

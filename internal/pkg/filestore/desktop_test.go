@@ -16,7 +16,7 @@ import (
 func TestDesktop_WriteNewThenAtomic(t *testing.T) {
 	dir := t.TempDir()
 	s := filestore.Desktop{}
-	loc := filestore.FileURI(filepath.Join(dir, "pwd.onepass"))
+	loc := filestore.FileURI(filepath.Join(dir, "pwd.sandi"))
 
 	if err := s.WriteNew(loc, []byte("v1")); err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func TestDesktop_WriteNewThenAtomic(t *testing.T) {
 	if err != nil || !bytes.Equal(got, []byte("v2")) {
 		t.Errorf("Read: %q %v", got, err)
 	}
-	bak, err := os.ReadFile(filepath.Join(dir, "pwd.onepass.bak"))
+	bak, err := os.ReadFile(filepath.Join(dir, "pwd.sandi.bak"))
 	if err != nil || !bytes.Equal(bak, []byte("v1")) {
 		t.Errorf(".bak: %q %v", bak, err)
 	}
@@ -43,10 +43,10 @@ func TestDesktop_WriteNewThenAtomic(t *testing.T) {
 	if ok, err := s.Exists(loc); !ok || err != nil {
 		t.Errorf("Exists: %v %v", ok, err)
 	}
-	if n := s.Name(loc); n != "pwd.onepass" {
+	if n := s.Name(loc); n != "pwd.sandi" {
 		t.Errorf("Name: %q", n)
 	}
-	if sib := s.Sibling(loc, "other.onepass"); sib != filestore.FileURI(filepath.Join(dir, "other.onepass")) {
+	if sib := s.Sibling(loc, "other.sandi"); sib != filestore.FileURI(filepath.Join(dir, "other.sandi")) {
 		t.Errorf("Sibling: %q", sib)
 	}
 }
@@ -54,7 +54,7 @@ func TestDesktop_WriteNewThenAtomic(t *testing.T) {
 func TestDesktop_Errors(t *testing.T) {
 	dir := t.TempDir()
 	s := filestore.Desktop{}
-	missing := filestore.FileURI(filepath.Join(dir, "missing.onepass"))
+	missing := filestore.FileURI(filepath.Join(dir, "missing.sandi"))
 	if _, err := s.Read(missing); !apperror.Is(err, apperror.VaultNotFound) {
 		t.Errorf("missing file: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestDesktop_Errors(t *testing.T) {
 	if err := os.Mkdir(ro, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	loc := filestore.FileURI(filepath.Join(ro, "pwd.onepass"))
+	loc := filestore.FileURI(filepath.Join(ro, "pwd.sandi"))
 	if err := s.WriteNew(loc, []byte("v1")); err != nil {
 		t.Fatal(err)
 	}
