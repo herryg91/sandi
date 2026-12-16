@@ -1,0 +1,189 @@
+version: "2"
+
+run:
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - depguard
+    - errcheck
+    - forbidigo
+    - gosec
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+
+  settings:
+    depguard:
+      rules:
+        # Principle I, research R3. netguard is the one package that touches net/http, to disable it.
+        no-network:
+          files:
+            - "$all"
+            - "!**/internal/pkg/netguard/**"
+            - "!**/scripts/nonet/**"
+          deny:
+            - pkg: "net$"
+              desc: "no networking (Principle I)"
+            - pkg: "net/http"
+              desc: "no networking (Principle I)"
+            - pkg: "net/rpc"
+              desc: "no networking (Principle I)"
+            - pkg: "net/smtp"
+              desc: "no networking (Principle I)"
+            - pkg: "net/mail"
+              desc: "no networking (Principle I)"
+            - pkg: "net/textproto"
+              desc: "no networking (Principle I)"
+            - pkg: "crypto/tls"
+              desc: "no networking (Principle I)"
+
+        ui:
+          files:
+            - "**/internal/ui/**"
+          deny:
+            - pkg: "github.com/herryg91/onepass/internal/domain/vault/repository"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/domain/preference"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/cryptobox"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/memseal"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/filestore"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/passgen"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/clipboard"
+              desc: "ui calls usecases only (Principle VIII)"
+            - pkg: "crypto/"
+              desc: "no crypto in ui (Principle VIII)"
+
+        usecase:
+          files:
+            - "**/internal/usecase/**"
+          deny:
+            - pkg: "fyne.io"
+              desc: "usecases do not know the UI toolkit (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/ui"
+              desc: "dependencies point inward (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/domain/vault/repository"
+              desc: "usecases call domains, not repositories (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/domain/preference/repository"
+              desc: "usecases call domains, not repositories (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/cryptobox"
+              desc: "crypto lives in the repository (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/memseal"
+              desc: "crypto lives in the repository (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/filestore"
+              desc: "files live in the repository (Principle VIII)"
+            - pkg: "crypto/"
+              desc: "crypto lives in the repository (Principle VIII)"
+            - pkg: "os$"
+              desc: "files live in the repository (Principle VIII)"
+
+        domain:
+          files:
+            - "**/internal/domain/**"
+            - "!**/internal/domain/*/repository/**"
+          deny:
+            - pkg: "fyne.io"
+              desc: "domains are pure (Principle VIII)"
+            - pkg: "os$"
+              desc: "domains are pure (Principle VIII)"
+            - pkg: "crypto/rand"
+              desc: "domains are pure; ask the repository (Principle VIII)"
+            - pkg: "crypto/cipher"
+              desc: "domains are pure (Principle VIII)"
+            - pkg: "crypto/sha256"
+              desc: "domains are pure (Principle VIII)"
+            - pkg: "golang.org/x/crypto"
+              desc: "domains are pure (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/usecase"
+              desc: "dependencies point inward (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/ui"
+              desc: "dependencies point inward (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/cryptobox"
+              desc: "crypto lives in the repository (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/memseal"
+              desc: "crypto lives in the repository (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/pkg/filestore"
+              desc: "files live in the repository (Principle VIII)"
+
+        vault-domain:
+          files:
+            - "**/internal/domain/vault/**"
+          deny:
+            - pkg: "github.com/herryg91/onepass/internal/domain/preference"
+              desc: "two domains never import each other (Principle VIII)"
+
+        preference-domain:
+          files:
+            - "**/internal/domain/preference/**"
+          deny:
+            - pkg: "github.com/herryg91/onepass/internal/domain/vault"
+              desc: "two domains never import each other (Principle VIII)"
+
+        repository:
+          files:
+            - "**/internal/domain/*/repository/**"
+          deny:
+            - pkg: "github.com/herryg91/onepass/internal/usecase"
+              desc: "dependencies point inward (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/ui"
+              desc: "dependencies point inward (Principle VIII)"
+
+        pkg:
+          files:
+            - "**/internal/pkg/**"
+          deny:
+            - pkg: "github.com/herryg91/onepass/internal/domain"
+              desc: "internal/pkg has no business knowledge (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/usecase"
+              desc: "internal/pkg has no business knowledge (Principle VIII)"
+            - pkg: "github.com/herryg91/onepass/internal/ui"
+              desc: "internal/pkg has no business knowledge (Principle VIII)"
+
+    forbidigo:
+      forbid:
+        - pattern: '^fmt\.Print.*$'
+          msg: "no printing outside main.go: secrets must never reach stdout (Principle VI)"
+        - pattern: '^log\..*$'
+          msg: "no logging outside main.go: secrets must never reach logs (Principle VI)"
+        - pattern: '^fyne\.LoadResourceFromURLString$'
+          msg: "fetches over HTTP (research R3)"
+        - pattern: '\.OpenURL$'
+          msg: "opens the network (research R3)"
+        - pattern: '^widget\.NewHyperlink.*$'
+          msg: "links open the network (research R3)"
+        - pattern: '^storage\.ParseURI$'
+          msg: "only internal/pkg/filestore parses URIs (research R3)"
+
+  exclusions:
+    rules:
+      - path: '^main\.go$'
+        linters: [forbidigo]
+      - path: '^scripts/'
+        linters: [forbidigo, gosec]
+      - path: 'internal/pkg/filestore/'
+        text: 'storage\.ParseURI'
+        linters: [forbidigo]
+      - path: '_test\.go$'
+        linters: [gosec]
+      # T30 captures the log to prove no secret reaches it.
+      - path: 'tests/sideleak_test\.go$'
+        text: 'log\.'
+        linters: [forbidigo]
+      # The architecture test reads the usecase folders to check them against docs/CONVENTIONS.md.
+      - path: 'internal/usecase/cases_test\.go$'
+        linters: [depguard]
+      # Error codes and messages such as MASTER_PASSWORD_WEAK are not credentials.
+      - path: 'internal/pkg/apperror/'
+        text: 'G101'
+        linters: [gosec]
+      # The file store opens the vault the user picked: a path from the user is its purpose.
+      - path: 'internal/pkg/filestore/'
+        text: 'G304'
+        linters: [gosec]

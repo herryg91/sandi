@@ -1,0 +1,20 @@
+package vault_repository
+
+import (
+	"context"
+
+	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/onepass/internal/pkg/cryptobox"
+)
+
+// Inspect checks the header only (no KDF) and returns the file's display name.
+func (r *repository) Inspect(_ context.Context, loc vault.Location) (string, error) {
+	file, err := r.store.Read(string(loc))
+	if err != nil {
+		return "", err
+	}
+	if _, err := cryptobox.ReadHeader(file); err != nil {
+		return "", err
+	}
+	return r.store.Name(string(loc)), nil
+}

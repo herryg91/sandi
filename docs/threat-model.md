@@ -1,0 +1,153 @@
+# Threat model
+
+What OnePass protects against today, the test for each scenario, and what it does not cover.
+The scenarios and their reasons are in
+[specs/001-vault-basics/threat-scenarios.md](../specs/001-vault-basics/threat-scenarios.md).
+`make test-threats` runs every test named below.
+
+**Status** says where the test has passed: **macOS** (`go test` on a Mac), **Linux** (the same
+tests in a Linux container), **CI** (runs only in the GitHub workflow), **manual** (a step in
+[quickstart.md](../specs/001-vault-basics/quickstart.md)), or **not written** yet.
+
+Test vaults hold fake entries only, with the master password `test-only-not-a-real-password`.
+
+## If the vault file leaks, what does the attacker get?
+
+| They learn | They do not learn |
+|---|---|
+| It is a OnePass vault, format version 1 | Any title, site, username, password or note |
+| The KDF settings (64 MiB, 3 iterations) and this save's salt and nonce | How many entries there are, to within the 1 KiB padding |
+| The file size, rounded to 1 KiB | When entries were made or changed (timestamps are inside the ciphertext) |
+
+To read anything, they must guess the master password. The file holds no password hash, so each
+guess costs one full Argon2id run: 64 MiB of memory and a fixed amount of work. The table below
+is **illustrative**: it assumes an attacker with a GPU farm doing 10,000 guesses per second.
+
+| Master password | Combinations | Time to try them all |
+|---|---|---|
+| A leaked or common password | in their list | seconds (the app refuses these) |
+| 8 random lowercase letters | 26⁸ ≈ 2.1 × 10¹¹ | ≈ 240 days (the app refuses fewer than 12 characters) |
+| 12 random lowercase letters | 26¹² ≈ 9.5 × 10¹⁶ | ≈ 300,000 years |
+| 4 random common words | 7,776⁴ ≈ 3.7 × 10¹⁵ | ≈ 11,700 years |
+
+**What the user should do after a leak**: if the master password is strong, nothing is
+urgent. If the user suspects it was weak or reused elsewhere, they should change the passwords
+of their most important accounts. Changing the master password does not protect a copy that
+has already leaked, and that feature is a follow-up anyway.
+
+## A. Leaked file: nothing readable
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T01 | Search a leaked vault for its own contents | `TestLeak_NoPlaintextInFile` | macOS, Linux |
+| T02 | The same for `.bak`, conflict copies and a `.tmp` left by a killed save | `TestLeak_NoPlaintextInSiblings` | macOS, Linux |
+| T03 | A password hash or verifier in the header | `TestLeak_HeaderHasNoVerifier` | macOS, Linux |
+| T04 | A wrong guess costs a full key derivation | `TestTamper_SameErrorSameTime`: a wrong password takes at least 90% of the key derivation and decryption of a right one (decoding and sealing, which only follow success, are left out of the comparison) | macOS, Linux |
+| T05 | 1,000 saves of the same content give 1,000 different salts, nonces and ciphertexts | `TestLeak_FreshSaltNoncePerSave` (skipped by `-short`; about 35 s) | macOS |
+| T06 | Vaults with 1 and 3 short entries have the same size | `TestLeak_PaddingHidesCount` | macOS, Linux |
+| T07 | The writer never writes less than 64 MiB / 3 iterations | `TestLeak_ParamsAtLeastFloor` | macOS, Linux |
+
+## B. Tampered file: refuse, and say the same thing
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T10 | One bit flipped at every header byte, and at sampled ciphertext and tag bytes | `TestTamper_BitFlips` | macOS, Linux |
+| T11 | The file cut at every length | `TestTamper_Truncate` | macOS, Linux |
+| T12 | Bytes appended | `TestTamper_Append` | macOS, Linux |
+| T13 | KDF settings lowered in the header | `TestTamper_DowngradeRejectedFast` | macOS, Linux |
+| T14 | KDF settings raised to 4 GiB / 2³² iterations | `TestTamper_ParamBombRejectedFast` | macOS, Linux |
+| T15 | Version set to 2: "needs a newer version", file unchanged | `TestTamper_NewerVersionUntouched` | macOS, Linux |
+| T16 | Header from one vault, ciphertext from another | `TestTamper_Splice` | macOS, Linux |
+| T17 | Wrong password and tampered file: same code, same message, times within 10% | `TestTamper_SameErrorSameTime` | macOS, Linux |
+| T18 | Random bytes into the header and payload decoders | `FuzzDecodeHeader`, `FuzzDecodePayload` | macOS (10 s each in `make test-crypto`) |
+
+**T10, as built**: a flipped bit gives "Wrong master password or damaged vault file" everywhere
+except in two places, which give their own message as [vault-format.md](vault-format.md) says:
+the magic bytes ("This file is not a OnePass vault") and the version bytes when the result is
+higher than 1 ("This vault needs a newer version of OnePass"). Neither reveals anything about the
+contents.
+
+## C. Replaced file: never overwrite silently
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T20 | The file is swapped while the vault is open | `TestReplace_ChangedOnDiskBlocksSave`, `TestStory6_*` | macOS, Linux |
+| T21 | The file is swapped for a vault made with another password | `TestReplace_ForeignVault` | macOS, Linux |
+| T22 | **Rollback** to an older genuine copy opens normally (known limit, pinned by the test) | `TestReplace_RollbackKnownLimit` | macOS, Linux |
+| T23 | The `.bak` is swapped or deleted | `TestReplace_BackupTampered` | macOS, Linux |
+
+## D. Leaks outside the file
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T30 | No fixture secret in stdout, stderr or the log during a full UI session | `TestSideLeak_Logs` | macOS, Linux |
+| T31 | No path, title or secret in any error message | `TestSideLeak_ErrorMessages` | macOS, Linux |
+| T32 | The preferences hold only the vault location | `TestSideLeak_Preferences` | macOS, Linux |
+| T33 | Only `name.onepass`, `name.onepass.bak` and an encrypted `.tmp` after killed saves | `TestCrash_InterruptedSaves` | macOS, Linux |
+| T34 | No fixture password or note in the running app's memory after unlock, after a reveal and after lock | `TestSideLeak_ProcessMemory` | Linux |
+| T35 | No core dumps; on Linux and Android, not dumpable | `TestSideLeak_NoCoreDump`, `TestSideLeak_NoCoreDumpNotDumpable` | macOS, Linux |
+| T36 | The clipboard is cleared after the timeout, on lock and on quit (desktop) | `TestDesktop_ClearsAfterTimeout`, `TestSideLeak_ClipboardCleared`, `TestSideLeak_ClipboardClearedOnQuit` | macOS, Linux |
+| T37 | The window title is only "OnePass" or "OnePass — *the vault's file name*", on every screen | `TestSideLeak_WindowTitle` | macOS, Linux |
+| T38 | Android: screenshots, recent apps, backup | `make apk-check` + manual | not run: the Android app is not built yet |
+
+## E. Leaking over the network
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T40 | A dependency or our code adds network code | `make nonet` | passes for darwin, windows, linux and android |
+| T41 | `http.Get` at run time fails with "network disabled" | `TestNetguard_BlocksHTTP` | macOS, Linux |
+| T42 | A full session under a network monitor | manual (quickstart §4) | not run yet |
+
+The import-edge allow-list in `scripts/nonet`: Fyne's own edges, `godbus` (D-Bus over a local
+socket, Linux), `golang.org/x/sys/windows` (socket types only; OnePass calls its security,
+memory and window-station functions), and `netguard` itself.
+
+## F. Weak secrets
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T50 | Generated passwords are unbiased (chi-square, p > 0.001) | `TestPassgen_Unbiased` | macOS, Linux |
+| T51 | Every enabled character type is present | `TestPassgen_EverySetPresent` | macOS, Linux |
+| T52 | Weak master passwords are refused with a reason | `TestStrength_RejectsWeak` | macOS, Linux |
+
+## G. Supply chain
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T60 | A dependency with a known vulnerability | `govulncheck` | CI |
+| T61 | A dependency changed without review | `go mod verify`, exact versions | CI |
+| T62 | A GPL or AGPL dependency | license check | CI |
+
+## H. Reading the running app
+
+| ID | Scenario | Test | Status |
+|---|---|---|---|
+| T70 | Linux: same-user `/proc/<pid>/mem` read or `ptrace` attach | `TestHarden_LinuxNoSameUserRead` | Linux |
+| T71 | Windows: same-user `OpenProcess(PROCESS_VM_READ)` | `TestHarden_WindowsDACL` | CI (Windows) |
+| T72 | macOS release: hardened runtime, no `get-task-allow` | `make mac-check` (checks `build/darwin/entitlements.plist`, then the signed app) | not run: needs a Developer ID to sign (`make mac-app mac-sign SIGN_ID=…`) |
+| T73 | Key pages are locked and excluded from core files (`/proc/self/smaps`) | `TestMemseal_LockedPages` | Linux |
+| T74 | A sealed value moved to another entry or field does not open | `TestMemseal_BoundToOwner` | macOS, Linux |
+| T75 | After a lock, sealed values do not open and the key page is zero | `TestMemseal_DestroyZeroes` | macOS, Linux |
+
+How the in-memory protection works: [sealing](howitwork/sealing.md).
+
+**T34, as built**: the scan reads every anonymous mapping of a child process (heap, stacks, locked
+pages) that opens the v1 fixture through the real domain and repository. Passwords and notes are
+never found. Entry **titles** are still found after lock: they are ordinary Go strings while the
+vault is unlocked, and Go does not clear memory when it frees it. They stay until the memory is
+reused. The test reports this rather than failing.
+
+## Not covered
+
+- **Rollback**: someone with write access to the vault's folder can put back an older genuine
+  copy. It opens without a warning, and changes made since then are lost ([research R20](../specs/001-vault-basics/research.md), T22).
+  Users should protect their cloud account with a strong password and two-factor login.
+- Malware running as admin or root, a kernel driver, or a rooted phone: it can read the
+  temporary key or record the master password as it is typed ([research R21](../specs/001-vault-basics/research.md)).
+- On Windows, malware written to target OnePass can change the process DACL back and read its
+  memory. The DACL stops generic memory scrapers only ([research R21](../specs/001-vault-basics/research.md)).
+- Hibernation files, and physical attacks on RAM (cold boot, DMA).
+- Keyloggers: the master password is captured before it reaches OnePass.
+- A master password the user reuses on another site that leaks.
+- Someone who watches the screen while a password is revealed.
+- Entry titles, URLs and usernames left in freed memory after a lock, until it is reused (T34).

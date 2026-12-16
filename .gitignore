@@ -19,3 +19,23 @@
 
 # Go workspace file
 go.work
+
+# OnePass
+/onepass
+/fyne-cross/
+*.apk
+*.aab
+*.app/
+coverage.*
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Never commit a real vault; the only vault in the repo is the test fixture
+*.onepass
+*.onepass.bak
+!testdata/vault-v1.onepass
+
+build/

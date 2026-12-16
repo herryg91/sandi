@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "OnePass 001: Reveal and Copy One Secret",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/seq-reveal-copy.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "ui",
+      "sublabel": "Fyne screen"
+    },
+    {
+      "id": "safe",
+      "type": "backend",
+      "label": "usecase/safekeeping"
+    },
+    {
+      "id": "vault",
+      "type": "backend",
+      "label": "domain/vault"
+    },
+    {
+      "id": "repo",
+      "type": "security",
+      "label": "vault_repository",
+      "sublabel": "crypto + session key"
+    },
+    {
+      "id": "clip",
+      "type": "backend",
+      "label": "pkg/clipboard"
+    },
+    {
+      "id": "os",
+      "type": "external",
+      "label": "System clipboard"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 448,
+      "label": "Reveal"
+    },
+    {
+      "from": 458,
+      "to": 794,
+      "label": "Copy"
+    },
+    {
+      "from": 804,
+      "to": 895,
+      "label": "Auto-clear"
+    }
+  ],
+  "messages": [
+    {
+      "id": "r1",
+      "from": "user",
+      "to": "ui",
+      "y": 165,
+      "label": "Reveal",
+      "variant": "default"
+    },
+    {
+      "id": "r2",
+      "from": "ui",
+      "to": "safe",
+      "y": 197,
+      "label": "RevealPassword(id)",
+      "variant": "default"
+    },
+    {
+      "id": "r3",
+      "from": "safe",
+      "to": "vault",
+      "y": 229,
+      "label": "Reveal(entry.Password)",
+      "variant": "default"
+    },
+    {
+      "id": "r4",
+      "from": "vault",
+      "to": "repo",
+      "y": 261,
+      "label": "Reveal(sealed)",
+      "variant": "security"
+    },
+    {
+      "id": "r5",
+      "from": "repo",
+      "to": "vault",
+      "y": 293,
+      "label": "[]byte, one field",
+      "variant": "return",
+      "note": "the session key opens this field only"
+    },
+    {
+      "id": "r6",
+      "from": "vault",
+      "to": "safe",
+      "y": 351,
+      "label": "[]byte",
+      "variant": "return"
+    },
+    {
+      "id": "r7",
+      "from": "safe",
+      "to": "ui",
+      "y": 383,
+      "label": "[]byte",
+      "variant": "return",
+      "note": "shown as coloured text (S2), bytes zeroed; masked again on hide, leave or lock"
+    },
+    {
+      "id": "r8",
+      "from": "user",
+      "to": "ui",
+      "y": 470,
+      "label": "Copy password",
+      "variant": "default"
+    },
+    {
+      "id": "r9",
+      "from": "ui",
+      "to": "safe",
+      "y": 502,
+      "label": "Copy(id, password)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r10",
+      "from": "safe",
+      "to": "vault",
+      "y": 534,
+      "label": "Reveal(entry.Password)",
+      "variant": "default"
+    },
+    {
+      "id": "r11",
+      "from": "vault",
+      "to": "repo",
+      "y": 566,
+      "label": "Reveal(sealed)",
+      "variant": "security"
+    },
+    {
+      "id": "r12",
+      "from": "repo",
+      "to": "safe",
+      "y": 598,
+      "label": "[]byte",
+      "variant": "return"
+    },
+    {
+      "id": "r13",
+      "from": "safe",
+      "to": "clip",
+      "y": 630,
+      "label": "Copy(bytes, 30 s)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r14",
+      "from": "clip",
+      "to": "os",
+      "y": 662,
+      "label": "set clip (Android: sensitive)",
+      "variant": "security"
+    },
+    {
+      "id": "r15",
+      "from": "clip",
+      "to": "safe",
+      "y": 694,
+      "label": "clears at",
+      "variant": "return",
+      "note": "safekeeping zeroes its bytes"
+    },
+    {
+      "id": "r16",
+      "from": "safe",
+      "to": "ui",
+      "y": 752,
+      "label": "ClipboardNotice",
+      "variant": "return"
+    },
+    {
+      "id": "r17",
+      "from": "ui",
+      "to": "user",
+      "y": 784,
+      "label": "toast: clears in 30 s",
+      "variant": "return"
+    },
+    {
+      "id": "r18",
+      "from": "clip",
+      "to": "os",
+      "y": 816,
+      "label": "after 30 s: still ours? clear",
+      "variant": "security",
+      "note": "Android cannot read in the background: clears without the check"
+    },
+    {
+      "id": "r19",
+      "from": "clip",
+      "to": "os",
+      "y": 885,
+      "label": "lock or quit: clear now",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Plaintext lives for milliseconds",
+      "items": [
+        "Only the field asked for is opened, then zeroed",
+        "The rest of the vault stays sealed while unlocked"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Limits",
+      "items": [
+        "An attacker controlling the OS can still read the session key (threat model)",
+        "Android clipboard clear is unconditional (plan, Complexity Tracking)"
+      ]
+    }
+  ]
+}

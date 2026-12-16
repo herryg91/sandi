@@ -1,0 +1,409 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "OnePass 001: Layer Architecture",
+    "locale": "en",
+    "output": "specs/001-vault-basics/diagrams/architecture.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "laptop or Android phone",
+      "pos": [
+        550,
+        40
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "internal/ui",
+      "sublabel": "Fyne screens",
+      "tag": "1 usecase call per action",
+      "pos": [
+        550,
+        170
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "uc_access",
+      "type": "backend",
+      "label": "usecase/access",
+      "sublabel": "create, open, unlock, lock",
+      "pos": [
+        210,
+        320
+      ],
+      "size": [
+        220,
+        64
+      ]
+    },
+    {
+      "id": "uc_safe",
+      "type": "backend",
+      "label": "usecase/safekeeping",
+      "sublabel": "entries, copy, generate, conflict",
+      "pos": [
+        550,
+        320
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "uc_setting",
+      "type": "backend",
+      "label": "usecase/setting",
+      "sublabel": "vault settings",
+      "pos": [
+        910,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "dom_vault",
+      "type": "backend",
+      "label": "domain/vault",
+      "sublabel": "entries, settings, rules",
+      "tag": "pure, no I/O",
+      "pos": [
+        550,
+        600
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "dom_pref",
+      "type": "backend",
+      "label": "domain/preference",
+      "sublabel": "last vault location",
+      "pos": [
+        210,
+        600
+      ],
+      "size": [
+        220,
+        64
+      ]
+    },
+    {
+      "id": "repo_vault",
+      "type": "security",
+      "label": "vault_repository",
+      "sublabel": "format, encrypt, seal, save",
+      "tag": "the encrypted file",
+      "pos": [
+        550,
+        740
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "repo_pref",
+      "type": "database",
+      "label": "preference_repository",
+      "sublabel": "Fyne Preferences",
+      "pos": [
+        210,
+        740
+      ],
+      "size": [
+        220,
+        64
+      ]
+    },
+    {
+      "id": "pkg_crypto",
+      "type": "security",
+      "label": "pkg/cryptobox + memseal",
+      "sublabel": "Argon2id, XChaCha20-Poly1305",
+      "pos": [
+        900,
+        740
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "pkg_file",
+      "type": "backend",
+      "label": "pkg/filestore",
+      "sublabel": "atomic save, SAF journal",
+      "pos": [
+        550,
+        880
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "pkg_clip",
+      "type": "backend",
+      "label": "pkg/clipboard",
+      "sublabel": "auto-clear, sensitive clip",
+      "pos": [
+        400,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "pkg_sys",
+      "type": "backend",
+      "label": "pkg/syslock",
+      "sublabel": "sleep, screen lock",
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "pkg_gen",
+      "type": "backend",
+      "label": "pkg/passgen + strength",
+      "sublabel": "CSPRNG, unbiased",
+      "pos": [
+        760,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "vaultfile",
+      "type": "database",
+      "label": "name.onepass + .bak",
+      "sublabel": "any folder the user picks",
+      "pos": [
+        550,
+        1030
+      ],
+      "size": [
+        240,
+        64
+      ]
+    },
+    {
+      "id": "cloud",
+      "type": "external",
+      "label": "Cloud sync app",
+      "sublabel": "Drive, Dropbox: outside OnePass",
+      "pos": [
+        930,
+        1030
+      ],
+      "size": [
+        230,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "OnePass app: one Go binary, no network",
+      "wraps": [
+        "ui",
+        "uc_access",
+        "uc_safe",
+        "uc_setting",
+        "dom_vault",
+        "dom_pref",
+        "repo_vault",
+        "repo_pref",
+        "pkg_crypto",
+        "pkg_file",
+        "pkg_clip",
+        "pkg_sys",
+        "pkg_gen"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-user-ui",
+      "from": "user",
+      "to": "ui",
+      "label": "tap, type",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-ui-access",
+      "from": "ui",
+      "to": "uc_access",
+      "label": "IUsecase"
+    },
+    {
+      "id": "c-ui-safe",
+      "from": "ui",
+      "to": "uc_safe",
+      "label": "IUsecase",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-ui-setting",
+      "from": "ui",
+      "to": "uc_setting",
+      "label": "IUsecase"
+    },
+    {
+      "id": "c-access-vault",
+      "from": "uc_access",
+      "to": "dom_vault",
+      "label": "IVault"
+    },
+    {
+      "id": "c-access-pref",
+      "from": "uc_access",
+      "to": "dom_pref",
+      "label": "IPreference"
+    },
+    {
+      "id": "c-safe-vault",
+      "from": "uc_safe",
+      "to": "dom_vault",
+      "label": "IVault",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-setting-vault",
+      "from": "uc_setting",
+      "to": "dom_vault",
+      "label": "IVault"
+    },
+    {
+      "id": "c-access-sys",
+      "from": "uc_access",
+      "to": "pkg_sys",
+      "label": "lock signals"
+    },
+    {
+      "id": "c-access-clip",
+      "from": "uc_access",
+      "to": "pkg_clip",
+      "label": "clear on lock"
+    },
+    {
+      "id": "c-safe-clip",
+      "from": "uc_safe",
+      "to": "pkg_clip",
+      "label": "copy"
+    },
+    {
+      "id": "c-safe-gen",
+      "from": "uc_safe",
+      "to": "pkg_gen",
+      "label": "generate"
+    },
+    {
+      "id": "c-vault-repo",
+      "from": "dom_vault",
+      "to": "repo_vault",
+      "label": "IRepositoryVault",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-pref-repo",
+      "from": "dom_pref",
+      "to": "repo_pref",
+      "label": "IRepositoryPreference"
+    },
+    {
+      "id": "c-repo-crypto",
+      "from": "repo_vault",
+      "to": "pkg_crypto",
+      "label": "seal, open",
+      "variant": "security"
+    },
+    {
+      "id": "c-repo-file",
+      "from": "repo_vault",
+      "to": "pkg_file",
+      "label": "read, write"
+    },
+    {
+      "id": "c-file-vault",
+      "from": "pkg_file",
+      "to": "vaultfile",
+      "label": "encrypted bytes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-cloud-file",
+      "from": "cloud",
+      "to": "vaultfile",
+      "label": "syncs the file",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Dependencies point inward",
+      "items": [
+        "ui calls usecases only; usecases call domain interfaces and pkg capabilities",
+        "a domain defines its repository interface; the repository imports the domain",
+        "depguard in .golangci.yml fails make lint on a violation"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Secrets",
+      "items": [
+        "only vault_repository holds the session key and the sealed master password",
+        "password and notes stay sealed in memory; one field is opened per Reveal or Copy",
+        "Lock zeroes the session key and clears the clipboard"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "No network",
+      "items": [
+        "netguard makes every HTTP call fail; forbidigo bans network APIs",
+        "make nonet checks import edges on 4 platforms",
+        "the Android manifest declares no permissions"
+      ]
+    }
+  ]
+}
