@@ -1,0 +1,44 @@
+#!/bin/sh
+# apk-relink.sh IN.apk OUT.apk
+#
+# Rebuilds the manifest and resources of an APK that `fyne package` made, and keeps only its code
+# (classes.dex and lib/). The fyne tool writes target SDK 29 into a debug APK and builds its own
+# resource table, which recent launchers cannot read: the app showed Android's robot icon and the
+# name org.golang.app.GoNativeActivity. aapt2 links the repository's AndroidManifest.xml with the
+# app icon (@mipmap/icon, from Icon.png) and the SDK versions below instead.
+#
+# OUT.apk is not aligned or signed: run zipalign, then apksigner.
+#
+#   AAPT2        aapt2 from the Android build-tools (required)
+#   ANDROID_JAR  android.jar of an installed SDK platform (required)
+#   TARGET_SDK   target SDK version (default 35)
+#   MIN_SDK      minimum SDK version (default 21, as the fyne tool)
+set -eu
+
+in=$1
+out=$2
+: "${AAPT2:?set AAPT2 to aapt2 from the Android build-tools}"
+: "${ANDROID_JAR:?set ANDROID_JAR to the android.jar of an installed SDK platform}"
+TARGET_SDK=${TARGET_SDK:-35}
+MIN_SDK=${MIN_SDK:-21}
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+in=$(cd "$(dirname "$in")" && pwd)/$(basename "$in")
+case $out in /*) ;; *) out=$(pwd)/$out ;; esac
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/res/mipmap-xxxhdpi" "$work/flat" "$work/code"
+
+cp "$root/Icon.png" "$work/res/mipmap-xxxhdpi/icon.png"
+# The fyne tool refuses android:icon in the manifest (it adds its own), so it is added here.
+grep -q 'android:icon=' "$root/AndroidManifest.xml" && { echo "apk-relink: remove android:icon from AndroidManifest.xml" >&2; exit 1; }
+sed 's|<application |<application android:icon="@mipmap/icon" |' "$root/AndroidManifest.xml" > "$work/AndroidManifest.xml"
+grep -q 'android:icon="@mipmap/icon"' "$work/AndroidManifest.xml" || { echo "apk-relink: no <application in AndroidManifest.xml" >&2; exit 1; }
+
+"$AAPT2" compile -o "$work/flat" "$work/res/mipmap-xxxhdpi/icon.png"
+rm -f "$out"
+"$AAPT2" link -o "$out" --manifest "$work/AndroidManifest.xml" -I "$ANDROID_JAR" \
+	--min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" "$work"/flat/*.flat
+
+(cd "$work/code" && unzip -q "$in" classes.dex 'lib/*' && zip -qrD "$out" classes.dex lib)

@@ -328,6 +328,12 @@ but has no create, rename or delete (verified).
     - Exact alarms need no permission only while the APK targets SDK < 31. If a later fyne tool
       raises the target, they need `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`, which breaks R15:
       revisit this decision then.
+  - **Revisited** (2026-12-16): target SDK 29 made Play Protect warn at install, so the APK now
+    targets SDK 35 (relinked with `aapt2`, see docs/system/android.md). **Decision**: keep R15 (no
+    permission). The alarm is exact below Android 12 or when `canScheduleExactAlarms` is true, and
+    otherwise inexact (`setAndAllowWhileIdle`). On Android 12+ a frozen Sandi may clear the
+    clipboard late (the spike measured 52.6 s for a 30 s clear), so SC-007 is not met there;
+    accepted, with option 3 and the system's own auto-clear as the backstop.
     - On Android 10–12, notifications are allowed by default, so Fyne's receiver posts an empty
       notification when the alarm fires. The woken app cancels it. Not tested: no emulator image
       below Android 15 here.

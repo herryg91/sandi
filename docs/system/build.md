@@ -12,7 +12,8 @@ How to build Sandi and run its checks. The design and the reasons are in
 | Linux packages | `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` | building on Linux (GLFW 3.4 builds X11 and Wayland) |
 | golangci-lint | v2 | `make lint` |
 | fyne tool | `go install fyne.io/tools/cmd/fyne@v1.7.5` | `make apk` |
-| Android SDK + NDK r27 | `ANDROID_HOME`, `ANDROID_NDK_HOME` | `make apk`, `make apk-check` |
+| Android SDK with build-tools and a platform (35 or later), NDK r27 | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_JAR` | `make apk`, `make apk-check` |
+| Java (Android Studio's is enough) | `JAVA_HOME` | `make apk` and `make release-android` (`apksigner`) |
 
 ## Make targets
 
@@ -29,8 +30,8 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make bench` | `BenchmarkUnlock` and `BenchmarkSearch1000` |
 | `make build` | a reproducible desktop binary, `./sandi` (`-trimpath`, no build ID) |
 | `make run` | builds, then runs with a throwaway home folder, so no real preference is touched |
-| `make apk` | a test Android package `Sandi.apk` (app ID `io.github.herryg91.sandi`) signed with the debug key, with the repository's `AndroidManifest.xml`. Only for arm64 by default (about 32 MB); `APK_ARCH=arm`, `amd64` or `386` picks another CPU type, `APK_ARCH=` puts all four in one APK (about 128 MB) |
-| `make apk-check` | fails if the APK declares any permission (research R15) |
+| `make apk` | a test Android package `Sandi.apk` (app ID `io.github.herryg91.sandi`): the fyne tool builds the code, `scripts/apk-relink.sh` links the repository's `AndroidManifest.xml`, the icon and target SDK `TARGET_SDK` (default 35), then it is checked, aligned and signed with the debug key (`~/.android/debug.keystore`, made if missing; [android](android.md#build-and-permissions)). Only for arm64 by default (about 17 MB); `APK_ARCH=arm`, `amd64` or `386` picks another CPU type, `APK_ARCH=` puts all four in one APK |
+| `make apk-check` | fails if the APK (`APK`, default `Sandi.apk`) declares any permission (research R15), has a target SDK other than `TARGET_SDK`, has no app name or icon, or is debuggable |
 | `make emulator` | starts the Android emulator (`AVD`, default: the first one Android Studio made) and waits until it has booted; it keeps running in its own window |
 | `make apk-install` | installs `Sandi.apk` on the running emulator or a phone on USB (`adb`), then opens Sandi |
 | `make mac-app` | packages `Sandi.app` with the fyne tool |
@@ -64,9 +65,10 @@ and `Icon.png` and the fyne tool are present.
 Each Android APK holds the code for one CPU type only, so it is about a quarter of an APK that
 holds all four. `ANDROID_ARCHS` (default `arm64 arm`) sets which ones are built. `fyne release`
 would make a Play Store bundle (`.aab`, which needs bundletool), so `make release-android` builds
-each APK with `fyne package` without debug info, refuses one that is debuggable or declares a
-permission, then aligns it with `zipalign` and signs it with `apksigner` from the Android
-build-tools. It asks for the keystore password once, on the terminal. The keystore is
+each APK with `fyne package` without debug info, relinks its manifest, icon and target SDK with
+`scripts/apk-relink.sh`, refuses it if `make apk-check` fails (a permission, a wrong target SDK, no
+name or icon, debuggable), then aligns it with `zipalign` and signs it with `apksigner` from the
+Android build-tools. It asks for the keystore password once, on the terminal. The keystore is
 `release/sandi-release.jks` by default; git ignores `release/` and every `.jks` file, so it is never
 committed, and deleting `release/` deletes it too: keep a copy elsewhere. `apksigner` needs Java:
 the system's, or Android Studio's own runtime, found by default (`JAVA_HOME` sets another).

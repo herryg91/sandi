@@ -88,7 +88,7 @@ contents.
 | T35 | No core dumps; on Linux and Android, not dumpable | `TestSideLeak_NoCoreDump`, `TestSideLeak_NoCoreDumpNotDumpable` | macOS, Linux |
 | T36 | The clipboard is cleared after the timeout, on lock and on quit (desktop) | `TestDesktop_ClearsAfterTimeout`, `TestSideLeak_ClipboardCleared`, `TestSideLeak_ClipboardClearedOnQuit` | macOS, Linux |
 | T37 | The window title is only "Sandi" or "Sandi — *the vault's file name*", on every screen | `TestSideLeak_WindowTitle` | macOS, Linux |
-| T38 | Android: screenshots, recent apps, backup | `make apk-check` + manual | Android 15 emulator: no permissions; the window has `FLAG_SECURE` (screenshots black), also after a rotation; `allowBackup="false"`. Not yet on a physical phone |
+| T38 | Android: screenshots, recent apps, backup | `make apk-check` + manual | Android 15 emulator: no permissions; the window has `FLAG_SECURE` (screenshots black), also after a rotation, checked again at target SDK 35; `allowBackup="false"`. Not yet on a physical phone |
 
 ## E. Leaking over the network
 
