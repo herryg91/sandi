@@ -3,7 +3,8 @@ PKGS      := ./...
 THREATS   := 'Test(Leak|Tamper|Replace|SideLeak|Netguard|Passgen|Strength|Harden|Memseal)_'
 RUN_PREFS := $(shell mktemp -d 2>/dev/null || echo /tmp/sandi-run)
 
-.PHONY: test test-crypto test-threats test-crash lint nonet notices notices-check bench run build apk apk-check mac-app mac-sign mac-check
+.PHONY: test test-crypto test-threats test-crash lint nonet notices notices-check bench run build apk apk-check mac-app mac-sign mac-check \
+	release release-check release-mac release-windows release-android release-sums
 
 test:
 	$(GO) test -short $(PKGS)
@@ -65,3 +66,80 @@ mac-check:
 	@codesign --display --verbose=2 Sandi.app 2>&1 | grep -q 'flags=.*runtime' || { echo "mac-check: hardened runtime missing"; exit 1; }
 	@if codesign --display --entitlements - Sandi.app 2>/dev/null | grep -q get-task-allow; then echo "mac-check: get-task-allow present"; exit 1; fi
 	@echo "mac-check: hardened runtime, no get-task-allow"
+
+# ---------------------------------------------------------------------------------------------
+# Release: `make release` builds every platform into release/v$(VERSION)/ (git ignores release/).
+# Runs on macOS. The version comes from FyneApp.toml; the tag v$(VERSION) must point at HEAD.
+#   KEYSTORE          Android signing keystore, kept outside the repository (default ~/sandi-release.jks)
+#   KEY_NAME          its key alias (default sandi); fyne asks for the passwords on the terminal
+#   SIGN_ID           optional "Developer ID Application" identity; without it the .app is signed ad hoc
+#   MINGW_CC          C cross-compiler for Windows (brew install mingw-w64)
+#   ANDROID_HOME      Android SDK (default ~/Library/Android/sdk)
+#   ANDROID_NDK_HOME  NDK r27 (default: the newest NDK in the SDK)
+# ---------------------------------------------------------------------------------------------
+VERSION          := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' FyneApp.toml)
+DIST             := release/v$(VERSION)
+WORK             := build/release
+APP_ID           := io.github.herryg91.sandi
+KEYSTORE         ?= $(HOME)/sandi-release.jks
+KEY_NAME         ?= sandi
+MINGW_CC         ?= x86_64-w64-mingw32-gcc
+FYNE             ?= $(firstword $(shell command -v fyne) $(shell $(GO) env GOPATH)/bin/fyne)
+ANDROID_HOME     ?= $(HOME)/Library/Android/sdk
+ANDROID_NDK_HOME ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
+AAPT2_DIR        := $(dir $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*/aapt2))))
+# fyne package -release rewrites FyneApp.toml (it bumps Build); every fyne call puts it back.
+FYNE_KEEP_TOML   = cp FyneApp.toml $(WORK)/FyneApp.toml.bak
+FYNE_RESTORE     = cp $(WORK)/FyneApp.toml.bak FyneApp.toml
+
+# Android is not in the release yet: its file store and clipboard are spec 001 Phase 10.
+release: release-check release-mac release-windows release-sums
+	@echo "release: $(DIST) is ready; upload its files to the GitHub Release of v$(VERSION)"
+	@ls -lh $(DIST)
+
+release-check:
+	@test -n "$(VERSION)" || { echo "release-check: no Version in FyneApp.toml"; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo "release-check: the working tree has changes; commit them first"; exit 1; }
+	@test "$$(git rev-parse -q --verify 'v$(VERSION)^{commit}')" = "$$(git rev-parse HEAD)" || \
+		{ echo "release-check: tag v$(VERSION) must point at HEAD (git tag -a v$(VERSION) -m v$(VERSION))"; exit 1; }
+	@grep -q 'android:versionName="$(VERSION)"' AndroidManifest.xml || \
+		{ echo "release-check: android:versionName in AndroidManifest.xml is not $(VERSION)"; exit 1; }
+	@test -f Icon.png || { echo "release-check: Icon.png is missing"; exit 1; }
+	@test -x "$(FYNE)" || { echo "release-check: fyne tool not found (go install fyne.io/tools/cmd/fyne@v1.7.5)"; exit 1; }
+	@echo "release-check: v$(VERSION) at $$(git rev-parse --short HEAD)"
+
+# macOS: one universal binary (Apple Silicon and Intel), packaged, signed, checked and zipped.
+release-mac:
+	@mkdir -p $(DIST) $(WORK)
+	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags=-buildid= -o $(WORK)/sandi-arm64 .
+	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags=-buildid= -o $(WORK)/sandi-amd64 .
+	lipo -create -output $(WORK)/sandi-darwin $(WORK)/sandi-arm64 $(WORK)/sandi-amd64
+	rm -rf Sandi.app
+	$(FYNE_KEEP_TOML); "$(FYNE)" package -os darwin -name Sandi -release --exe $(WORK)/sandi-darwin; s=$$?; $(FYNE_RESTORE); exit $$s
+	codesign --force --deep --options runtime --entitlements build/darwin/entitlements.plist --sign "$(or $(SIGN_ID),-)" Sandi.app
+	$(MAKE) --no-print-directory mac-check
+	rm -f $(DIST)/Sandi-v$(VERSION)-macos-universal.zip
+	ditto -c -k --keepParent Sandi.app $(DIST)/Sandi-v$(VERSION)-macos-universal.zip
+	rm -rf Sandi.app
+
+# Windows (amd64), cross-compiled with MinGW-w64.
+release-windows:
+	@command -v $(MINGW_CC) >/dev/null || { echo "release-windows: $(MINGW_CC) not found (brew install mingw-w64)"; exit 1; }
+	@mkdir -p $(DIST) $(WORK)
+	rm -f Sandi.exe
+	$(FYNE_KEEP_TOML); CGO_ENABLED=1 GOARCH=amd64 CC=$(MINGW_CC) "$(FYNE)" package -os windows -name Sandi -release; s=$$?; $(FYNE_RESTORE); exit $$s
+	mv Sandi.exe $(DIST)/Sandi-v$(VERSION)-windows-amd64.exe
+
+# Android: built and signed with the release keystore, then checked for permissions.
+# It fails until spec 001 Phase 10 adds the Android file store and clipboard.
+release-android:
+	@test -f "$(KEYSTORE)" || { echo "release-android: keystore $(KEYSTORE) not found (set KEYSTORE=...)"; exit 1; }
+	@test -f "$(ANDROID_NDK_HOME)/source.properties" || { echo "release-android: no NDK at '$(ANDROID_NDK_HOME)'; set ANDROID_NDK_HOME to an NDK r27"; exit 1; }
+	@mkdir -p $(DIST) $(WORK)
+	rm -f Sandi.apk
+	$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" release -os android -app-id $(APP_ID) -name Sandi -keystore "$(KEYSTORE)" -key-name $(KEY_NAME); s=$$?; $(FYNE_RESTORE); exit $$s
+	PATH="$(AAPT2_DIR):$$PATH" $(MAKE) --no-print-directory apk-check
+	mv Sandi.apk $(DIST)/Sandi-v$(VERSION)-android.apk
+
+release-sums:
+	cd $(DIST) && rm -f SHA256SUMS && shasum -a 256 Sandi-* > SHA256SUMS && cat SHA256SUMS

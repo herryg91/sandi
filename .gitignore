@@ -42,6 +42,9 @@ Thumbs.db
 /build/*
 !/build/darwin/
 
+# Release builds (.app, .exe, .apk) are uploaded to GitHub Releases, not committed
+/release/
+
 # Never commit a signing key: the Android release keystore lives outside the repository
 *.jks
 *.keystore

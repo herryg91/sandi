@@ -35,6 +35,44 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
 
+## Release builds
+
+`make release` runs on macOS and writes every release file to `release/v<version>/`, where
+`<version>` is `Version` in `FyneApp.toml`. Git ignores `release/`; the files are uploaded to the
+GitHub Release of the matching tag, never committed.
+
+| File | Platform | Target |
+|---|---|---|
+| `Sandi-v<version>-macos-universal.zip` | macOS, Apple Silicon and Intel in one universal binary | `make release-mac` |
+| `Sandi-v<version>-windows-amd64.exe` | Windows 10 and 11, 64-bit | `make release-windows` |
+| `SHA256SUMS` | the checksums of the files above | `make release-sums` |
+
+`make release-check` runs first and stops the release unless the working tree is clean, the tag
+`v<version>` points at `HEAD`, `android:versionName` in `AndroidManifest.xml` equals the version,
+and `Icon.png` and the fyne tool are present.
+
+| Needs | For | Setting |
+|---|---|---|
+| Xcode Command Line Tools | macOS build, `lipo`, `codesign` | `SIGN_ID` (optional): a Developer ID identity; without it the app is signed ad hoc |
+| MinGW-w64 (`brew install mingw-w64`) | Windows build | `MINGW_CC` |
+| Android SDK, NDK r27, the release keystore | `make release-android` (not in the release yet) | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `KEYSTORE` (default `~/sandi-release.jks`), `KEY_NAME` (default `sandi`) |
+
+The Android build asks for the keystore passwords on the terminal. `fyne package -release`
+rewrites `FyneApp.toml`; the release targets put it back after every fyne call.
+
+Without paid signing certificates the first launch shows a warning: Gatekeeper on macOS (System
+Settings → Privacy & Security → Open Anyway) and SmartScreen on Windows (More info → Run anyway).
+Android is not in the release yet: `make release-android` (signed with the release keystore)
+fails until spec 001 Phase 10 adds the Android file store and clipboard. Linux is not in the
+release either. iOS is not built: it needs an Apple Developer account.
+
+- The tag and `Version` in `FyneApp.toml` carry the same number.
+- `Icon.png` is the app icon for every platform.
+- Signing keys (`*.jks`, `*.keystore`, `*.p12`, `*.pem`) live outside the repository, and git
+  ignores them in case one is copied in by mistake.
+- `build/` is ignored except `build/darwin/entitlements.plist`, which `make mac-sign` and
+  `make mac-check` read.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request, on Linux, macOS and Windows:

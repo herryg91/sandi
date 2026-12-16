@@ -49,7 +49,7 @@ One dark theme, `Vault (dark)`. Every text token below holds 4.5:1 on the ground
 ## Iconography
 
 - No icon set is chosen yet. In the app use Fyne's built-in Material icons at 20px in `ink-muted` (`key-text` when they are the action). No emoji, no brand logos of sites.
-- There is no Sandi logo yet: the name is set in `display`. The cover's mask-dot field is a pattern, not a mark.
+- The app icon is `Icon.png` at the repository root: a padlock that is an S, on a `ground` to `vault` square. The upper bowl of the S is an open shackle in `ink-muted`; it runs into the body (`key-text` to `key`) and goes on as the lower bowl, cut into the body in `ground`. There is no wordmark: the name is set in `display`. The cover's mask-dot field is a pattern, not a mark.
 
 ## Building it in Fyne
 
