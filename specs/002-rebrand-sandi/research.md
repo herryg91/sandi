@@ -115,8 +115,11 @@ Each item: **Decision**, **Rationale**, **Alternatives considered**. Inputs:
 
 - **Decision**: Generate `THIRD_PARTY_NOTICES.txt` at the repository root with a stdlib-only Go
   program `scripts/notices`: for each target it runs `go list -deps -json`, collects every
-  non-standard module, and copies its license files from the module directory, plus the
-  font license files that Fyne keeps under `theme/font/`. `make notices` writes it;
+  non-standard module, and copies its license files from the module directory and from
+  every folder between a linked package and the module root (a subfolder can carry another
+  license, as `go-text/typesetting/harfbuzz` does), plus the font license files that Fyne
+  keeps under `theme/font/` and GLFW's C license. The Go version is not written into the
+  file, so the output is the same on any patch release. `make notices` writes it;
   `make notices-check` (and CI) fails if it is out of date. `NOTICE` keeps our own notices
   (IBM Plex, zxcvbn list) and points to the generated file. Release artifacts ship `LICENSE`,
   `NOTICE` and `THIRD_PARTY_NOTICES.txt`.

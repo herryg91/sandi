@@ -23,7 +23,7 @@ version** (GPL-3.0-or-later). Rules: constitution Principle XI.
 |---|---|---|
 | `LICENSE` | The full, unmodified text of GPL-3.0, as published at gnu.org | never edited |
 | `NOTICE` | Copyright line ("The Sandi Authors"), the GPL-3.0-or-later statement, the font permission below, and the notices of material in this repository (IBM Plex fonts, the zxcvbn password list) | by hand |
-| `THIRD_PARTY_NOTICES.txt` | The license files of the Go toolchain and of every module linked into any release build, plus the licenses of the fonts Fyne embeds and of GLFW's C code | `make notices` |
+| `THIRD_PARTY_NOTICES.txt` | The license files of the Go toolchain and of every module linked into any release build, including those in the folders of linked packages, plus the licenses of the fonts Fyne embeds and of GLFW's C code | `make notices` |
 
 Release artifacts ship all three next to the binaries and the APK, with a pointer to the source at
 the release tag.
@@ -41,8 +41,14 @@ convey the result. This removes any doubt about combining them with GPL code.
 `scripts/notices` (standard library only) runs `go list -deps` for `darwin/arm64`, `darwin/amd64`,
 `linux/amd64`, `linux/arm64`, `windows/amd64` and `android/arm64`, collects every module outside
 the standard library, and copies each module's `LICENSE*`, `LICENCE*`, `COPYING*` and `NOTICE*`
-files into `THIRD_PARTY_NOTICES.txt`, sorted by module path. It also copies the Go toolchain's
-license, Fyne's `theme/font/LICENSE*` files and GLFW's `glfw/LICENSE.md`.
+files into `THIRD_PARTY_NOTICES.txt`, sorted by module path. A module can carry code under another
+license in a subfolder, so for every linked package it also looks in each folder from the package up
+to the module root: this is how `go-text/typesetting/harfbuzz/LICENSE` and the two licenses of
+`fyne-io/image/ico` are included. Folders that are not Go packages but ship in the binary are listed
+by hand: Fyne's `theme/font/` and GLFW's `glfw/` (C code). It also copies the Go toolchain's license.
+
+The output does not depend on who runs it: the Go version is not written into the file, so a newer
+local Go patch release produces the same file as CI.
 
 | Command | What it does |
 |---|---|
@@ -63,11 +69,11 @@ The modules linked today, by license:
 
 | License | Modules |
 |---|---|
-| BSD-3-Clause | `fyne.io/fyne/v2`, `FyshOS/fancyfs`, `fsnotify`, `fyne-io/image`, `fyne-io/oksvg`, `go-gl/glfw` (Go part), `go-text/render`, `go-text/typesetting`, `srwiley/oksvg`, `srwiley/rasterx`, `golang.org/x/{crypto,image,net,sys,text}`, the Go standard library |
+| BSD-3-Clause | `fyne.io/fyne/v2`, `FyshOS/fancyfs`, `fsnotify`, `fyne-io/image` (and its ICO writer), `fyne-io/oksvg`, `go-gl/glfw` (Go part), `go-text/render`, `go-text/typesetting`, `srwiley/oksvg`, `srwiley/rasterx`, `golang.org/x/{crypto,image,net,sys,text}`, the Go standard library |
 | BSD-2-Clause | `godbus/dbus/v5` |
-| MIT | `BurntSushi/toml`, `anthonynsimon/bild`, `clipperhouse/uax29`, `go-gl/gl`, `jeandeaual/go-locale`, `jsummers/gobmp`, `mattn/go-runewidth`, `nicksnyder/go-i18n`, `yuin/goldmark` |
+| MIT | `go-text/typesetting/harfbuzz`, `BurntSushi/toml`, `anthonynsimon/bild`, `clipperhouse/uax29`, `go-gl/gl`, `jeandeaual/go-locale`, `jsummers/gobmp`, `mattn/go-runewidth`, `nicksnyder/go-i18n`, `yuin/goldmark` |
 | ISC | `nfnt/resize` |
-| Apache-2.0 | `fyne.io/systray`, `rymdport/portal` |
+| Apache-2.0 | `fyne.io/systray`, `rymdport/portal`, `fyne-io/image/ico` (ICO reader) |
 | zlib | GLFW's C code |
 
 ## Contributions
