@@ -51,8 +51,8 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 ## Build and permissions
 
 - `make apk` builds a test APK for arm64, `make release-android` one signed APK per CPU type,
-  arm64 and arm ([build](build.md)). One APK per CPU type keeps each about 31–32 MB; all four
-  types in one APK would be about 128 MB.
+  arm64 and arm ([build](build.md)). Without debug info and with one CPU type each, a release APK
+  is about 26–27 MB; a debug APK with all four types is about 128 MB.
 - The APK declares **no permissions**; `make apk-check` fails if one appears. Without the
   `INTERNET` permission the system blocks every network socket.
 - The fyne tool writes target SDK 29 into the APK. The exact clipboard alarm needs no permission

@@ -57,12 +57,17 @@ and `Icon.png` and the fyne tool are present.
 |---|---|---|
 | Xcode Command Line Tools | macOS build, `lipo`, `codesign` | `SIGN_ID` (optional): a Developer ID identity; without it the app is signed ad hoc |
 | MinGW-w64 (`brew install mingw-w64`) | Windows build | `MINGW_CC` |
-| Android SDK, NDK r27, the release keystore | `make release-android` | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `KEYSTORE` (default `~/sandi-release.jks`), `KEY_NAME` (default `sandi`) |
+| Android SDK with build-tools, NDK r27, Java (Android Studio's is enough), the release keystore | `make release-android` | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `KEYSTORE` (default `~/sandi-release.jks`), `KEY_NAME` (default `sandi`) |
 
 Each Android APK holds the code for one CPU type only, so it is about a quarter of an APK that
-holds all four. `ANDROID_ARCHS` (default `arm64 arm`) sets which ones are built. The Android build
-asks for the keystore passwords on the terminal, once per APK. `fyne package -release`
-rewrites `FyneApp.toml`; the release targets put it back after every fyne call.
+holds all four. `ANDROID_ARCHS` (default `arm64 arm`) sets which ones are built. `fyne release`
+would make a Play Store bundle (`.aab`, which needs bundletool), so `make release-android` builds
+each APK with `fyne package` without debug info, refuses one that is debuggable or declares a
+permission, then aligns it with `zipalign` and signs it with `apksigner` from the Android
+build-tools. It asks for the keystore password once, on the terminal. `apksigner` needs Java:
+the system's, or Android Studio's own runtime, found by default (`JAVA_HOME` sets another).
+`fyne package -release` rewrites `FyneApp.toml`; the release targets put it back after every fyne
+call.
 
 Without paid signing certificates the first launch shows a warning: Gatekeeper on macOS (System
 Settings → Privacy & Security → Open Anyway) and SmartScreen on Windows (More info → Run anyway).
