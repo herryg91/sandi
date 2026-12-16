@@ -215,7 +215,7 @@ func (h *harness) waitTitle(title string) {
 }
 
 // title is the window title while a vault is open or locked: the app and the file name only (T37).
-const title = "OnePass — Passwords.onepass"
+const title = "Sandi — Passwords.onepass"
 
 // create makes Passwords.onepass in the home folder through the Create screen and waits for the list.
 func (h *harness) create() string {

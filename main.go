@@ -32,7 +32,7 @@ func main() {
 		log.Printf("process hardening is not complete: %v", err)
 	}
 
-	fa := app.NewWithID("io.github.herryg91.onepass")
+	fa := app.NewWithID("io.github.herryg91.sandi")
 
 	vaultRepo := vault_repository.New(filestore.Desktop{})
 	prefRepo := preference_repository.New(fa.Preferences())

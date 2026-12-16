@@ -30,7 +30,7 @@ The vault is unlocked right away and becomes this device's last vault.
 | Fewer than 12 characters, a common password, or mostly repeats and sequences | Master password is too weak: *the reason* |
 | The two fields differ | Passwords do not match |
 | A file with that name is already in the folder | A file with this name already exists. Choose another name |
-| The folder cannot be written | Can't save: OnePass has no permission to write to this folder |
+| The folder cannot be written | Can't save: Sandi has no permission to write to this folder |
 | No folder is known (no home folder) | Choose where to save the vault |
 
 An existing file is never overwritten: you pick the folder and type the name, rather than

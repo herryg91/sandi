@@ -47,4 +47,4 @@ Choose **Delete**. The dialog asks "Delete “*title*”?" and warns that this c
 - An edit with an empty password field cannot remove a stored password; it keeps it.
 - **Show** in the form reveals only what is typed in the field, never the stored password. A
   new form, a save, a cancel or a lock always brings the dots back.
-- The list shows a monogram, never a site's icon: OnePass makes no network requests.
+- The list shows a monogram, never a site's icon: Sandi makes no network requests.

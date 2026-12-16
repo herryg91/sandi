@@ -73,11 +73,11 @@ func TestSideLeak_Logs(t *testing.T) {
 	}
 }
 
-// T37: the window title is only "OnePass", or "OnePass — " and the vault's file name, on every screen.
+// T37: the window title is only "Sandi", or "Sandi — " and the vault's file name, on every screen.
 func TestSideLeak_WindowTitle(t *testing.T) {
 	h := start(t)
 	session(h, func(step string) {
-		if got := h.app.Win.Title(); got != "OnePass" && got != title {
+		if got := h.app.Win.Title(); got != "Sandi" && got != title {
 			t.Errorf("after %s the window title is %q", step, got)
 		}
 	})

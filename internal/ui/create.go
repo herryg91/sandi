@@ -18,7 +18,7 @@ import (
 // existing name is refused.
 func (a *App) Create() {
 	a.wipe()
-	a.Win.SetTitle("OnePass")
+	a.Win.SetTitle("Sandi")
 	var folder fyne.ListableURI
 	if home, err := os.UserHomeDir(); err == nil {
 		folder, _ = storage.ListerForURI(storage.NewFileURI(home))

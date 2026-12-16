@@ -1,8 +1,8 @@
 [Details]
-  Name = "OnePass"
-  ID = "io.github.herryg91.onepass"
+  Name = "Sandi"
+  ID = "io.github.herryg91.sandi"
   Version = "0.1.0"
   Build = 1
 
 [Release]
-  BuildName = "onepass"
+  BuildName = "sandi"

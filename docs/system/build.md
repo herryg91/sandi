@@ -1,6 +1,6 @@
 # Build, test and check
 
-How to build OnePass and run its checks. The design and the reasons are in
+How to build Sandi and run its checks. The design and the reasons are in
 [specs/001-vault-basics/plan.md](../../specs/001-vault-basics/plan.md) and research R17, R18.
 
 ## Prerequisites
@@ -25,11 +25,11 @@ How to build OnePass and run its checks. The design and the reasons are in
 | `make lint` | golangci-lint (layer rules, network bans, gosec) and `go vet` |
 | `make nonet` | the import-edge check: no new path to a networking package (research R3) |
 | `make bench` | `BenchmarkUnlock` and `BenchmarkSearch1000` |
-| `make build` | a reproducible desktop binary (`-trimpath`, no build ID) |
+| `make build` | a reproducible desktop binary, `./sandi` (`-trimpath`, no build ID) |
 | `make run` | builds, then runs with a throwaway home folder, so no real preference is touched |
-| `make apk` | the Android package, with the repository's `AndroidManifest.xml` |
+| `make apk` | the Android package `Sandi.apk` (app ID `io.github.herryg91.sandi`), with the repository's `AndroidManifest.xml` |
 | `make apk-check` | fails if the APK declares any permission (research R15) |
-| `make mac-app` | packages `OnePass.app` with the fyne tool |
+| `make mac-app` | packages `Sandi.app` with the fyne tool |
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
 

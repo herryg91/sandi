@@ -12,7 +12,7 @@ import (
 // Welcome is the first screen on a device with no vault yet; errText says why the last vault is gone.
 func (a *App) Welcome(errText string) {
 	a.wipe()
-	a.Win.SetTitle("OnePass")
+	a.Win.SetTitle("Sandi")
 	// The field mark: twelve dots and a blinking key-coloured cursor, the product in one picture.
 	cursor := canvas.NewRectangle(tok.key)
 	cursor.SetMinSize(fyne.NewSize(2, 18))
@@ -27,7 +27,7 @@ func (a *App) Welcome(errText string) {
 	open := NewButton("Open vault", ButtonDefault, a.OpenPicker)
 	col := container.New(column{gap: space3},
 		container.NewCenter(NewLockmark()),
-		container.NewCenter(NewText(TextDisplay, "OnePass")),
+		container.NewCenter(NewText(TextDisplay, "Sandi")),
 		container.NewCenter(mark),
 		container.New(inset{bottom: space2}, NewText(TextMuted, "One password to remember.").Center()),
 		create, open,

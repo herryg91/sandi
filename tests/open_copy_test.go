@@ -73,3 +73,14 @@ func TestStory2_DamagedFileSameMessage(t *testing.T) {
 	h.unlock(master)
 	h.waitShows("Wrong master password or damaged vault file")
 }
+
+// The app is called Sandi: a first start shows the name as the window title and the wordmark.
+func TestWelcome_ShowsSandi(t *testing.T) {
+	h := start(t)
+	if got := h.app.Win.Title(); got != "Sandi" {
+		t.Errorf("the window title is %q", got)
+	}
+	if !h.shows("Sandi") {
+		t.Error("Welcome does not show the Sandi wordmark")
+	}
+}

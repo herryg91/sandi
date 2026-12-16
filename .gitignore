@@ -20,8 +20,8 @@
 # Go workspace file
 go.work
 
-# OnePass
-/onepass
+# Sandi
+/sandi
 /fyne-cross/
 *.apk
 *.aab

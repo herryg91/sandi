@@ -59,7 +59,7 @@ type App struct {
 func New(fa fyne.App, cases Cases) *App {
 	fa.Settings().SetTheme(Theme{})
 	a := &App{cases: cases, ctx: context.Background(), mobile: fyne.CurrentDevice().IsMobile(), toast: NewClipboardToast()}
-	a.Win = fa.NewWindow("OnePass")
+	a.Win = fa.NewWindow("Sandi")
 	a.Win.SetPadded(false) // the screens pad themselves by the spacing tokens
 	a.Win.Resize(fyne.NewSize(960, 640))
 	if a.mobile {

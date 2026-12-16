@@ -19,10 +19,10 @@ and the unlock screen comes back. The file on disk is not touched.
 
 ## Unsaved changes
 
-A form you were filling in when the vault locked is discarded. After the next unlock, OnePass
+A form you were filling in when the vault locked is discarded. After the next unlock, Sandi
 says so: "The vault locked before your last change was saved, so that change was discarded."
 
 ## Limits
 
-- Activity means using OnePass: choosing, searching, copying, typing in a form. Moving the mouse
+- Activity means using Sandi: choosing, searching, copying, typing in a form. Moving the mouse
   alone does not keep the vault open.

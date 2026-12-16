@@ -68,18 +68,18 @@ module or use the error, so these land first.
 
 ### Tests for User Story 1 (write first, see them fail)
 
-- [ ] T008 [US1] In `tests/sideleak_test.go` (threat T37) expect the window title to be exactly "Sandi" or "Sandi — <file name>", and in `tests/helpers_test.go` change the `title` constant's product prefix to "Sandi — " (the file name part changes in US2); run `go test ./tests/ -run 'SideLeak_WindowTitle'` and see it fail
-- [ ] T009 [P] [US1] Add `TestWelcome_ShowsSandi` to `tests/open_copy_test.go`: a fresh start with no last vault shows the wordmark "Sandi" on Welcome and the title "Sandi"; see it fail
+- [X] T008 [US1] In `tests/sideleak_test.go` (threat T37) expect the window title to be exactly "Sandi" or "Sandi — <file name>", and in `tests/helpers_test.go` change the `title` constant's product prefix to "Sandi — " (the file name part changes in US2); run `go test ./tests/ -run 'SideLeak_WindowTitle'` and see it fail
+- [X] T009 [P] [US1] Add `TestWelcome_ShowsSandi` to `tests/open_copy_test.go`: a fresh start with no last vault shows the wordmark "Sandi" on Welcome and the title "Sandi"; see it fail
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Window titles and wordmark: `a.Win` title "Sandi" in `internal/ui/app.go`, `internal/ui/welcome.go`, `internal/ui/create.go`, `internal/ui/unlock.go`; "Sandi — " + name in `internal/ui/unlock.go` and `internal/ui/list.go`; the Welcome wordmark text in `internal/ui/welcome.go` (contracts/naming.md "Window titles and screen text"); T008 and T009 pass
-- [ ] T011 [P] [US1] App ID `io.github.herryg91.sandi` (data-model.md `App identity.App ID`) in `main.go` (`app.NewWithID`) and `FyneApp.toml` (`ID`), with `Name = "Sandi"` and `BuildName = "sandi"` in `FyneApp.toml` (research R5)
-- [ ] T012 [P] [US1] `AndroidManifest.xml`: `package="io.github.herryg91.sandi"`, both `android:label="Sandi"`, and `android.app.lib_name` value `sandi` (research R5)
-- [ ] T013 [P] [US1] `Makefile`: binary `sandi` in `build` and `run`, `RUN_PREFS` fallback `/tmp/sandi-run`, `apk` with `-app-id io.github.herryg91.sandi -name Sandi`, `Sandi.apk` in `apk-check`, `Sandi.app` in `mac-app`, `mac-sign` and `mac-check`
-- [ ] T014 [P] [US1] `.gitignore`: the product comment and the binary entry `/sandi` (vault file patterns change in T024)
-- [ ] T015 [US1] Run `make build && make test`, then `make run` and walk the screen flow (quickstart Q4 without the file-name checks); every title and the wordmark say Sandi
-- [ ] T016 [US1] Docs for US1: `docs/features/*.md` and `docs/howitwork/unlock.md` say Sandi in window titles, screen text and messages; `docs/system/build.md` names `sandi`, `Sandi.app`, `Sandi.apk` and the new app ID; `docs/threat-model.md` row T37 says "Sandi"
+- [X] T010 [US1] Window titles and wordmark: `a.Win` title "Sandi" in `internal/ui/app.go`, `internal/ui/welcome.go`, `internal/ui/create.go`, `internal/ui/unlock.go`; "Sandi — " + name in `internal/ui/unlock.go` and `internal/ui/list.go`; the Welcome wordmark text in `internal/ui/welcome.go` (contracts/naming.md "Window titles and screen text"); T008 and T009 pass
+- [X] T011 [P] [US1] App ID `io.github.herryg91.sandi` (data-model.md `App identity.App ID`) in `main.go` (`app.NewWithID`) and `FyneApp.toml` (`ID`), with `Name = "Sandi"` and `BuildName = "sandi"` in `FyneApp.toml` (research R5)
+- [X] T012 [P] [US1] `AndroidManifest.xml`: `package="io.github.herryg91.sandi"`, both `android:label="Sandi"`, and `android.app.lib_name` value `sandi` (research R5)
+- [X] T013 [P] [US1] `Makefile`: binary `sandi` in `build` and `run`, `RUN_PREFS` fallback `/tmp/sandi-run`, `apk` with `-app-id io.github.herryg91.sandi -name Sandi`, `Sandi.apk` in `apk-check`, `Sandi.app` in `mac-app`, `mac-sign` and `mac-check`
+- [X] T014 [P] [US1] `.gitignore`: the product comment and the binary entry `/sandi` (vault file patterns change in T024)
+- [X] T015 [US1] Run `make build && make test`, then `make run` and walk the screen flow (quickstart Q4 without the file-name checks); every title and the wordmark say Sandi. *Done with the headless UI tests (`TestSideLeak_WindowTitle`, `TestWelcome_ShowsSandi`) and `make build`; walking the screens by eye is left to the owner (quickstart Q4).*
+- [X] T016 [US1] Docs for US1: `docs/features/*.md` and `docs/howitwork/unlock.md` say Sandi in window titles, screen text and messages; `docs/system/build.md` names `sandi`, `Sandi.app`, `Sandi.apk` and the new app ID; `docs/threat-model.md` row T37 says "Sandi"
 
 **Checkpoint**: US1 works on its own: the app is called Sandi everywhere a user looks.
 

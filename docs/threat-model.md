@@ -1,6 +1,6 @@
 # Threat model
 
-What OnePass protects against today, the test for each scenario, and what it does not cover.
+What Sandi protects against today, the test for each scenario, and what it does not cover.
 The scenarios and their reasons are in
 [specs/001-vault-basics/threat-scenarios.md](../specs/001-vault-basics/threat-scenarios.md).
 `make test-threats` runs every test named below.
@@ -15,7 +15,7 @@ Test vaults hold fake entries only, with the master password `test-only-not-a-re
 
 | They learn | They do not learn |
 |---|---|
-| It is a OnePass vault, format version 1 | Any title, site, username, password or note |
+| It is a Sandi vault, format version 1 | Any title, site, username, password or note |
 | The KDF settings (64 MiB, 3 iterations) and this save's salt and nonce | How many entries there are, to within the 1 KiB padding |
 | The file size, rounded to 1 KiB | When entries were made or changed (timestamps are inside the ciphertext) |
 
@@ -63,8 +63,8 @@ has already leaked, and that feature is a follow-up anyway.
 
 **T10, as built**: a flipped bit gives "Wrong master password or damaged vault file" everywhere
 except in two places, which give their own message as [vault-format.md](vault-format.md) says:
-the magic bytes ("This file is not a OnePass vault") and the version bytes when the result is
-higher than 1 ("This vault needs a newer version of OnePass"). Neither reveals anything about the
+the magic bytes ("This file is not a Sandi vault") and the version bytes when the result is
+higher than 1 ("This vault needs a newer version of Sandi"). Neither reveals anything about the
 contents.
 
 ## C. Replaced file: never overwrite silently
@@ -87,7 +87,7 @@ contents.
 | T34 | No fixture password or note in the running app's memory after unlock, after a reveal and after lock | `TestSideLeak_ProcessMemory` | Linux |
 | T35 | No core dumps; on Linux and Android, not dumpable | `TestSideLeak_NoCoreDump`, `TestSideLeak_NoCoreDumpNotDumpable` | macOS, Linux |
 | T36 | The clipboard is cleared after the timeout, on lock and on quit (desktop) | `TestDesktop_ClearsAfterTimeout`, `TestSideLeak_ClipboardCleared`, `TestSideLeak_ClipboardClearedOnQuit` | macOS, Linux |
-| T37 | The window title is only "OnePass" or "OnePass — *the vault's file name*", on every screen | `TestSideLeak_WindowTitle` | macOS, Linux |
+| T37 | The window title is only "Sandi" or "Sandi — *the vault's file name*", on every screen | `TestSideLeak_WindowTitle` | macOS, Linux |
 | T38 | Android: screenshots, recent apps, backup | `make apk-check` + manual | not run: the Android app is not built yet |
 
 ## E. Leaking over the network
@@ -99,7 +99,7 @@ contents.
 | T42 | A full session under a network monitor | manual (quickstart §4) | not run yet |
 
 The import-edge allow-list in `scripts/nonet`: Fyne's own edges, `godbus` (D-Bus over a local
-socket, Linux), `golang.org/x/sys/windows` (socket types only; OnePass calls its security,
+socket, Linux), `golang.org/x/sys/windows` (socket types only; Sandi calls its security,
 memory and window-station functions), and `netguard` itself.
 
 ## F. Weak secrets
@@ -144,10 +144,10 @@ reused. The test reports this rather than failing.
   Users should protect their cloud account with a strong password and two-factor login.
 - Malware running as admin or root, a kernel driver, or a rooted phone: it can read the
   temporary key or record the master password as it is typed ([research R21](../specs/001-vault-basics/research.md)).
-- On Windows, malware written to target OnePass can change the process DACL back and read its
+- On Windows, malware written to target Sandi can change the process DACL back and read its
   memory. The DACL stops generic memory scrapers only ([research R21](../specs/001-vault-basics/research.md)).
 - Hibernation files, and physical attacks on RAM (cold boot, DMA).
-- Keyloggers: the master password is captured before it reaches OnePass.
+- Keyloggers: the master password is captured before it reaches Sandi.
 - A master password the user reuses on another site that leaks.
 - Someone who watches the screen while a password is revealed.
 - Entry titles, URLs and usernames left in freed memory after a lock, until it is reused (T34).

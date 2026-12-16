@@ -4,7 +4,7 @@
 
 ## Steps
 
-1. **Start**: OnePass reads the last vault's location from the device preferences. If the file
+1. **Start**: Sandi reads the last vault's location from the device preferences. If the file
    is there, it reads only the header (`Inspect`, no key work) and shows the unlock screen with
    the file's name. If the file is gone, Welcome says "Vault file not found".
 2. **Open vault**: a file from the system picker is also only inspected first. A file that is
@@ -22,7 +22,7 @@
 
 ## What the user sees
 
-- The window title is "OnePass — *file name*". Before unlock the screen shows only the file name
+- The window title is "Sandi — *file name*". Before unlock the screen shows only the file name
   and its folder.
 - One message for every failure that could help an attacker: "Wrong master password or damaged
   vault file".

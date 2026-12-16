@@ -12,7 +12,7 @@ import (
 // on desktop, the detail pane beside it (design-system/project/screens.md).
 func (a *App) Main() {
 	a.wipe()
-	a.Win.SetTitle("OnePass — " + a.name)
+	a.Win.SetTitle("Sandi — " + a.name)
 	a.shown = nil
 	a.entries, _ = a.cases.Safekeeping.ListEntries(a.ctx, "")
 	empty := NewText(TextMuted, "No entries yet")
