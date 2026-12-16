@@ -8,8 +8,7 @@
 
 	<application android:label="Sandi"
 		android:debuggable="false"
-		android:allowBackup="false"
-		android:fullBackupContent="false">
+		android:allowBackup="false">
 	<activity android:name="org.golang.app.GoNativeActivity"
 		android:label="Sandi"
 		android:configChanges="orientation|keyboardHidden|uiMode"

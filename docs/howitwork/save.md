@@ -16,11 +16,26 @@ Every change (add, edit, delete, settings) is saved at once. There is no Save bu
    1. write `.<name>.tmp-<random>` in the same folder and `fsync` it;
    2. write the current file's bytes to `<name>.sandi.bak` through a temporary file and a rename;
    3. rename the temporary file over the vault, then `fsync` the folder.
+   **Android** cannot overwrite or rename onto a name, so it saves as a small journal in the
+   vault's folder, through the Storage Access Framework:
+   1. write `<name>.tmp` and `fsync` it (a `.tmp` left by an earlier crash is deleted first);
+   2. delete the old `<name>.bak`;
+   3. rename the vault to `<name>.bak`;
+   4. rename `<name>.tmp` to the vault.
+
+   Android gives a taken name another one ("x (1).sandi"), so the name is checked after every
+   step; a different name fails the save. A folder that cannot rename gets the fallback: the
+   `.bak` is written in full first, then the vault is rewritten in place.
 5. **Keep the new fingerprint.**
 
 A crash at any point leaves either the old vault or the new one, plus a good `.bak`. The test
 `TestCrash_InterruptedSaves` kills a saving process 100 times at random moments and opens the
 vault after each kill.
+
+On Android, a crash after step 3 leaves no vault and a whole `.tmp`. Opening the vault finishes
+the rename first, when the `.tmp` has a vault header; a cut-short `.tmp` is never used.
+`TestJournal_CrashAfterEachStep` stops the journal after each step against a fake folder and
+checks that the vault opens with the old or the new version.
 
 ## When a save fails
 

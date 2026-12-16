@@ -58,18 +58,18 @@ Use only the test password `test-only-not-a-real-password` and fake entries.
 ```bash
 make apk           # fyne package -os android, with our AndroidManifest.xml
 make apk-check     # aapt2 dump permissions: must print no permissions (research R15)
-adb install -r sandi.apk
+adb install -r Sandi.apk
 ```
 
 | # | Do | Expect | Spec |
 |---|---|---|---|
-| 1 | Open the vault from step 2 above through a Google Drive or Dropbox folder | unlock works; the entries match the laptop | SC-004 |
+| 1 | Copy the vault from step 2 above into a folder on the phone (for example Documents); Open vault, choose that folder | unlock works; the entries match the laptop; a Dropbox folder is refused (FR-002a) | SC-004 |
 | 2 | Time the unlock (timing build) | ≤ 2 s | SC-003 |
 | 3 | Take a screenshot; open recent apps | the screenshot is blocked; the preview is blank | FR-027 |
 | 4 | Copy a password; open the clipboard preview | the content is hidden | FR-016 |
 | 5 | Copy, switch to the browser, wait 30 s, paste | empty (see research R12 for the spike result) | SC-007 |
 | 6 | Send the app to the background for more than 30 s, come back | the unlock screen | Story 5 #3 |
-| 7 | Add an entry on the phone, let the cloud sync it, save an edit on the laptop | the laptop asks, and nothing is overwritten | SC-008 |
+| 7 | Add an entry on the phone, copy the file to the laptop's synced folder, save an edit on the laptop | the laptop asks, and nothing is overwritten | SC-008 |
 | 8 | Turn on airplane mode, repeat 1–4 | everything works | FR-004 |
 
 ## 4. No-network proof (SC-005)

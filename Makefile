@@ -44,11 +44,13 @@ run: build
 build:
 	$(GO) build -trimpath -ldflags=-buildid= -o sandi .
 
+# A test APK, signed with the debug key; `make release-android` builds the signed one.
 apk:
-	fyne package -os android -release -app-id io.github.herryg91.sandi -name Sandi
+	@mkdir -p $(WORK)
+	$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" package -os android -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); exit $$s
 
 apk-check:
-	@out="$$(aapt2 dump permissions Sandi.apk | grep -i 'uses-permission' || true)"; \
+	@out="$$(PATH="$(AAPT2_DIR):$$PATH" aapt2 dump permissions Sandi.apk | grep -i 'uses-permission' || true)"; \
 	if [ -n "$$out" ]; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
 	echo "apk-check: no permissions"
 
@@ -92,8 +94,7 @@ AAPT2_DIR        := $(dir $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-too
 FYNE_KEEP_TOML   = cp FyneApp.toml $(WORK)/FyneApp.toml.bak
 FYNE_RESTORE     = cp $(WORK)/FyneApp.toml.bak FyneApp.toml
 
-# Android is not in the release yet: its file store and clipboard are spec 001 Phase 10.
-release: release-check release-mac release-windows release-sums
+release: release-check release-mac release-windows release-android release-sums
 	@echo "release: $(DIST) is ready; upload its files to the GitHub Release of v$(VERSION)"
 	@ls -lh $(DIST)
 
@@ -131,7 +132,6 @@ release-windows:
 	mv Sandi.exe $(DIST)/Sandi-v$(VERSION)-windows-amd64.exe
 
 # Android: built and signed with the release keystore, then checked for permissions.
-# It fails until spec 001 Phase 10 adds the Android file store and clipboard.
 release-android:
 	@test -f "$(KEYSTORE)" || { echo "release-android: keystore $(KEYSTORE) not found (set KEYSTORE=...)"; exit 1; }
 	@test -f "$(ANDROID_NDK_HOME)/source.properties" || { echo "release-android: no NDK at '$(ANDROID_NDK_HOME)'; set ANDROID_NDK_HOME to an NDK r27"; exit 1; }

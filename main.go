@@ -13,8 +13,6 @@ import (
 	"github.com/herryg91/sandi/internal/domain/preference/repository/preference_repository"
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
-	"github.com/herryg91/sandi/internal/pkg/clipboard"
-	"github.com/herryg91/sandi/internal/pkg/filestore"
 	"github.com/herryg91/sandi/internal/pkg/hardening"
 	"github.com/herryg91/sandi/internal/pkg/netguard"
 	"github.com/herryg91/sandi/internal/pkg/syslock"
@@ -34,13 +32,13 @@ func main() {
 
 	fa := app.NewWithID("io.github.herryg91.sandi")
 
-	vaultRepo := vault_repository.New(filestore.Desktop{})
+	vaultRepo := vault_repository.New(newStore())
 	prefRepo := preference_repository.New(fa.Preferences())
 
 	vaultDomain := vault.New(vaultRepo)
 	prefDomain := preference.New(prefRepo)
 
-	clip := clipboard.NewDesktop(fa.Clipboard())
+	clip := newClipboard(fa)
 
 	ui.Run(fa, ui.Cases{
 		Access:      access.New(vaultDomain, prefDomain, clip),

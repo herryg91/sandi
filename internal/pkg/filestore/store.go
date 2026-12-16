@@ -13,3 +13,24 @@ type Store interface {
 	Sibling(loc, name string) string
 	Name(loc string) string
 }
+
+// Folder is one folder of an Android document provider, or a fake in tests. Its names are never
+// overwritten: creating or renaming onto a name that is taken gives another name, such as
+// "x (1).sandi", so the journal checks the name it got after every step (research R8).
+type Folder interface {
+	List() ([]Doc, error)
+	// Create makes a document, writes data and syncs it.
+	Create(name string, data []byte) (Doc, error)
+	Rename(d Doc, name string) (Doc, error)
+	Delete(d Doc) error
+	Read(d Doc) ([]byte, error)
+	// Rewrite replaces a document's bytes in place and syncs them.
+	Rewrite(d Doc, data []byte) error
+}
+
+// Doc is a document in a Folder.
+type Doc struct {
+	Loc       string
+	Name      string
+	CanRename bool
+}

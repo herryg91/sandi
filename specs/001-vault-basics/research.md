@@ -96,6 +96,9 @@ package without opening connections and the plan documents why. This is that rec
     the phone. If the phone unlocks in under 1 s, iterations are raised for new vaults.
   - XChaCha20's 24-byte nonce is safe to pick at random on every save, and it is constant-time in
     software on phones without AES instructions.
+- **Measured on Android** (T104, 2026-12-16): the Android 15 arm64 emulator on an Apple Silicon
+  Mac unlocks in under 0.7 s, screen included. An emulator on a laptop is not a mid-range phone,
+  so the iterations stay as they are; the reference phone measurement is still to do.
 - **Alternatives**: AES-256-GCM (also allowed; its 12-byte random nonce has a smaller safety
   margin and depends on hardware AES for constant time).
 

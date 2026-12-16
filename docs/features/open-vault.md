@@ -4,16 +4,23 @@
 
 ## What it does
 
-Opens a vault file from any folder, including a synced Google Drive, Dropbox or OneDrive folder,
-and unlocks it with its master password.
+Opens a vault file and unlocks it with its master password. On desktop the file can be in any
+folder, including a synced Google Drive, Dropbox or OneDrive folder. On Android it must be on the
+phone's own storage (internal storage or an SD card).
 
 ## How to use it
 
 - **Next launch**: Sandi opens on the unlock screen of the last vault used on this device. It
-  shows the vault's file name and folder. Type the master password and press Enter or
+  shows the vault's file name and its whole path; on Android as a file manager shows it, for
+  example "Internal storage › Documents › Passwords.sandi". Type the master password and press Enter or
   **Unlock**; the button reads "Unlocking…" while the key is derived.
 - **Another file**: on Welcome choose **Open vault** and pick the file. On the unlock screen,
   **Open a different vault** goes back to Welcome.
+- **On Android**, **Open vault** asks for the **folder** that holds the vault, not the file:
+  saving needs the folder, for the `.tmp` and `.bak` files next to the vault
+  ([save](../howitwork/save.md)). Android asks to allow access to the folder once. One `.sandi`
+  file there opens at once; several are offered in a **Choose a vault** list. A vault made on
+  another device is copied into a folder on the phone first.
 - **A new vault instead**: on Welcome, **Create new vault**.
 
 ## Messages
@@ -25,9 +32,13 @@ and unlocks it with its master password.
 | The vault was made by a newer Sandi | This vault needs a newer version of Sandi |
 | The last vault was moved or deleted | Vault file not found (on Welcome) |
 | The file cannot be read, for example a cloud file not downloaded yet | Could not read the vault file |
+| On Android, a folder from another app, such as Dropbox | On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself. |
+| On Android, the folder holds no `.sandi` file | No vault in this folder |
 
 ## Limits
 
 - Before unlock, the window title is "Sandi — *file name*" and the screen shows only the file
   name and its folder.
 - Only one vault is open at a time.
+- On Android, Google Drive and Dropbox folders cannot be used directly, for now: Google Drive
+  gives apps no folders at all, and Dropbox needs more work (spec research R8).

@@ -116,6 +116,7 @@ Three things in Fyne decide how the kit is built:
 | `hardening` | `hardening_darwin.go` | `hardening_windows.go` | `hardening_linux.go` | `hardening_linux.go` (Android is Linux to Go) |
 | `memseal` allocator | `alloc_darwin.go` | `alloc_windows.go` | `alloc_linux.go` | `alloc_linux.go` |
 | `syslock` | `darwin.go` (cgo) | `windows.go` | `linux.go` (D-Bus) | `android.go` |
-| `filestore`, `clipboard` | `desktop.go` | `desktop.go` | `desktop.go` | not built yet (Phase 10) |
-
-The Android app does not build yet: its file store, clipboard and secure window are the next phase.
+| `filestore`, `clipboard` | `desktop.go` | `desktop.go` | `desktop.go` | `android.go` |
+| `ui` | `platform_desktop.go` | `platform_desktop.go` | `platform_desktop.go` | `platform_android.go` |
+| `main` | `platform_desktop.go` | `platform_desktop.go` | `platform_desktop.go` | `platform_android.go` |
+| `androidx`, `saf` | none | none | none | the JNI bridge, the secure window, folder access ([Android](android.md)) |
