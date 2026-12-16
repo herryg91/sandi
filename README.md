@@ -1,13 +1,61 @@
-# OnePass
+# Sandi
 
-An offline password manager. You remember one master password; OnePass keeps every other
-password in **one encrypted file** that you can store anywhere, including a synced Google Drive,
-Dropbox or OneDrive folder. There is no account, no server and no database, and the app never
-opens a network connection.
+**One master password. One encrypted file. No servers, no accounts, no subscription.**
 
-Desktop (macOS, Windows, Linux) works today. Android is in progress.
+Sandi is a free, open-source password manager that works completely offline. You remember one
+master password; Sandi keeps every other password in a single encrypted file that **you** own and
+put wherever you like: your laptop, a USB drive, or a Google Drive, Dropbox or OneDrive folder
+that keeps it in sync between your devices. The app never opens a network connection.
 
-## What it does
+*Sandi* is Indonesian for "password" (*kata sandi*).
+
+> [!IMPORTANT]
+> Sandi is early, pre-release software and has not had an independent security audit yet.
+> Keep a backup of your vault file, and read the [Disclaimer](#disclaimer) before you trust it
+> with passwords you cannot afford to lose.
+
+## Why Sandi
+
+- **There is no server to breach.** Cloud password managers keep everyone's vaults in one
+  place, which makes them a prize for attackers. Sandi has no server, no account and no company
+  holding your data. Your vault exists only where you put it.
+- **Bring your own sync.** Drop the vault file in any folder your cloud drive or Syncthing
+  already syncs, and open it on your other devices. If two devices change it at the same time,
+  Sandi notices and lets you choose; it never silently overwrites your work.
+- **Safe even when the file leaks.** Everything inside is encrypted, including the names of
+  your accounts. Without your master password, a stolen copy is just noise: every guess costs an
+  attacker a full, deliberately slow key derivation.
+- **Protected while it is open, too.** Passwords stay encrypted in memory until the moment you
+  reveal or copy one. Copied passwords clear themselves from the clipboard, and the vault locks
+  when you walk away, close the lid or lock the screen.
+- **It does not lose your data.** Every save is atomic and keeps the previous version as a
+  backup. A crash or power cut in the middle of a save leaves your vault intact.
+- **Well-known cryptography, nothing home-made.** Argon2id and XChaCha20-Poly1305 from the Go
+  project's own libraries, with settings you can check in the [file format](docs/vault-format.md).
+- **Every security claim is tested.** Each protection on this page is backed by an automated
+  test listed in the [threat model](docs/threat-model.md): leaked files, tampering, crashes,
+  memory, clipboard, network.
+- **Free and open source, for good.** GPL-3.0-or-later: anyone can read, build and audit the
+  code, and any modified version that is shared must stay open too.
+
+### Sandi compared
+
+| | Sandi | Typical cloud password manager | Browser's built-in manager |
+|---|---|---|---|
+| Account needed | No | Yes | Usually, to sync |
+| Where your vault lives | One file, where you put it | The provider's servers | The browser vendor's servers, when synced |
+| Works with no internet | Always | Usually, from a local cache | Yes, on that device |
+| A central server that can be breached | None | Yes | Yes, when synced |
+| Sync between devices | Through any folder you already sync | Built in | Built in |
+| Cost | Free | Usually a subscription | Free |
+| Source code you can audit | All of it | Varies | Varies |
+| Fills in passwords in the browser | No: copy and paste | Yes | Yes |
+| Recover a forgotten master password | No, by design | Sometimes | Usually, through your account |
+
+The last two rows are the price of having no server and no account. If you need autofill or
+account recovery, Sandi is not the right tool yet.
+
+### Features
 
 - Create a vault file in any folder, locked with a master password. There is no recovery if you forget it.
 - Open a vault from any folder, and unlock it.
@@ -17,30 +65,156 @@ Desktop (macOS, Windows, Linux) works today. Android is in progress.
 - Lock with one button, and automatically when idle, asleep or when the screen locks.
 - If the file changed on another device, choose: reload theirs, keep mine, or save mine as a copy.
 
+**Platforms**: macOS, Windows and Linux today. Android is in progress.
+
+## How it works
+
+```mermaid
+flowchart LR
+    M["Master password<br/>(only in your head)"] --> K["Argon2id<br/>64 MiB, 3 passes"]
+    S["Salt<br/>(in the file header)"] --> K
+    K --> Key["256-bit key<br/>(never stored)"]
+    Key --> D["XChaCha20-Poly1305<br/>decrypt and verify"]
+    F["Vault file<br/>Passwords.sandi"] --> D
+    D --> E["Your entries<br/>(kept sealed in memory)"]
+```
+
+1. **Create.** You pick a folder and a master password. Sandi writes one file, by default
+   `Passwords.sandi`. Nothing else is stored anywhere: not the password, not a hash of it, not a
+   copy of the key.
+2. **Unlock.** Sandi turns your master password into a key with **Argon2id**, a deliberately
+   slow, memory-hungry function, and decrypts the file with it. A wrong password simply fails to
+   decrypt; there is no stored password to compare against.
+3. **While unlocked.** Your passwords and notes stay encrypted in memory too, under a random key
+   that exists only for this session. Each one is opened only for the moment you reveal or copy
+   it, then wiped.
+4. **Save.** Every change is saved at once. The whole vault is encrypted again with a new random
+   salt and nonce, written to a temporary file, and swapped in atomically. The previous version is
+   kept next to it as `Passwords.sandi.bak`.
+5. **Lock.** Pressing Lock, being idle, sleeping, or locking the screen destroys the session key,
+   drops every entry from memory, and clears the clipboard if it still holds what Sandi copied.
+6. **Your other devices.** Sandi does not sync. Put the file in a folder that Google Drive,
+   Dropbox, OneDrive or Syncthing already syncs, and open it on the other device. If both devices
+   changed it, Sandi notices before saving and asks what to keep; it never overwrites silently.
+
+## How it keeps your passwords safe
+
+The design assumes **the vault file will leak**: a cloud account gets broken into, a laptop or
+USB drive gets lost. Sandi is built so that the file alone is useless without your master
+password.
+
+| Layer | What Sandi does | Why it matters |
+|---|---|---|
+| Strong key | The key comes from your master password through Argon2id with 64 MiB of memory and 3 passes. Sandi refuses master passwords under 12 characters, common or leaked passwords, and ones made mostly of repeats or sequences | Every guess an attacker makes costs the same memory and time; graphics cards and custom chips gain little |
+| Everything encrypted | The whole vault, including titles, websites, usernames, notes and timestamps, is encrypted with XChaCha20-Poly1305. Only an 80-byte header with the settings needed to decrypt is plain | A stolen file reveals nothing about which accounts you have |
+| Tamper-evident | The header is bound to the encryption, so changing any byte of the file makes it refuse to open | Nobody can weaken the settings or slip changes into your vault |
+| Fresh on every save | A new random salt and nonce on every save; the content is padded to whole kilobytes | Two saves never look alike, and the size barely hints at how many entries you have |
+| No network | The app never opens a network connection: no account, no server, no telemetry, no update check. A build check rejects any new network code, and the Android build declares no permissions at all | There is no server to breach and no way for the app to send your data anywhere |
+| Secrets in memory | Passwords stay sealed in memory under a session key that is destroyed on lock. Other programs running as you are blocked from reading Sandi's memory (Linux and Android; on Windows, generic memory scrapers; on macOS, signed release builds), and crash dumps are turned off | Malware that scrapes memory, or a crash report, does not find your passwords |
+| Clipboard and screen | A copied password is cleared from the clipboard after 10–30 s, on lock and on quit. Passwords are hidden until you reveal them. The window title shows only the vault's file name | Less chance of a password lingering where someone can see it |
+| Safe saving | Atomic writes plus a `.bak`; a file changed on another device is detected before every save | A crash, power cut or sync conflict does not destroy your vault |
+
+What this means for an attacker who has your file: they can only guess master passwords, one
+Argon2id run per guess. Assuming a GPU farm trying **10,000 guesses a second** (an illustrative
+figure):
+
+| Your master password | Time to try every possibility |
+|---|---|
+| A common or leaked password | Seconds, which is why Sandi refuses them |
+| 8 random lowercase letters | About 240 days, which is why Sandi asks for at least 12 characters |
+| 12 random lowercase letters | About 300,000 years |
+| 4 random common words | About 11,700 years; 5 or more words is better |
+
+## What it covers, and what it does not
+
+**Covered** (each has an automated test; see the [threat model](docs/threat-model.md)):
+
+| Situation | What happens |
+|---|---|
+| Someone copies your vault file, or your cloud account leaks | They see a Sandi vault and its encryption settings, nothing else |
+| Someone edits, cuts or corrupts the file | It refuses to open, with the same message as a wrong password |
+| Someone lowers the encryption settings in the file | Refused before any key work |
+| The vault file is replaced while it is open | The next save stops and asks you what to keep |
+| The app crashes or the power fails in the middle of a save | You keep either the old vault or the new one, plus a `.bak` |
+| Two devices edit the vault at the same time through cloud sync | Sandi detects it and lets you reload theirs, keep yours, or save yours as a copy |
+| You walk away from an unlocked vault | It locks after the idle time (5 minutes by default), on sleep, and on screen lock |
+| You copy a password and forget about it | The clipboard is cleared after 10–30 s |
+| Another program running as you tries to read Sandi's memory | Blocked on Linux, Android and Windows; on macOS for signed release builds |
+| A dependency tries to use the network | The build check fails, and network calls at run time fail |
+
+**Not covered**:
+
+- **A forgotten master password.** There is no recovery, reset or backdoor, by design. Losing it
+  means losing the vault.
+- **Malware with admin or root rights, a keylogger, or a rooted phone.** It can record the master
+  password as you type it, or read memory. No password manager can defend against a compromised
+  operating system.
+- **Rollback.** Someone who can write to your vault's folder can put back an older genuine copy of
+  the file. It opens normally, and changes made since then are gone. Protect your cloud account
+  with a strong password and two-factor login.
+- **Deleting the file.** If the vault and its `.bak` are deleted from the synced folder, they are
+  gone on every device. Keep an extra copy somewhere else.
+- **Reusing your master password.** If you use it on another site and that site leaks, your
+  vault is only as safe as that site was.
+- **Someone watching your screen,** or using your computer before it auto-locks.
+- **Physical attacks on memory** (cold boot, DMA) and hibernation files.
+- **Clipboard history tools** of the operating system, which may keep their own copy of what you
+  copied.
+- **Entry titles, websites and usernames** may stay in freed memory after a lock until that memory
+  is reused. Passwords and notes do not.
+- **Changing the master password** is not available yet.
+
+**What you should do**: choose a master password of 4 or more random words (or 12+ random
+characters) that you use nowhere else; turn on two-factor login for the cloud account that syncs
+your vault; keep one extra copy of the vault file somewhere safe; and lock your computer when you
+leave it.
+
 ## Build and run
 
 You need Go 1.26.5 and a C toolchain (Fyne uses CGO); on Linux also `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`.
 
 ```sh
-make build   # a desktop binary, ./onepass
+make build   # a desktop binary, ./sandi
 make run     # build and run with a throwaway home folder
 make test    # the tests, slow ones skipped
 ```
 
 Every target and check: [docs/system/build.md](docs/system/build.md).
 
-## Security in short
-
-- The file is encrypted with XChaCha20-Poly1305 under a key from Argon2id (64 MiB, 3 passes).
-  The salt and nonce are new on every save.
-- While unlocked, passwords and notes stay encrypted in memory, under a key that is destroyed on lock.
-- What OnePass does and does not protect against: [docs/threat-model.md](docs/threat-model.md).
-
 ## Documentation
 
-- [docs/](docs/README.md): how OnePass works, as it is built.
+- [docs/](docs/README.md): how Sandi works, as it is built.
+- [docs/threat-model.md](docs/threat-model.md): every threat, its test, and the limits.
 - [specs/](specs/): the design and the reasons behind it.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute.
+- [SECURITY.md](SECURITY.md): how to report a security problem privately.
+
+## Disclaimer
+
+- **No warranty.** Sandi is provided "as is", without warranty of any kind, to the extent
+  permitted by law. The authors are not liable for any loss, including lost passwords, lost
+  data or lost access to accounts. The full terms are in sections 15 and 16 of the
+  [license](LICENSE).
+- **Not audited.** Sandi has not had an independent security audit. The design, the threat model
+  and every test are public so that anyone can review them; please report problems privately
+  as [SECURITY.md](SECURITY.md) describes.
+- **Pre-release.** Before version 1.0, features and screens may change. Vault files made by a
+  released version will keep opening in later versions.
+- **Your master password is yours alone.** Nobody, including the authors, can recover it or reset
+  it. If you forget it, the vault cannot be opened.
+- **You are responsible for backups.** Keep at least one copy of your vault file somewhere other
+  than your synced folder, and check from time to time that it opens.
+- **Cryptography.** Sandi contains encryption software. Some countries restrict its use, import
+  or export; check the law where you live.
+- **Trademarks.** Google Drive, Dropbox, OneDrive and other product names belong to their owners.
+  Sandi is not affiliated with or endorsed by them.
 
 ## License
 
-Apache License 2.0; see [LICENSE](LICENSE). Bundled fonts and word lists: [NOTICE](NOTICE).
+Copyright (C) 2026 The Sandi Authors.
+
+Sandi is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It comes with no warranty. See
+[LICENSE](LICENSE), and [NOTICE](NOTICE) for bundled fonts, the word list and other third-party
+material.

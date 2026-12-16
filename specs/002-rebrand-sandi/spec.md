@@ -21,6 +21,14 @@ Apache-2.0 is the right license or whether MIT or GNU GPL would be better.)
   readable, or change with no compatibility? → A: **Change it, with no compatibility.** Nothing
   has been released, so no user holds a OnePass vault. Sandi does not open OnePass files; the
   OnePass test vault is replaced by a Sandi one.
+- Q: What must README explain? → A: How the password manager works, how it keeps passwords
+  safe, and which cases are covered and which are not (FR-019).
+- Q: What else must README do, as the page outside readers see first? → A: Sell the features,
+  and carry a disclaimer (FR-020, FR-021).
+- Q: Add SECURITY.md and CONTRIBUTING.md? → A: Yes (FR-022).
+- Q: May the rebrand itself be visible in public? → A: **No.** Spec 002 stays in this private
+  repository only; README, docs, the constitution and spec 001 never mention another name; the
+  public repository starts with a fresh history (FR-012, FR-023).
 - Q: May "onepass" stay anywhere in the code? → A: **No.** Not in the module path
   (`github.com/herryg91/onepass`), imports, identifiers, strings, comments, tests, test data or
   build files (FR-012).
@@ -98,24 +106,26 @@ master password, and try to open a file with the old OnePass signature.
 ### User Story 3 - The repository reads as Sandi to an outside reader (Priority: P2)
 
 A developer finds the repository on GitHub. The README, the docs, the build commands, the source
-module path, the constitution, the agent notes and the design system all say Sandi. Where
-"OnePass" still appears, it is on purpose: the history of the 001 feature, and one line saying
-Sandi used to be called OnePass.
+module path, the constitution, the agent notes and the design system all say Sandi. Nothing
+outside this private spec says the product ever had another name.
 
 **Why this priority**: The repository will be public (Constitution XI). Leftover names in docs
 and code confuse contributors and reviewers, but they do not hurt users, so P2.
 
-**Independent Test**: Search the repository for "onepass" (any case). Every hit is in the
-allowed list (FR-012); everything else says Sandi. All tests and checks pass.
+**Independent Test**: Search the repository for "onepass" (any case) and for words that reveal a
+rename. Nothing is found outside `specs/002-rebrand-sandi/` (FR-012). All tests and checks pass.
 
 **Acceptance Scenarios**:
 
 1. **Given** the repository, **When** a reader opens README.md, **Then** it introduces Sandi,
-   says in one line that it was called OnePass before, and its build commands produce `sandi`.
-2. **Given** the docs index, **When** a reader follows any page, **Then** it describes Sandi.
-3. **Given** a case-insensitive search for "onepass", **When** it runs over the repository,
+   never mentions another name, and its build commands produce `sandi`.
+2. **Given** README.md, **When** a non-technical reader reads it, **Then** they can say how
+   Sandi protects a leaked vault file, and name at least three situations it does not cover
+   (FR-019).
+3. **Given** the docs index, **When** a reader follows any page, **Then** it describes Sandi.
+4. **Given** a case-insensitive search for "onepass", **When** it runs over the repository,
    **Then** every match is on the allowed list, and none is in the code.
-4. **Given** the source module path and every import, **When** a reader looks at them, **Then**
+5. **Given** the source module path and every import, **When** a reader looks at them, **Then**
    they use `github.com/herryg91/sandi`.
 
 ---
@@ -162,10 +172,9 @@ GPL-3.0-or-later, and every dependency and bundled asset has a recorded compatib
 - **Backup and temporary files**: The backup (`<name>.bak`) and temporary save files keep the
   vault's own file name.
 - **Screen readers**: The app name read aloud by accessibility tools is "Sandi".
-- **History**: The 001 spec, plan and diagrams record the design as it was decided under the old
-  name. They are not rewritten (FR-012), so a reader of `specs/001-vault-basics` still sees
-  OnePass, with a one-line note at the top saying the product is now Sandi and the vault
-  signature changed in 002.
+- **History**: The 001 spec, plan, research, tasks, contracts, diagrams and mockups are rewritten
+  to say Sandi, with the Sandi signature and `.sandi` names, as if the product had always been
+  called Sandi. Diagrams are rendered again from their sources.
 
 ## Requirements *(mandatory)*
 
@@ -202,15 +211,17 @@ GPL-3.0-or-later, and every dependency and bundled asset has a recorded compatib
 
 **Repository**
 
-- **FR-011**: README, NOTICE, `docs/`, the agent notes, the design system, the build files, the
-  source module path, the comments and the tests MUST use the Sandi name.
+- **FR-011**: README, NOTICE, `docs/`, the agent notes, the design system, `specs/001-vault-basics/`
+  (text, diagram sources and rendered diagrams, mockups), the build files, the source module path,
+  the comments and the tests MUST use the Sandi name.
 - **FR-012**: After the change, the code MUST NOT contain "onepass" in any case: no source file,
   test, test data file name, module or import path (`github.com/herryg91/onepass` becomes
   `github.com/herryg91/sandi`), identifier, error code, environment variable, string, comment,
-  build file, app manifest, lint config or ignore rule. Outside the code, "OnePass" MAY appear
-  only in: (a) the existing `specs/001-vault-basics/` history, which gets a one-line "now called
-  Sandi" note; (b) one line in README and in `docs/` saying Sandi was formerly called OnePass;
-  (c) this spec and the 002 plan and tasks. Anything else is a defect.
+  build file, app manifest, lint config or ignore rule. Outside the code, the old name MUST NOT
+  appear either: not in README, `docs/`, the constitution, the design system or
+  `specs/001-vault-basics/`, and nothing may say the product was renamed. The only exception is this feature's own folder,
+  `specs/002-rebrand-sandi/`, which stays in the private repository and is left out of the public
+  one (FR-023). Anything else is a defect.
 - **FR-013**: All existing tests, the no-network check and the release checks MUST pass after the
   change, plus tests that a Sandi vault opens and that a file with any other signature is
   refused. Those tests MUST NOT spell out the old name, not even as signature text.
@@ -226,8 +237,38 @@ GPL-3.0-or-later, and every dependency and bundled asset has a recorded compatib
 - **FR-017**: The constitution MUST be amended through the project's amendment process to: use
   the Sandi name; state GPL-3.0-or-later as the license (Principle XI); replace the rule "copyleft
   dependencies are forbidden" with "every dependency MUST be compatible with GPL-3.0-or-later";
-  and record the vault signature change (Principles II, V).
+  and allow a never-released format to change in place, without naming the old product or
+  recording that a rename happened (Principles II, V).
 - **FR-018**: The license decision and its reason MUST be recorded in this spec (License review).
+
+**README**
+
+- **FR-019**: README MUST explain, for a non-technical reader: how Sandi works (create, unlock,
+  while unlocked, save, lock, other devices); how it keeps passwords safe (each protection, why
+  it matters, and what a leaked file costs an attacker); which situations are covered and which
+  are not, consistent with `docs/threat-model.md`; and what the user should do.
+- **FR-020**: Because README is the first page an outside reader sees, it MUST also present
+  Sandi's value: a one-line pitch, the reasons to choose it, an honest comparison with typical
+  cloud and browser password managers (including what Sandi does not do), and the feature list.
+  Every claim MUST be true of the built app and backed by the threat model or the docs.
+- **FR-021**: README MUST carry a short notice near the top that Sandi is pre-release and not
+  independently audited, and a Disclaimer section: no warranty (GPL-3.0 sections 15 and 16), no
+  audit, pre-release status, no master-password recovery, the user's responsibility for backups,
+  a cryptography-law notice, and third-party trademarks.
+- **FR-022**: The repository MUST have `SECURITY.md` (private reporting through GitHub, what to
+  include, response goals, supported versions, scope consistent with the threat model, safe
+  harbour) and `CONTRIBUTING.md` (pointing to the constitution and `docs/CONVENTIONS.md`, the
+  spec-driven flow, required checks, commit sign-off, and the license of contributions), as
+  constitution XI requires before the repository goes public. README MUST link both.
+
+**Going public (decided now, done at launch, not part of this feature's implementation)**
+
+- **FR-023**: The public repository MUST start with a fresh history: a new repository whose first
+  commit is a snapshot of the finished code, without `specs/002-rebrand-sandi/`. This private
+  repository keeps its full history and spec 002. Because the public module path is
+  `github.com/herryg91/sandi`, this private repository is renamed first (for example
+  `sandi-private`) so the public one can take the name. The license reasoning that outside readers
+  need lives in `docs/system/licensing.md`, which does not mention the old name.
 
 ### Key Entities
 
@@ -279,9 +320,9 @@ desktop and Android (Google Play allows GPL; the Apple App Store does not fit th
 - **SC-002**: 100% of vaults created by Sandi carry the Sandi signature and open again in Sandi
   with all entries intact; 100% of files with the OnePass signature are refused without being
   changed.
-- **SC-003**: A case-insensitive search for "onepass" over the code (everything outside
-  `specs/`, README and `docs/`) returns 0 matches; over the whole repository it returns only
-  matches on the FR-012 allowed list.
+- **SC-003**: A case-insensitive search for "onepass", and for words that reveal a rename
+  ("formerly", "former name", "rebrand"), over the whole repository except
+  `specs/002-rebrand-sandi/` returns 0 matches.
 - **SC-004**: 100% of existing tests and release checks pass after the change, with no change to
   the time it takes to unlock a vault.
 - **SC-005**: LICENSE, NOTICE, README and the constitution all name GPL-3.0-or-later, and 100% of

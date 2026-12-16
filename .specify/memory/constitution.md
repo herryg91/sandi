@@ -363,9 +363,7 @@ one avoids a painful cleanup, and accidental leaks, on the day it goes public.
   version.
 - A format version that has never been released MAY change in place, with no version bump and
   no migration, because no user holds such a vault. The change MUST still update the format
-  specification and replace the compatibility fixture. Feature 002 used this rule to replace the
-  pre-release signature, made under the product's former name, with the Sandi signature; Sandi
-  does not open files that carry the old signature.
+  specification and replace the compatibility fixture.
 - CI (or the local pre-merge check) MUST run the full test suite from Principle VII,
   `golangci-lint` with the layer rules from Principle VIII, dependency vulnerability scanning,
   and a scan for accidental secret or plaintext logging.
@@ -389,4 +387,4 @@ one avoids a painful cleanup, and accidental leaks, on the day it goes public.
   CRITICAL. Any added complexity MUST be justified against Principle II's single-file model and
   the minimal-dependency rule.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16
+**Version**: 2.0.1 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16
