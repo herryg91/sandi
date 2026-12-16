@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
-	"github.com/herryg91/onepass/internal/pkg/memseal"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
 // SaveCopy writes v as "<name> (conflict YYYY-MM-DD HHMM).onepass" next to the original, never over an existing

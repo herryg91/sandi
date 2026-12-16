@@ -5,8 +5,8 @@ import (
 	mrand "math/rand/v2"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/passgen"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/passgen"
 )
 
 // T50: each set alone, 100,000 characters: chi-square below the p = 0.001 critical value for its degrees of freedom.

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/pkg/hardening"
+	"github.com/herryg91/sandi/internal/pkg/hardening"
 )
 
 // TestHelperChild is not a test: it is the child process the hardening tests start and read from outside.

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/syslock"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/syslock"
 )
 
 func (u *usecase) Lock(_ context.Context, _ LockReason) error {

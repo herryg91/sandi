@@ -3,7 +3,7 @@ package safekeeping
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 func (u *usecase) PendingChange() string {

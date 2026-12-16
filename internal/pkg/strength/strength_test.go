@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/pkg/strength"
+	"github.com/herryg91/sandi/internal/pkg/strength"
 )
 
 //go:embed common.txt

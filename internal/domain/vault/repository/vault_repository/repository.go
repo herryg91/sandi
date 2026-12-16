@@ -4,9 +4,9 @@ package vault_repository
 import (
 	"sync"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/filestore"
-	"github.com/herryg91/onepass/internal/pkg/memseal"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
+	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
 // The sealed master password's owner; entry owners are 16 bytes or longer, so they never collide with it.

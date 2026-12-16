@@ -3,8 +3,8 @@ package vault_repository
 import (
 	"crypto/rand"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 // Seal binds plain to its owner, the entry ID and field (research R6); an empty value stays nil.

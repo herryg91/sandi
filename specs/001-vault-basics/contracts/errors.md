@@ -6,13 +6,13 @@ entry title or a file's contents.
 
 | Code | Message shown | When | Spec |
 |---|---|---|---|
-| `VAULT_NOT_ONEPASS` | This file is not a OnePass vault | wrong magic, or the file is too short | Story 2 #5 |
+| `VAULT_NOT_SANDI` | This file is not a Sandi vault | wrong signature, or the file is too short | Story 2 #5 |
 | `VAULT_WRONG_PASSWORD_OR_DAMAGED` | Wrong master password or damaged vault file | AEAD failure, a header out of bounds, or a payload that breaks its rules | FR-008 |
-| `VAULT_NEWER_VERSION` | This vault needs a newer version of OnePass | format version greater than supported | Edge cases |
+| `VAULT_NEWER_VERSION` | This vault needs a newer version of Sandi | format version greater than supported | Edge cases |
 | `VAULT_NOT_FOUND` | Vault file not found | the last vault or the picked file is missing | Edge cases |
 | `VAULT_UNREADABLE` | Could not read the vault file | an I/O error, or a cloud file not yet downloaded | Edge cases |
 | `VAULT_EXISTS` | A file with this name already exists. Choose another name | create onto an existing file | Story 1 #4 |
-| `VAULT_NO_WRITE_PERMISSION` | Can't save: OnePass has no permission to write to this folder | any save in a read-only folder | Edge cases |
+| `VAULT_NO_WRITE_PERMISSION` | Can't save: Sandi has no permission to write to this folder | any save in a read-only folder | Edge cases |
 | `VAULT_CHANGED_ON_DISK` | This vault was changed on another device | the fingerprint differs on save; opens the three-choice dialog | Story 6, FR-023 |
 | `VAULT_SAVE_FAILED` | Could not save the vault. Your change is kept until the vault locks | any other write error | FR-024 |
 | `VAULT_LOCKED` | The vault is locked | a call that needs Unlocked (e.g. a timer racing a lock) | — |

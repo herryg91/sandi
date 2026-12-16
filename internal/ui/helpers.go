@@ -15,8 +15,8 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 // message is the text the user sees for an error: the message from contracts/errors.md, without the code.

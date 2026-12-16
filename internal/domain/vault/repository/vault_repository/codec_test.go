@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/memseal"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
 func newBox(t testing.TB) *memseal.Box {

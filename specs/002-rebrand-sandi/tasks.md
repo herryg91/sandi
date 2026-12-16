@@ -36,8 +36,8 @@ the code they test and must be seen to fail first.
 
 **Purpose**: a known-good starting point.
 
-- [ ] T001 On branch `feat/rebrand-sandi`, run `go mod verify && make test && make lint && make nonet` from the repository root and confirm all pass before any change; if one fails, stop and report it, since a failure later must be attributable to this feature
-- [ ] T002 Record the starting inventory: `git grep -i -l onepass -- . ':!specs/002-rebrand-sandi/' | wc -l` (expected about 120 files) and `git ls-files | grep -i onepass` (expected `testdata/vault-v1.onepass`), so Phase 7 can show both reach zero
+- [X] T001 On branch `feat/rebrand-sandi`, run `go mod verify && make test && make lint && make nonet` from the repository root and confirm all pass before any change; if one fails, stop and report it, since a failure later must be attributable to this feature
+- [X] T002 Record the starting inventory: `git grep -i -l onepass -- . ':!specs/002-rebrand-sandi/' | wc -l` (expected about 120 files) and `git ls-files | grep -i onepass` (expected `testdata/vault-v1.onepass`), so Phase 7 can show both reach zero
 
 ---
 
@@ -48,11 +48,11 @@ module or use the error, so these land first.
 
 **⚠️ CRITICAL**: no story work starts until T007 passes.
 
-- [ ] T003 Change the module line in `go.mod` from `github.com/herryg91/onepass` to `github.com/herryg91/sandi` (research R4, contracts/naming.md "Product and identity")
-- [ ] T004 Replace the import prefix `github.com/herryg91/onepass/` with `github.com/herryg91/sandi/` in every `*.go` file under `main.go`, `internal/`, `tests/` and `scripts/`; then `gofmt -l .` prints nothing and import groups stay sorted
-- [ ] T005 [P] Replace every `github.com/herryg91/onepass/` package path in the depguard rules of `.golangci.yml`
-- [ ] T006 [P] Rename the error in `internal/pkg/apperror/apperror.go`: identifier `VaultNotOnePass` → `VaultNotSandi`, code `VAULT_NOT_ONEPASS` → `VAULT_NOT_SANDI`, and the three messages to "This file is not a Sandi vault", "This vault needs a newer version of Sandi", "Can't save: Sandi has no permission to write to this folder" (contracts/naming.md "Errors"); update every use in `internal/pkg/cryptobox/header.go`, `internal/pkg/cryptobox/header_test.go`, `internal/domain/vault/repository/vault_repository/tamper_test.go`, `internal/usecase/access/access_test.go` and `internal/pkg/apperror/apperror_test.go`
-- [ ] T007 Run `go build ./... && make test && make lint && make nonet`; all pass. `scripts/nonet/main.go` allow-list entries already use the new path after T004; confirm `make nonet` reports no unknown edge
+- [X] T003 Change the module line in `go.mod` from `github.com/herryg91/onepass` to `github.com/herryg91/sandi` (research R4, contracts/naming.md "Product and identity")
+- [X] T004 Replace the import prefix `github.com/herryg91/onepass/` with `github.com/herryg91/sandi/` in every `*.go` file under `main.go`, `internal/`, `tests/` and `scripts/`; then `gofmt -l .` prints nothing and import groups stay sorted
+- [X] T005 [P] Replace every `github.com/herryg91/onepass/` package path in the depguard rules of `.golangci.yml`
+- [X] T006 [P] Rename the error in `internal/pkg/apperror/apperror.go`: identifier `VaultNotOnePass` → `VaultNotSandi`, code `VAULT_NOT_ONEPASS` → `VAULT_NOT_SANDI`, and the three messages to "This file is not a Sandi vault", "This vault needs a newer version of Sandi", "Can't save: Sandi has no permission to write to this folder" (contracts/naming.md "Errors"); update every use in `internal/pkg/cryptobox/header.go`, `internal/pkg/cryptobox/header_test.go`, `internal/domain/vault/repository/vault_repository/tamper_test.go`, `internal/usecase/access/access_test.go` and `internal/pkg/apperror/apperror_test.go`
+- [X] T007 Run `go build ./... && make test && make lint && make nonet`; all pass. `scripts/nonet/main.go` allow-list entries already use the new path after T004; confirm `make nonet` reports no unknown edge
 
 **Checkpoint**: the module is `github.com/herryg91/sandi` (`go list -m`), and the build is green.
 

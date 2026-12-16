@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"path/filepath"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 // path turns a file:// location back into a local path; it is the one helper the methods share.

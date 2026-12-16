@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/herryg91/onepass/internal/pkg/hardening"
+	"github.com/herryg91/sandi/internal/pkg/hardening"
 )
 
 // T70: after Apply, another process of the same user can neither read /proc/<pid>/mem nor attach with ptrace.

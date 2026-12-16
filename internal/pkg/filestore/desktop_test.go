@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/filestore"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
 func TestDesktop_WriteNewThenAtomic(t *testing.T) {

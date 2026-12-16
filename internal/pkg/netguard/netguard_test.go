@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/pkg/netguard"
+	"github.com/herryg91/sandi/internal/pkg/netguard"
 )
 
 // T41: after Install, http.Get fails without opening a socket.

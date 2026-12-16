@@ -8,8 +8,8 @@ import (
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/chacha20poly1305"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/memseal"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
 // Seal writes a v1 vault file for payload, with a fresh salt and nonce and a fresh KDF run (research R5).

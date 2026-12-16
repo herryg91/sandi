@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"math/big"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 // The character sets; Symbols leaves out quotes, the backslash, the backtick and the space.

@@ -3,7 +3,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 // Story 4: the form's generator stays closed until Generate, then starts from the vault's

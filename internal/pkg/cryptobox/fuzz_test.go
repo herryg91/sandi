@@ -3,7 +3,7 @@ package cryptobox_test
 import (
 	"testing"
 
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
 )
 
 // T18: random bytes into the header decoder never panic.

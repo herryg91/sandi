@@ -4,9 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
-	"github.com/herryg91/onepass/internal/pkg/memseal"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
 // Create writes a new vault file that must not exist yet, then starts a session for it.

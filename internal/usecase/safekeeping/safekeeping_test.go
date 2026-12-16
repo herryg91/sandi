@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/usecase/safekeeping"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 )
 
 var ctx = context.Background()

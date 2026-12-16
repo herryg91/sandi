@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/domain/vault/repository/vault_repository"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
-	"github.com/herryg91/onepass/internal/pkg/filestore"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
 // openFile writes data as a vault file and opens it with pw in a fresh repository.
@@ -29,7 +29,7 @@ func openFile(t *testing.T, data []byte, pw string) (vault.Vault, error) {
 }
 
 // T10: one flipped bit anywhere in the header, and at sampled ciphertext and tag bytes, opens nothing.
-// The magic and the version keep their own codes (VAULT_NOT_ONEPASS, VAULT_NEWER_VERSION); the rest are damaged.
+// The magic and the version keep their own codes (VAULT_NOT_SANDI, VAULT_NEWER_VERSION); the rest are damaged.
 func TestTamper_BitFlips(t *testing.T) {
 	_, _, dir := newVault(t)
 	good := readFile(t, filepath.Join(dir, "pwd.onepass"))
@@ -50,7 +50,7 @@ func TestTamper_BitFlips(t *testing.T) {
 		want := []apperror.Code{apperror.VaultWrongPasswordOrDamaged}
 		switch {
 		case off < 8:
-			want = []apperror.Code{apperror.VaultNotOnePass}
+			want = []apperror.Code{apperror.VaultNotSandi}
 		case off < 10:
 			want = append(want, apperror.VaultNewerVersion)
 		}
@@ -66,7 +66,7 @@ func TestTamper_Truncate(t *testing.T) {
 	good := readFile(t, filepath.Join(dir, "pwd.onepass"))
 	for n := range len(good) {
 		_, err := openFile(t, good[:n], master)
-		if !apperror.Is(err, apperror.VaultNotOnePass) && !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
+		if !apperror.Is(err, apperror.VaultNotSandi) && !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
 			t.Fatalf("cut at %d: %v", n, err)
 		}
 	}
@@ -193,7 +193,7 @@ func TestInspect(t *testing.T) {
 	notVault := filepath.Join(dir, "notes.txt")
 	_ = os.WriteFile(notVault, []byte("just some text, long enough to be a file"), 0o600)
 	cases := map[string]apperror.Code{
-		filestore.FileURI(notVault):                         apperror.VaultNotOnePass,
+		filestore.FileURI(notVault):                         apperror.VaultNotSandi,
 		filestore.FileURI(filepath.Join(dir, "missing.op")): apperror.VaultNotFound,
 		filestore.FileURI(dir):                              apperror.VaultUnreadable,
 	}

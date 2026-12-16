@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 // Location names the vault file: file:// on desktop, content:// on Android (data-model.md Location).

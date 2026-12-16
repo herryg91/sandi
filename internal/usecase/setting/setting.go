@@ -3,7 +3,7 @@ package setting
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 func (u *usecase) Settings(_ context.Context) (vault.Settings, error) {

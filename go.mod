@@ -1,4 +1,4 @@
-module github.com/herryg91/onepass
+module github.com/herryg91/sandi
 
 go 1.26.0
 

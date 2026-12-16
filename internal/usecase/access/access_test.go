@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/syslock"
-	"github.com/herryg91/onepass/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/syslock"
+	"github.com/herryg91/sandi/internal/usecase/access"
 )
 
 var ctx = context.Background()
@@ -77,8 +77,8 @@ func TestStart(t *testing.T) {
 	if v, err := u.Start(ctx); err != nil || !v.Missing {
 		t.Errorf("missing last vault: %+v %v", v, err)
 	}
-	u = access.New(&fakeVault{inspectErr: apperror.New(apperror.VaultNotOnePass, "")}, &fakePref{}, &fakeClip{})
-	if _, err := u.OpenVault(ctx, "file:///tmp/photo.jpg"); !apperror.Is(err, apperror.VaultNotOnePass) {
+	u = access.New(&fakeVault{inspectErr: apperror.New(apperror.VaultNotSandi, "")}, &fakePref{}, &fakeClip{})
+	if _, err := u.OpenVault(ctx, "file:///tmp/photo.jpg"); !apperror.Is(err, apperror.VaultNotSandi) {
 		t.Errorf("open a file that is not a vault: %v", err)
 	}
 }

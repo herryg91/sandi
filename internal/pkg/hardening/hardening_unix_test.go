@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/herryg91/onepass/internal/pkg/hardening"
+	"github.com/herryg91/sandi/internal/pkg/hardening"
 )
 
 // T35: core dumps are off once Apply has run.

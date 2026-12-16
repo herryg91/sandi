@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/usecase/setting"
 )
 
 type fakeVault struct {

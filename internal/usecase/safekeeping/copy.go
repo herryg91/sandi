@@ -3,7 +3,7 @@ package safekeeping
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 // Copy opens one field, hands it to the clipboard with the vault's clear time, and zeroes it (FR-014, FR-015).

@@ -7,7 +7,7 @@ import (
 
 	"fyne.io/fyne/v2/container"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 // Settings changes auto-lock, the clipboard time and the generator defaults. They are saved in the

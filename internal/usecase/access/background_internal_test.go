@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 type stubVault struct {

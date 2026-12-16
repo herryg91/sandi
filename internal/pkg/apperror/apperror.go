@@ -6,7 +6,7 @@ import "errors"
 type Code string
 
 const (
-	VaultNotOnePass               Code = "VAULT_NOT_ONEPASS"
+	VaultNotSandi                 Code = "VAULT_NOT_SANDI"
 	VaultWrongPasswordOrDamaged   Code = "VAULT_WRONG_PASSWORD_OR_DAMAGED"
 	VaultNewerVersion             Code = "VAULT_NEWER_VERSION"
 	VaultNotFound                 Code = "VAULT_NOT_FOUND"
@@ -30,13 +30,13 @@ const (
 
 // Messages is the text shown for each code; a message with a placeholder is completed by New's msg.
 var Messages = map[Code]string{
-	VaultNotOnePass:               "This file is not a OnePass vault",
+	VaultNotSandi:                 "This file is not a Sandi vault",
 	VaultWrongPasswordOrDamaged:   "Wrong master password or damaged vault file",
-	VaultNewerVersion:             "This vault needs a newer version of OnePass",
+	VaultNewerVersion:             "This vault needs a newer version of Sandi",
 	VaultNotFound:                 "Vault file not found",
 	VaultUnreadable:               "Could not read the vault file",
 	VaultExists:                   "A file with this name already exists. Choose another name",
-	VaultNoWritePermission:        "Can't save: OnePass has no permission to write to this folder",
+	VaultNoWritePermission:        "Can't save: Sandi has no permission to write to this folder",
 	VaultChangedOnDisk:            "This vault was changed on another device",
 	VaultSaveFailed:               "Could not save the vault. Your change is kept until the vault locks",
 	VaultLocked:                   "The vault is locked",

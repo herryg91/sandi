@@ -4,7 +4,7 @@ package preference_repository
 import (
 	"fyne.io/fyne/v2"
 
-	"github.com/herryg91/onepass/internal/domain/preference"
+	"github.com/herryg91/sandi/internal/domain/preference"
 )
 
 type repository struct {

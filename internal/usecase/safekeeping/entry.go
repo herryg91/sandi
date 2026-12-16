@@ -3,7 +3,7 @@ package safekeeping
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 func (u *usecase) ListEntries(_ context.Context, query string) ([]vault.EntrySummary, error) {

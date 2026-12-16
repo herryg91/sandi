@@ -7,7 +7,7 @@ import (
 
 	"fyne.io/fyne/v2/container"
 
-	"github.com/herryg91/onepass/internal/usecase/safekeeping"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 )
 
 // Conflict is the ConflictDialog: the file changed on another device since it was opened (Story 6).

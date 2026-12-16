@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 // fakeRepo seals by prefixing the owner, so a wrong owner is caught without crypto.

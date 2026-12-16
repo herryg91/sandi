@@ -3,7 +3,7 @@ package vault
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 // ready reports whether the vault can take a change; the caller holds v.mu.

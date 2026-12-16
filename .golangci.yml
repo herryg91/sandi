@@ -44,19 +44,19 @@ linters:
           files:
             - "**/internal/ui/**"
           deny:
-            - pkg: "github.com/herryg91/onepass/internal/domain/vault/repository"
+            - pkg: "github.com/herryg91/sandi/internal/domain/vault/repository"
               desc: "ui calls usecases only (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/domain/preference"
+            - pkg: "github.com/herryg91/sandi/internal/domain/preference"
               desc: "ui calls usecases only (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/cryptobox"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/cryptobox"
               desc: "ui calls usecases only (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/memseal"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/memseal"
               desc: "ui calls usecases only (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/filestore"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/filestore"
               desc: "ui calls usecases only (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/passgen"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/passgen"
               desc: "ui calls usecases only (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/clipboard"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/clipboard"
               desc: "ui calls usecases only (Principle VIII)"
             - pkg: "crypto/"
               desc: "no crypto in ui (Principle VIII)"
@@ -67,17 +67,17 @@ linters:
           deny:
             - pkg: "fyne.io"
               desc: "usecases do not know the UI toolkit (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/ui"
+            - pkg: "github.com/herryg91/sandi/internal/ui"
               desc: "dependencies point inward (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/domain/vault/repository"
+            - pkg: "github.com/herryg91/sandi/internal/domain/vault/repository"
               desc: "usecases call domains, not repositories (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/domain/preference/repository"
+            - pkg: "github.com/herryg91/sandi/internal/domain/preference/repository"
               desc: "usecases call domains, not repositories (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/cryptobox"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/cryptobox"
               desc: "crypto lives in the repository (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/memseal"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/memseal"
               desc: "crypto lives in the repository (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/filestore"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/filestore"
               desc: "files live in the repository (Principle VIII)"
             - pkg: "crypto/"
               desc: "crypto lives in the repository (Principle VIII)"
@@ -101,49 +101,49 @@ linters:
               desc: "domains are pure (Principle VIII)"
             - pkg: "golang.org/x/crypto"
               desc: "domains are pure (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/usecase"
+            - pkg: "github.com/herryg91/sandi/internal/usecase"
               desc: "dependencies point inward (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/ui"
+            - pkg: "github.com/herryg91/sandi/internal/ui"
               desc: "dependencies point inward (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/cryptobox"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/cryptobox"
               desc: "crypto lives in the repository (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/memseal"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/memseal"
               desc: "crypto lives in the repository (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/pkg/filestore"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/filestore"
               desc: "files live in the repository (Principle VIII)"
 
         vault-domain:
           files:
             - "**/internal/domain/vault/**"
           deny:
-            - pkg: "github.com/herryg91/onepass/internal/domain/preference"
+            - pkg: "github.com/herryg91/sandi/internal/domain/preference"
               desc: "two domains never import each other (Principle VIII)"
 
         preference-domain:
           files:
             - "**/internal/domain/preference/**"
           deny:
-            - pkg: "github.com/herryg91/onepass/internal/domain/vault"
+            - pkg: "github.com/herryg91/sandi/internal/domain/vault"
               desc: "two domains never import each other (Principle VIII)"
 
         repository:
           files:
             - "**/internal/domain/*/repository/**"
           deny:
-            - pkg: "github.com/herryg91/onepass/internal/usecase"
+            - pkg: "github.com/herryg91/sandi/internal/usecase"
               desc: "dependencies point inward (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/ui"
+            - pkg: "github.com/herryg91/sandi/internal/ui"
               desc: "dependencies point inward (Principle VIII)"
 
         pkg:
           files:
             - "**/internal/pkg/**"
           deny:
-            - pkg: "github.com/herryg91/onepass/internal/domain"
+            - pkg: "github.com/herryg91/sandi/internal/domain"
               desc: "internal/pkg has no business knowledge (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/usecase"
+            - pkg: "github.com/herryg91/sandi/internal/usecase"
               desc: "internal/pkg has no business knowledge (Principle VIII)"
-            - pkg: "github.com/herryg91/onepass/internal/ui"
+            - pkg: "github.com/herryg91/sandi/internal/ui"
               desc: "internal/pkg has no business knowledge (Principle VIII)"
 
     forbidigo:

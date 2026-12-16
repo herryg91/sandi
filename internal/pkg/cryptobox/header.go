@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
 const (
@@ -41,7 +41,7 @@ type Header struct {
 // ReadHeader applies every reader rule to file without running the KDF.
 func ReadHeader(file []byte) (Header, error) {
 	if len(file) < len(magic) || !bytes.Equal(file[:len(magic)], magic) {
-		return Header{}, apperror.New(apperror.VaultNotOnePass, "")
+		return Header{}, apperror.New(apperror.VaultNotSandi, "")
 	}
 	damaged := apperror.New(apperror.VaultWrongPasswordOrDamaged, "")
 	if len(file) < 10 {

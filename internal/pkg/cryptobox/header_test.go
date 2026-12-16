@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
 )
 
 const testMaster = "test-only-not-a-real-password"
@@ -128,9 +128,9 @@ func TestHeader_ReaderRules(t *testing.T) {
 		edit func([]byte) []byte
 		want apperror.Code
 	}{
-		"empty":          {func([]byte) []byte { return nil }, apperror.VaultNotOnePass},
-		"7 bytes":        {func(f []byte) []byte { return f[:7] }, apperror.VaultNotOnePass},
-		"wrong magic":    {func(f []byte) []byte { f[0] = 'X'; return f }, apperror.VaultNotOnePass},
+		"empty":          {func([]byte) []byte { return nil }, apperror.VaultNotSandi},
+		"7 bytes":        {func(f []byte) []byte { return f[:7] }, apperror.VaultNotSandi},
+		"wrong magic":    {func(f []byte) []byte { f[0] = 'X'; return f }, apperror.VaultNotSandi},
 		"header only":    {func(f []byte) []byte { return f[:80] }, apperror.VaultWrongPasswordOrDamaged},
 		"header length":  {func(f []byte) []byte { f[11] = 81; return f }, apperror.VaultWrongPasswordOrDamaged},
 		"kdf id":         {func(f []byte) []byte { f[12] = 2; return f }, apperror.VaultWrongPasswordOrDamaged},

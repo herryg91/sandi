@@ -6,9 +6,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/preference"
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/clipboard"
+	"github.com/herryg91/sandi/internal/domain/preference"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/clipboard"
 )
 
 type IUsecase interface {

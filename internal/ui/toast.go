@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 
-	"github.com/herryg91/onepass/internal/usecase/safekeeping"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 )
 
 // ClipboardToast says what was copied and counts down to the clear: a ring that empties and

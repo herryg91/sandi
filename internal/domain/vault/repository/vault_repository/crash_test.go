@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/domain/vault/repository/vault_repository"
-	"github.com/herryg91/onepass/internal/pkg/filestore"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
 // TestHelperSaver is not a test: it is the child that saves in a loop until the crash test kills it.

@@ -3,7 +3,7 @@ package preference_test
 import (
 	"testing"
 
-	"github.com/herryg91/onepass/internal/domain/preference"
+	"github.com/herryg91/sandi/internal/domain/preference"
 )
 
 type fakeRepo map[string]string

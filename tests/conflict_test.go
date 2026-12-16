@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/domain/vault/repository/vault_repository"
-	"github.com/herryg91/onepass/internal/pkg/filestore"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
 // changeOnOtherDevice adds an entry through a second, independent vault on the same file.

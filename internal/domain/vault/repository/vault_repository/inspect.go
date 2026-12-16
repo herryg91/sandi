@@ -3,8 +3,8 @@ package vault_repository
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
 )
 
 // Inspect checks the header only (no KDF) and returns the file's display name.

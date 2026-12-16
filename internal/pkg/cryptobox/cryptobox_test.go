@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/herryg91/onepass/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
 )
 
 // T05: 1,000 saves of the same content give 1,000 different salts, nonces and ciphertexts.

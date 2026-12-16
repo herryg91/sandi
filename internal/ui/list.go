@@ -5,7 +5,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/herryg91/onepass/internal/usecase/safekeeping"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 )
 
 // Main is the unlocked app: the top bar with the lock button, the SearchField, the EntryRow list and,

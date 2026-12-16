@@ -9,12 +9,12 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/syslock"
-	"github.com/herryg91/onepass/internal/usecase/access"
-	"github.com/herryg91/onepass/internal/usecase/safekeeping"
-	"github.com/herryg91/onepass/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/syslock"
+	"github.com/herryg91/sandi/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
+	"github.com/herryg91/sandi/internal/usecase/setting"
 )
 
 // Cases is what main.go hands the UI.

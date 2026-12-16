@@ -5,8 +5,8 @@ import (
 	"crypto/subtle"
 	"time"
 
-	"github.com/herryg91/onepass/internal/pkg/apperror"
-	"github.com/herryg91/onepass/internal/pkg/strength"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/strength"
 )
 
 // Create checks data-model.md "Master password" rules, writes an empty vault and leaves it unlocked.

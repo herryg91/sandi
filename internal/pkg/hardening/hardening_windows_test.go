@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/herryg91/onepass/internal/pkg/hardening"
+	"github.com/herryg91/sandi/internal/pkg/hardening"
 )
 
 // TestHelperOpener is not a test: it is the second process that tries to open the parent's memory.

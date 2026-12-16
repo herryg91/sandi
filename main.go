@@ -9,19 +9,19 @@ import (
 
 	"fyne.io/fyne/v2/app"
 
-	"github.com/herryg91/onepass/internal/domain/preference"
-	"github.com/herryg91/onepass/internal/domain/preference/repository/preference_repository"
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/domain/vault/repository/vault_repository"
-	"github.com/herryg91/onepass/internal/pkg/clipboard"
-	"github.com/herryg91/onepass/internal/pkg/filestore"
-	"github.com/herryg91/onepass/internal/pkg/hardening"
-	"github.com/herryg91/onepass/internal/pkg/netguard"
-	"github.com/herryg91/onepass/internal/pkg/syslock"
-	"github.com/herryg91/onepass/internal/ui"
-	"github.com/herryg91/onepass/internal/usecase/access"
-	"github.com/herryg91/onepass/internal/usecase/safekeeping"
-	"github.com/herryg91/onepass/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/domain/preference"
+	"github.com/herryg91/sandi/internal/domain/preference/repository/preference_repository"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
+	"github.com/herryg91/sandi/internal/pkg/clipboard"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
+	"github.com/herryg91/sandi/internal/pkg/hardening"
+	"github.com/herryg91/sandi/internal/pkg/netguard"
+	"github.com/herryg91/sandi/internal/pkg/syslock"
+	"github.com/herryg91/sandi/internal/ui"
+	"github.com/herryg91/sandi/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
+	"github.com/herryg91/sandi/internal/usecase/setting"
 )
 
 func main() {

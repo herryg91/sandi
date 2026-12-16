@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
 
-	"github.com/herryg91/onepass/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/usecase/access"
 )
 
 // Create asks where the new vault goes and for the master password twice (Story 1). Change picks

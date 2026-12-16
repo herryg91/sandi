@@ -6,8 +6,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
-	"github.com/herryg91/onepass/internal/domain/preference"
-	"github.com/herryg91/onepass/internal/domain/preference/repository/preference_repository"
+	"github.com/herryg91/sandi/internal/domain/preference"
+	"github.com/herryg91/sandi/internal/domain/preference/repository/preference_repository"
 )
 
 // recording wraps Fyne's preferences and remembers every key written.

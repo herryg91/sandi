@@ -25,7 +25,7 @@ var allowed = []string{
 	"fyne.io/fyne/v2/storage/repository -> net",
 	"github.com/godbus/dbus/v5 -> net",
 	"golang.org/x/sys/windows -> net",
-	"github.com/herryg91/onepass/internal/pkg/netguard -> net/http",
+	"github.com/herryg91/sandi/internal/pkg/netguard -> net/http",
 }
 
 var targets = []string{"darwin/arm64", "windows/amd64", "linux/amd64", "android/arm64"}

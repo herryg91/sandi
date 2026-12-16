@@ -3,8 +3,8 @@ package safekeeping
 import (
 	"context"
 
-	"github.com/herryg91/onepass/internal/domain/vault"
-	"github.com/herryg91/onepass/internal/pkg/passgen"
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/passgen"
 )
 
 // GeneratePassword returns a new password the caller zeroes (FR-017, FR-018).

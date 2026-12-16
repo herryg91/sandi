@@ -8,7 +8,7 @@ import (
 
 	"fyne.io/fyne/v2/test"
 
-	"github.com/herryg91/onepass/internal/pkg/clipboard"
+	"github.com/herryg91/sandi/internal/pkg/clipboard"
 )
 
 const short = 50 * time.Millisecond
