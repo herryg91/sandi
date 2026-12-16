@@ -3,7 +3,7 @@ PKGS      := ./...
 THREATS   := 'Test(Leak|Tamper|Replace|SideLeak|Netguard|Passgen|Strength|Harden|Memseal)_'
 RUN_PREFS := $(shell mktemp -d 2>/dev/null || echo /tmp/sandi-run)
 
-.PHONY: test test-crypto test-threats test-crash lint nonet notices notices-check bench run build apk apk-check mac-app mac-sign mac-check \
+.PHONY: test test-crypto test-threats test-crash lint nonet notices notices-check bench run build apk apk-check emulator apk-install mac-app mac-sign mac-check \
 	release release-check release-mac release-windows release-android release-sums
 
 test:
@@ -51,6 +51,27 @@ apk:
 	@mkdir -p $(WORK)
 	$(FYNE_KEEP_TOML); ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)" "$(FYNE)" package -os android$(if $(APK_ARCH),/$(APK_ARCH)) -app-id $(APP_ID) -name Sandi; s=$$?; $(FYNE_RESTORE); exit $$s
 
+# Start the Android emulator AVD (default: the first one Android Studio made) and wait until it
+# has booted. It keeps running after make ends; close its window to stop it.
+ADB ?= $(ANDROID_HOME)/platform-tools/adb
+AVD ?= $(firstword $(shell "$(ANDROID_HOME)/emulator/emulator" -list-avds 2>/dev/null))
+emulator:
+	@test -n "$(AVD)" || { echo "emulator: no AVD found; make one in Android Studio (Device Manager)"; exit 1; }
+	@if "$(ADB)" devices | grep -q '^emulator-'; then echo "emulator: already running"; else \
+		mkdir -p $(WORK); \
+		echo "emulator: starting $(AVD) (log in $(WORK)/emulator.log)"; \
+		nohup "$(ANDROID_HOME)/emulator/emulator" -avd "$(AVD)" >$(WORK)/emulator.log 2>&1 & \
+	fi; \
+	"$(ADB)" wait-for-device; \
+	until [ "$$("$(ADB)" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done; \
+	echo "emulator: $(AVD) is ready"
+
+# Install Sandi.apk (from `make apk`) on the running emulator or a phone on USB, then open it.
+apk-install:
+	@test -f Sandi.apk || { echo "apk-install: no Sandi.apk; run make apk first"; exit 1; }
+	"$(ADB)" install -r Sandi.apk
+	"$(ADB)" shell am start -n $(APP_ID)/org.golang.app.GoNativeActivity
+
 apk-check:
 	@out="$$(PATH="$(AAPT2_DIR):$$PATH" aapt2 dump permissions Sandi.apk | grep -i 'uses-permission' || true)"; \
 	if [ -n "$$out" ]; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
@@ -74,7 +95,7 @@ mac-check:
 # ---------------------------------------------------------------------------------------------
 # Release: `make release` builds every platform into release/v$(VERSION)/ (git ignores release/).
 # Runs on macOS. The version comes from FyneApp.toml; the tag v$(VERSION) must point at HEAD.
-#   KEYSTORE          Android signing keystore, kept outside the repository (default ~/sandi-release.jks)
+#   KEYSTORE          Android signing keystore (default release/sandi-release.jks; git ignores release/ and *.jks)
 #   KEY_NAME          its key alias (default sandi); apksigner asks for the password on the terminal
 #   SIGN_ID           optional "Developer ID Application" identity; without it the .app is signed ad hoc
 #   MINGW_CC          C cross-compiler for Windows (brew install mingw-w64)
@@ -87,7 +108,7 @@ VERSION          := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*=[[:space:
 DIST             := release/v$(VERSION)
 WORK             := build/release
 APP_ID           := io.github.herryg91.sandi
-KEYSTORE         ?= $(HOME)/sandi-release.jks
+KEYSTORE         ?= release/sandi-release.jks
 KEY_NAME         ?= sandi
 MINGW_CC         ?= x86_64-w64-mingw32-gcc
 FYNE             ?= $(firstword $(shell command -v fyne) $(shell $(GO) env GOPATH)/bin/fyne)
