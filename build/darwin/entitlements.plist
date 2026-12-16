@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Sandi asks for no entitlements. In particular no com.apple.security.get-task-allow, so with the
+     hardened runtime no other process can attach a debugger or call task_for_pid (research R21, T72). -->
+<plist version="1.0">
+<dict/>
+</plist>
