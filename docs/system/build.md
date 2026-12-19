@@ -38,6 +38,14 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
 
+## Android checks in CI
+
+On pull requests and pushes to main, the Android job builds a test arm64 APK and
+runs `make apk-check` on the final signed file as well as the relinked package.
+The check fails if permission inspection fails or the APK requests any permission,
+including `android.permission.INTERNET`. The job uses a debug key and needs no
+release credentials.
+
 ## Release builds
 
 `make release` runs on macOS and writes every release file to `release/v<version>/`, where

@@ -32,6 +32,25 @@ jobs:
         run: make nonet
         shell: bash
 
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Prepare Android build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.1" "ndk;27.3.13750724"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+          go install fyne.io/tools/cmd/fyne@v1.7.5
+      - name: Build and inspect the Android APK
+        run: |
+          mkdir -p "$HOME/.android"
+          make apk APK_ARCH=arm64 AAPT2_DIR="$ANDROID_HOME/build-tools/35.0.1/"
+          make apk-check APK=Sandi.apk AAPT2_DIR="$ANDROID_HOME/build-tools/35.0.1/"
+
   lint:
     runs-on: ubuntu-latest
     steps:

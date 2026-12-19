@@ -87,8 +87,8 @@ apk-install:
 # icon, not debuggable.
 APK ?= Sandi.apk
 apk-check:
-	@out="$$("$(AAPT2_DIR)aapt2" dump permissions "$(APK)" | grep -i 'uses-permission' || true)"; \
-	if [ -n "$$out" ]; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
+	@out="$$("$(AAPT2_DIR)aapt2" dump permissions "$(APK)")" || { echo "apk-check: cannot inspect permissions"; exit 1; }; \
+	if echo "$$out" | grep -qi 'uses-permission'; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
 	badging="$$("$(AAPT2_DIR)aapt2" dump badging "$(APK)")" || exit 1; \
 	echo "$$badging" | grep -q "^targetSdkVersion:'$(TARGET_SDK)'" || { echo "apk-check: target SDK is not $(TARGET_SDK)"; exit 1; }; \
 	echo "$$badging" | grep -q "^application: label='Sandi' icon='res/mipmap" || { echo "apk-check: the app name or icon is missing"; exit 1; }; \
