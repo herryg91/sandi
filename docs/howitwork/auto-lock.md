@@ -31,3 +31,7 @@ a screen lock or a long background still locks at once.
    "The vault locked before your last change was saved, so that change was discarded."
 
 On the phone, coming back after more than 30 s in the background locks before anything is drawn.
+
+If Android has already locked the vault when Sandi returns to the foreground,
+Sandi switches any open Settings or entry view to Unlock. An Android share that
+already launched can continue to serve the independent encrypted copy.

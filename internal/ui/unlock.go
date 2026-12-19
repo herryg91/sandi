@@ -8,6 +8,7 @@ import (
 // Unlock is the UnlockPanel for the open vault: its name and where it is, and one password field (S1).
 func (a *App) Unlock() {
 	a.wipe()
+	a.lock = nil
 	a.Win.SetTitle("Sandi")
 	if a.name != "" {
 		a.Win.SetTitle("Sandi — " + a.name)

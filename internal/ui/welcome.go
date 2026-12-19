@@ -13,6 +13,7 @@ import (
 // Welcome is the first screen on a device with no vault yet; errText says why the last vault is gone.
 func (a *App) Welcome(errText string) {
 	a.wipe()
+	a.lock = nil
 	a.Win.SetTitle("Sandi")
 	// The field mark: twelve dots and a blinking key-coloured cursor, the product in one picture.
 	cursor := canvas.NewRectangle(tok.key)

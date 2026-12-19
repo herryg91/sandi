@@ -8,6 +8,8 @@
 | Argon2id | The key derivation function that turns the master password into the file key. It needs 64 MiB of memory and three passes per guess, so guessing is slow |
 | `.bak` | `<name>.sandi.bak`: the previous version of the vault, kept by every save |
 | Business case | What a usecase package is named after: a job the user gets done (`access`, `safekeeping`, `setting`). Never a domain's name |
+| Backup | A dated, independent copy of the saved encrypted vault |
+| Working copy | A file copied from an archive for use with Open vault |
 | Conflict | The state of a vault whose file changed on another device after it was opened. A save waits until the user picks Reload theirs, Keep mine or Save mine as a copy |
 | Document provider | An Android app that offers files to other apps through the Storage Access Framework: the device's own storage, Dropbox, Google Drive. Sandi saves only to the device's own storage for now |
 | Domain | One business thing with its rules (`vault`, `preference`), behind an `I<Name>` interface |

@@ -21,6 +21,11 @@
 		</intent-filter>
 	</activity>
 
+	<provider android:name="io.github.herryg91.sandi.BackupProvider"
+		android:authorities="io.github.herryg91.sandi.backups"
+		android:exported="false"
+		android:grantUriPermissions="true" />
+
 	<receiver android:name="org.golang.app.FyneNotificationReceiver"
 		android:exported="false" />
 	</application>

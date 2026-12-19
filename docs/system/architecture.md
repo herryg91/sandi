@@ -65,6 +65,7 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 | `access` | `vault`, `preference` |
 | `safekeeping` | `vault`, `preference` (for "Save mine as a copy", which becomes the last vault) |
 | `setting` | `vault` |
+| `backup` | `vault` (version checks and a separate storage operation) |
 
 ## The UI and threads
 

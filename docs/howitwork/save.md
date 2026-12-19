@@ -4,6 +4,8 @@
 
 Every change (add, edit, delete, settings) is saved at once. There is no Save button for the vault.
 
+For independent dated copies, see [How vault backup works](backup.md).
+
 ## Steps
 
 1. **Check the file is still ours**: the file on disk is read and its SHA-256 compared with the

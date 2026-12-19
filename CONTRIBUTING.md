@@ -33,7 +33,7 @@ file saving always does, and its review names the constitution principles it was
 
 ## Setting up
 
-You need Go 1.26.5 and a C toolchain (Fyne uses CGO). On Linux also
+You need Go 1.27.5 and a C toolchain (Fyne uses CGO). On Linux also
 `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`.
 
 ```sh

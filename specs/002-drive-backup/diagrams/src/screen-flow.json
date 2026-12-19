@@ -1,0 +1,260 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Vault backup screens and exits",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/002-drive-backup/diagrams/screen-flow.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "lanes": [
+    {
+      "id": "lane0",
+      "label": "Save a file"
+    },
+    {
+      "id": "lane1",
+      "label": "Share on Android"
+    },
+    {
+      "id": "lane2",
+      "label": "Unsaved edits"
+    },
+    {
+      "id": "lane3",
+      "label": "Use a copy"
+    }
+  ],
+  "nodes": [
+    {
+      "lane": "lane0",
+      "col": 0,
+      "id": "settings",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Unlocked vault"
+    },
+    {
+      "lane": "lane0",
+      "col": 1,
+      "id": "save",
+      "type": "frontend",
+      "label": "Backup",
+      "sublabel": "Save as or to device"
+    },
+    {
+      "lane": "lane0",
+      "col": 2,
+      "id": "picker",
+      "type": "external",
+      "label": "Choose or confirm",
+      "sublabel": "Desktop folder or Downloads"
+    },
+    {
+      "lane": "lane0",
+      "col": 3,
+      "id": "done",
+      "type": "frontend",
+      "label": "Backup saved",
+      "sublabel": "Actual file path"
+    },
+    {
+      "lane": "lane0",
+      "col": 4,
+      "id": "back",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Same vault"
+    },
+    {
+      "lane": "lane1",
+      "col": 0,
+      "id": "start",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Unlocked vault"
+    },
+    {
+      "lane": "lane1",
+      "col": 1,
+      "id": "share",
+      "type": "frontend",
+      "label": "Share backup",
+      "sublabel": "One encrypted file"
+    },
+    {
+      "lane": "lane1",
+      "col": 2,
+      "id": "menu",
+      "type": "external",
+      "label": "Share menu",
+      "sublabel": "Choose an app"
+    },
+    {
+      "lane": "lane1",
+      "col": 3,
+      "id": "receive",
+      "type": "external",
+      "label": "Receiving app",
+      "sublabel": "Check transfer there"
+    },
+    {
+      "lane": "lane1",
+      "col": 4,
+      "id": "return",
+      "type": "frontend",
+      "label": "Return to Sandi",
+      "sublabel": "Unlock if locked"
+    },
+    {
+      "lane": "lane2",
+      "col": 0,
+      "id": "request",
+      "type": "frontend",
+      "label": "Backup request",
+      "sublabel": "From Settings"
+    },
+    {
+      "lane": "lane2",
+      "col": 1,
+      "id": "check",
+      "type": "security",
+      "label": "Check saved state",
+      "sublabel": "Edits or conflict"
+    },
+    {
+      "lane": "lane2",
+      "col": 2,
+      "id": "stop",
+      "type": "frontend",
+      "label": "Explain the issue",
+      "sublabel": "No file shared"
+    },
+    {
+      "lane": "lane2",
+      "col": 3,
+      "id": "resolve",
+      "type": "frontend",
+      "label": "Save or resolve",
+      "sublabel": "Existing flow"
+    },
+    {
+      "lane": "lane2",
+      "col": 4,
+      "id": "retry",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Retry backup"
+    },
+    {
+      "lane": "lane3",
+      "col": 0,
+      "id": "later",
+      "type": "frontend",
+      "label": "Welcome",
+      "sublabel": "Open vault"
+    },
+    {
+      "lane": "lane3",
+      "col": 1,
+      "id": "pick",
+      "type": "external",
+      "label": "System picker",
+      "sublabel": "File or local folder"
+    },
+    {
+      "lane": "lane3",
+      "col": 2,
+      "id": "which",
+      "type": "frontend",
+      "label": "Choose a vault",
+      "sublabel": "If several on phone"
+    },
+    {
+      "lane": "lane3",
+      "col": 3,
+      "id": "password",
+      "type": "security",
+      "label": "Unlock",
+      "sublabel": "Backup password"
+    },
+    {
+      "lane": "lane3",
+      "col": 4,
+      "id": "entries",
+      "type": "frontend",
+      "label": "Entry list",
+      "sublabel": "Working copy"
+    }
+  ],
+  "edges": [
+    {
+      "from": "settings",
+      "to": "save"
+    },
+    {
+      "from": "save",
+      "to": "picker"
+    },
+    {
+      "from": "picker",
+      "to": "done"
+    },
+    {
+      "from": "done",
+      "to": "back"
+    },
+    {
+      "from": "start",
+      "to": "share"
+    },
+    {
+      "from": "share",
+      "to": "menu"
+    },
+    {
+      "from": "menu",
+      "to": "receive"
+    },
+    {
+      "from": "receive",
+      "to": "return"
+    },
+    {
+      "from": "request",
+      "to": "check"
+    },
+    {
+      "from": "check",
+      "to": "stop"
+    },
+    {
+      "from": "stop",
+      "to": "resolve"
+    },
+    {
+      "from": "resolve",
+      "to": "retry"
+    },
+    {
+      "from": "later",
+      "to": "pick"
+    },
+    {
+      "from": "pick",
+      "to": "which"
+    },
+    {
+      "from": "which",
+      "to": "password"
+    },
+    {
+      "from": "password",
+      "to": "entries"
+    }
+  ]
+}

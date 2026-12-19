@@ -41,3 +41,10 @@ func TestForeground_AfterGraceLocks(t *testing.T) {
 		t.Error("locked before the grace period ended")
 	}
 }
+
+func TestForeground_AlreadyLockedResumesOnUnlock(t *testing.T) {
+	u := &usecase{vault: &stubVault{locked: true}}
+	if locked, err := u.Foreground(context.Background()); err != nil || !locked {
+		t.Fatalf("foreground must report the locked state: %v, %v", locked, err)
+	}
+}

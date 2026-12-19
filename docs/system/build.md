@@ -7,13 +7,13 @@ How to build Sandi and run its checks. The design and the reasons are in
 
 | Tool | Version | For |
 |---|---|---|
-| Go | 1.26.5 (`toolchain` in `go.mod`) | everything |
+| Go | 1.27.5 (`go.mod`) | everything |
 | C toolchain | Xcode Command Line Tools (macOS), gcc (Linux), MinGW-w64 (Windows) | Fyne needs CGO |
 | Linux packages | `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` | building on Linux (GLFW 3.4 builds X11 and Wayland) |
 | golangci-lint | v2 | `make lint` |
 | fyne tool | `go install fyne.io/tools/cmd/fyne@v1.7.5` | `make apk` |
 | Android SDK with build-tools and a platform (35 or later), NDK r27 | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_JAR` | `make apk`, `make apk-check` |
-| Java (Android Studio's is enough) | `JAVA_HOME` | `make apk` and `make release-android` (`apksigner`) |
+| JDK with javac (Android Studio's is enough) | `JAVA_HOME` | `make apk` and `make release-android` (`apksigner`) |
 
 ## Make targets
 
@@ -37,6 +37,15 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make mac-app` | packages `Sandi.app` with the fyne tool |
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
+
+## Android checks in CI
+
+On pull requests and pushes to main, the Android job builds a test arm64 APK and
+runs `make apk-check` on the final signed file as well as the relinked package.
+The check fails if permission inspection fails or the APK requests any permission,
+including `android.permission.INTERNET`. The check also verifies provider flags and both the provider and Fyne activity
+in DEX. Relinking needs javac, d8 and dexdump. The job uses a debug key and needs no
+release credentials.
 
 ## Release builds
 
@@ -91,8 +100,8 @@ Linux is not in the release. iOS is not built: it needs an Apple Developer accou
 `.github/workflows/ci.yml` runs on every pull request, on Linux, macOS and Windows:
 
 - `go mod verify`, the tests above, and `make nonet`;
-- golangci-lint, `govulncheck`, a license check (`go-licenses` v2.0.1) that fails on any license
-  not compatible with GPL-3.0-or-later, and `make notices-check` ([licensing](licensing.md)).
+- golangci-lint, `govulncheck`, `make licenses-check` for GPL-3.0-or-later compatibility,
+  and `make notices-check` ([licensing](licensing.md)).
 
 ## No network
 

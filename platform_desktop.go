@@ -13,3 +13,5 @@ import (
 func newStore() filestore.Store { return filestore.Desktop{} }
 
 func newClipboard(fa fyne.App) clipboard.Clipboard { return clipboard.NewDesktop(fa.Clipboard()) }
+
+func cleanupBackupShares() {}

@@ -48,6 +48,7 @@ or is missing from the map below.
 |---|---|---|---|
 | `access` | getting into a vault and out of it: create, open, unlock, lock, auto-lock | Welcome, Create, Unlock, the lock button, timers, system events | vault, preference |
 | `safekeeping` | everyday use of saved logins: find, view, copy, add, edit, delete, generate, settle a conflict | Entry list, Entry details, Entry form + generator, Changed-elsewhere dialog | vault, preference |
+| `backup` | keeping or sharing a saved encrypted copy | Settings | vault |
 | `setting` | shaping how the vault behaves | Settings | vault |
 
 ## No nested private calls (Principle IX)

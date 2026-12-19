@@ -48,6 +48,13 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 | `internal/ui` | `platform_android.go`: no default folder, the folder check, Open vault by folder, the secure window |
 | `main` | `platform_android.go`: the Android store and clipboard |
 
+## Backup
+
+The active vault is read through its existing SAF grant. Save to device writes
+a pending MediaStore Downloads item on Android 10 and later, verifies it, then
+publishes it in Downloads → Sandi. Share serves a private snapshot through the
+non-exported BackupProvider and a one-URI read grant. See [the backup mechanism](../howitwork/backup.md).
+
 ## Build and permissions
 
 - `make apk` builds a test APK for arm64, `make release-android` one signed APK per CPU type,
@@ -56,7 +63,7 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 - **Relink.** The fyne tool builds the code (`classes.dex`, `lib/`) but writes target SDK 29 and
   its own resource table, which launchers on recent Android cannot read: the app showed Android's
   robot icon and the name `org.golang.app.GoNativeActivity`. `scripts/apk-relink.sh` keeps only the
-  code and links the repository's `AndroidManifest.xml`, the app icon (`Icon.png`, as
+  code, compiles the BackupProvider with javac and merges it with SDK d8. It links the repository's `AndroidManifest.xml`, the app icon (`Icon.png`, as
   `@mipmap/icon`) and the target SDK with `aapt2`. The fyne tool refuses `android:icon` and
   `uses-sdk` in the manifest, so the script adds the icon and `aapt2` the SDK versions.
 - **Target SDK 35** (`TARGET_SDK`), minimum SDK 21. Play Protect warns at install ("built for an

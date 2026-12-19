@@ -137,6 +137,14 @@ never found. Entry **titles** are still found after lock: they are ordinary Go s
 vault is unlocked, and Go does not clear memory when it frees it. They stay until the memory is
 reused. The test reports this rather than failing.
 
+## Backup and handoff
+
+A dated backup holds the same encrypted bytes as the saved vault. Keeping old
+backups also keeps versions protected by their earlier master passwords.
+Individual copies can be compared for byte equality. On Android, the grant
+exposes only one cache snapshot. A selected receiver can retain its own copy.
+External upload and retention depend on that receiver. See [the backup mechanism](howitwork/backup.md).
+
 ## Not covered
 
 - **Rollback**: someone with write access to the vault's folder can put back an older genuine

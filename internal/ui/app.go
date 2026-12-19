@@ -13,24 +13,29 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/apperror"
 	"github.com/herryg91/sandi/internal/pkg/syslock"
 	"github.com/herryg91/sandi/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
 )
 
 // Cases is what main.go hands the UI.
 type Cases struct {
-	Access      access.IUsecase
-	Safekeeping safekeeping.IUsecase
-	Setting     setting.IUsecase
-	Watcher     syslock.Watcher
+	Access              access.IUsecase
+	Safekeeping         safekeeping.IUsecase
+	Setting             setting.IUsecase
+	Backup              backup.IUsecase
+	Watcher             syslock.Watcher
+	CleanupBackupShares func()
 }
 
 // App is the one window. Its exported methods are the screens, so tests can drive them.
 type App struct {
-	Win    fyne.Window
-	cases  Cases
-	ctx    context.Context
-	mobile bool
+	Win                fyne.Window
+	cases              Cases
+	ctx                context.Context
+	cancelBackupScreen context.CancelFunc
+	closeBackupPicker  func()
+	mobile             bool
 
 	loc  vault.Location
 	name string
@@ -66,7 +71,10 @@ func New(fa fyne.App, cases Cases) *App {
 		fa.Lifecycle().SetOnExitedForeground(func() { a.cases.Access.Background(a.ctx) })
 		fa.Lifecycle().SetOnEnteredForeground(func() {
 			go secureWindow()
-			if locked, err := a.cases.Access.Foreground(a.ctx); err == nil && locked {
+			if a.cases.CleanupBackupShares != nil {
+				go a.cases.CleanupBackupShares()
+			}
+			if locked, err := a.cases.Access.Foreground(a.ctx); err == nil && locked && a.lock != nil {
 				a.locked()
 			}
 		})

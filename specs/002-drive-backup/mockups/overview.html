@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault Backup · Requirements · Sandi</title>
+<style>
+@font-face{font-family:Plex;src:url(../../../internal/ui/fonts/IBMPlexSans-Regular.ttf)}
+@font-face{font-family:Plex;src:url(../../../internal/ui/fonts/IBMPlexSans-SemiBold.ttf);font-weight:600 800}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:#162029;font:16px/1.5 Plex,system-ui,sans-serif}
+header{background:#101820;color:#fff}
+.wrap{width:min(1220px,93vw);margin:auto}
+nav,.row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+nav{min-height:74px;border-bottom:1px solid #344249;padding:14px 0}
+nav div{display:flex;gap:12px;align-items:center}
+nav img{border-radius:9px}
+nav strong{font-size:20px}
+nav span{color:#b7c5ca;font-size:14px}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.2;letter-spacing:-1.6px;margin:32px 0 8px}
+h2{font-size:24px;letter-spacing:-.5px}
+header p{max-width:70ch;color:#cbd7de;padding-bottom:38px;font-size:17px}
+a{color:#08634d;font-weight:600;text-underline-offset:4px}
+nav a{color:#80edc6}
+a:focus-visible{outline:3px solid #449fff;outline-offset:4px}
+section{margin:32px 0 38px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+article{background:white;border:1px solid #d6e0e2;border-radius:16px;padding:22px}
+small{font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:600;color:#14664e}
+h3{font-size:21px;letter-spacing:-.4px;margin:6px 0 14px;line-height:1.25}
+ol{padding-left:22px;color:#384954}
+li{margin-bottom:6px;padding-left:3px}
+li::marker{color:#08795b;font-weight:600}
+article p{border-top:1px solid #dfe7e7;padding-top:13px;margin-top:18px;font-size:15px}
+article b{display:block;margin-bottom:3px}
+aside{padding:18px 22px;background:#dcf3e9;color:#103e32;border-radius:12px;margin-top:16px}
+a,aside{font-size:15px}
+.links{display:flex;gap:18px;flex-wrap:wrap}
+iframe{display:block;width:100%;border:1px solid #ced9da;border-radius:16px;height:840px;margin-top:14px;background:#fff}
+ul{padding-left:19px;margin-top:12px}
+footer{border-top:1px solid #d0dcde;padding:18px 0 36px;color:#52626a}
+@media(max-width:960px){.cards{grid-template-columns:1fr}article{padding:18px}h3{margin-bottom:10px}section{margin:24px 0}.links,.row{gap:10px 16px}}
+@media(max-width:600px){nav span{display:none}header p{font-size:16px;padding-bottom:24px}h1{margin-top:20px}iframe{height:855px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav aria-label="Overview"><div><img src="../../../Icon.png" width="34" height="34" alt=""><strong>Sandi</strong><span>002 / Product requirements</span></div><a href="#preview">Try the mockup ↓</a></nav>
+<h1>Vault Backup</h1>
+<p>Keep a dated, encrypted copy of your vault. Save it offline or send it to an app you trust. To use a saved version later, open a separate working copy.</p>
+</div></header>
+<main class="wrap">
+<section aria-labelledby="stories">
+<div class="row"><h2 id="stories">User stories</h2><div class="links"><a href="../diagrams/user-flows.html">User flows</a><a href="../diagrams/screen-flow.html">Screens</a><a href="../diagrams/vault-states.html">Vault states</a></div></div>
+<div class="cards">
+<article><small>01 · Desktop · P1</small><h3>Save a copy on my computer</h3>
+<ol><li>Unlock the vault and go to Settings.</li><li>Choose <strong>Save backup as…</strong> and pick a local or synced folder.</li><li>Save the file. To use Drive without its desktop app, upload it in a browser.</li></ol>
+<p><b>Acceptance criteria</b>Show the saved name and folder. Keep both copies if names collide. If a folder cannot safely create a new file, offer another local folder.</p></article>
+<article><small>02 · Android · P1</small><h3>Share or save on my phone</h3>
+<ol><li>In Settings, tap <strong>Share backup</strong>.</li><li>Choose Drive if available, then check the upload in Drive.</li><li>Offline or missing Drive? Use <strong>Save to device</strong> and confirm Downloads → Sandi.</li></ol>
+<p><b>Acceptance criteria</b>The chosen app gets temporary read access to one encrypted copy. Sandi never claims an upload succeeded. Local saving works independently.</p></article>
+<article><small>03 · All devices · P2</small><h3>Use an earlier version</h3>
+<ol><li>Keep the archive and make a local working copy.</li><li>Choose <strong>Open vault</strong> on Welcome. Select the file or its folder on Android.</li><li>Unlock with the password used when the backup was made.</li></ol>
+<p><b>Acceptance criteria</b>The copy opens offline with its original entries and settings. Edits stay in that copy. The next launch remembers it. Failed unlocks reveal no entries.</p></article>
+</div>
+<aside><strong>When to stop</strong> &nbsp; Resolve unsaved edits or external changes first. Locking cancels pending work. If a save is uncertain, check the folder before retrying. The original vault and its automatic previous version stay intact.</aside>
+</section>
+<section aria-labelledby="preview">
+<div class="row"><h2 id="preview">Desktop and Android preview</h2><a href="requirements.html">Open mockup separately ↗</a></div>
+<iframe title="Interactive Settings preview with sample data" src="requirements.html"></iframe>
+</section>
+<section aria-labelledby="criteria">
+<div class="row"><h2 id="criteria">How to verify the feature</h2><a href="../quickstart.md">Validation guide</a></div>
+<ul>
+<li><strong>SC-001</strong> · On each OS, at least 9 of 10 new users save locally in a minute and explain how to check the upload. When available, 9 of 10 on Android also reach their Drive destination in a minute.</li>
+<li><strong>SC-002</strong> · All six Android and desktop transfer directions preserve every saved field and setting. Editing the working copy leaves the archive unchanged.</li>
+<li><strong>SC-003</strong> · No overwrites, incomplete backups shown as complete, plaintext leaks or false upload claims in failure tests.</li>
+<li><strong>SC-004</strong> · At least 9 of 10 users per OS open a working copy within two minutes. All timed trials exclude transfer time.</li>
+</ul></section>
+</main>
+<footer class="wrap row"><span>Design preview · Sample data only</span><div class="links"><a href="../spec.md">Full specification</a><a href="../plan.md">Technical plan</a><a href="../tasks.md">Tasks</a></div></footer>
+</body></html>

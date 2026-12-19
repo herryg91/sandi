@@ -10,6 +10,7 @@
 # OUT.apk is not aligned or signed: run zipalign, then apksigner.
 #
 #   AAPT2        aapt2 from the Android build-tools (required)
+#   JAVA_HOME    JDK used by javac and d8 (required)
 #   ANDROID_JAR  android.jar of an installed SDK platform (required)
 #   TARGET_SDK   target SDK version (default 35)
 #   MIN_SDK      minimum SDK version (default 21, as the fyne tool)
@@ -41,4 +42,11 @@ rm -f "$out"
 "$AAPT2" link -o "$out" --manifest "$work/AndroidManifest.xml" -I "$ANDROID_JAR" \
 	--min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" "$work"/flat/*.flat
 
-(cd "$work/code" && unzip -q "$in" classes.dex 'lib/*' && zip -qrD "$out" classes.dex lib)
+(cd "$work/code" && unzip -q "$in" classes.dex 'lib/*')
+mkdir -p "$work/classes" "$work/dex"
+"$JAVA_HOME/bin/javac" -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$work/classes" \
+	"$root/scripts/android/BackupProvider.java"
+"$(dirname "$AAPT2")/d8" --release --min-api "$MIN_SDK" --lib "$ANDROID_JAR" --output "$work/dex" \
+	"$work/code/classes.dex" "$work/classes/io/github/herryg91/sandi"/BackupProvider*.class
+cp "$work/dex/classes.dex" "$work/code/classes.dex"
+(cd "$work/code" && zip -qrD "$out" classes.dex lib)

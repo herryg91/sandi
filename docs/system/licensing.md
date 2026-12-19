@@ -57,13 +57,17 @@ local Go patch release produces the same file as CI.
 
 ## Dependency licenses
 
-Every dependency must be compatible with GPL-3.0-or-later. CI checks this with
-`go-licenses` v2.0.1 and an allow-list:
+Every dependency must be compatible with GPL-3.0-or-later. CI runs `make licenses-check`
+with `go-licenses` v2.0.1 and this allowlist.
 
 `Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, Zlib, LGPL-2.1, LGPL-3.0, GPL-3.0, MPL-2.0`
 
 Anything else, including GPL-2.0-only, AGPL and proprietary licenses, fails the check (threat T62).
 A new dependency is justified in its plan, with its license (CONTRIBUTING.md).
+
+`go-text/render` v0.2.1 and `go-text/typesetting` v0.3.5 offer BSD-3-Clause or
+Unlicense. Sandi selects BSD-3-Clause. The check matches the reviewed root
+license file, module and version. It also checks licenses in subdirectories.
 
 The modules linked today, by license:
 

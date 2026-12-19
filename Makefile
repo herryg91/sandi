@@ -3,7 +3,7 @@ PKGS      := ./...
 THREATS   := 'Test(Leak|Tamper|Replace|SideLeak|Netguard|Passgen|Strength|Harden|Memseal)_'
 RUN_PREFS := $(shell mktemp -d 2>/dev/null || echo /tmp/sandi-run)
 
-.PHONY: test test-crypto test-threats test-crash lint nonet notices notices-check bench run build apk apk-check emulator apk-install mac-app mac-sign mac-check \
+.PHONY: test test-crypto test-threats test-crash lint nonet licenses-check notices notices-check bench run build apk apk-check emulator apk-install mac-app mac-sign mac-check \
 	release release-check release-mac release-windows release-android release-sums
 
 test:
@@ -26,6 +26,9 @@ lint:
 
 nonet:
 	$(GO) run ./scripts/nonet
+
+licenses-check:
+	$(GO) run ./scripts/licenses
 
 # THIRD_PARTY_NOTICES.txt: the license files of every linked module (research R8 of spec 002).
 notices:
@@ -87,13 +90,14 @@ apk-install:
 # icon, not debuggable.
 APK ?= Sandi.apk
 apk-check:
-	@out="$$("$(AAPT2_DIR)aapt2" dump permissions "$(APK)" | grep -i 'uses-permission' || true)"; \
-	if [ -n "$$out" ]; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
+	@out="$$("$(AAPT2_DIR)aapt2" dump permissions "$(APK)")" || { echo "apk-check: cannot inspect permissions"; exit 1; }; \
+	if echo "$$out" | grep -qi 'uses-permission'; then echo "APK declares permissions:"; echo "$$out"; exit 1; fi; \
 	badging="$$("$(AAPT2_DIR)aapt2" dump badging "$(APK)")" || exit 1; \
 	echo "$$badging" | grep -q "^targetSdkVersion:'$(TARGET_SDK)'" || { echo "apk-check: target SDK is not $(TARGET_SDK)"; exit 1; }; \
 	echo "$$badging" | grep -q "^application: label='Sandi' icon='res/mipmap" || { echo "apk-check: the app name or icon is missing"; exit 1; }; \
 	if echo "$$badging" | grep -q application-debuggable; then echo "apk-check: the APK is debuggable"; exit 1; fi; \
 	echo "apk-check: no permissions, target SDK $(TARGET_SDK), name and icon, not debuggable"
+	@sh scripts/check-android-backup.sh "$(AAPT2_DIR)aapt2" "$(APK)"
 
 # A macOS release: package the app, then sign it with the hardened runtime (research R21, T72).
 # SIGN_ID is a "Developer ID Application" identity from the keychain.
@@ -144,7 +148,7 @@ TARGET_SDK       ?= 35
 ANDROID_BUILD    = CGO_LDFLAGS="-Wl,-z,max-page-size=16384" ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)"
 # Of the fyne tool's APK only the code is kept: scripts/apk-relink.sh links the manifest, the icon
 # and TARGET_SDK with aapt2. The fyne tool writes target SDK 29, and its icon and name do not show.
-RELINK           = AAPT2="$(AAPT2_DIR)aapt2" ANDROID_JAR="$(ANDROID_JAR)" TARGET_SDK=$(TARGET_SDK) sh scripts/apk-relink.sh
+RELINK           = JAVA_HOME="$(JAVA_HOME)" AAPT2="$(AAPT2_DIR)aapt2" ANDROID_JAR="$(ANDROID_JAR)" TARGET_SDK=$(TARGET_SDK) sh scripts/apk-relink.sh
 ANDROID_TOOLS_CHECK = test -x "$(AAPT2_DIR)aapt2" || { echo "no aapt2 in the Android build-tools of $(ANDROID_HOME)"; exit 1; }; \
 	test -f "$(ANDROID_JAR)" || { echo "no android.jar: install an SDK platform (Android Studio, SDK Manager)"; exit 1; }; \
 	test -x "$(JAVA_HOME)/bin/java" || { echo "no Java runtime for apksigner; set JAVA_HOME (Android Studio has one)"; exit 1; }

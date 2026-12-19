@@ -67,6 +67,13 @@ account recovery, Sandi is not the right tool yet.
 
 **Platforms**: macOS, Windows and Linux today. Android is in progress.
 
+## Vault backup
+
+Open **Settings** to save a dated encrypted copy. Desktop can save to a local or
+supported synced folder. Android offers **Share backup** and **Save to device**.
+Use **Open vault** on a separate working copy to use an earlier version. See
+[the backup guide](docs/features/backup.md).
+
 ## How it works
 
 ```mermaid
@@ -171,7 +178,8 @@ leave it.
 
 ## Build and run
 
-You need Go 1.26.5 and a C toolchain (Fyne uses CGO); on Linux also `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`.
+You need Go 1.27.5 and a C toolchain because Fyne uses CGO. On Linux, also install
+`libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`.
 
 ```sh
 make build   # a desktop binary, ./sandi
