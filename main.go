@@ -18,6 +18,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/syslock"
 	"github.com/herryg91/sandi/internal/ui"
 	"github.com/herryg91/sandi/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
 )
@@ -41,9 +42,11 @@ func main() {
 	clip := newClipboard(fa)
 
 	ui.Run(fa, ui.Cases{
-		Access:      access.New(vaultDomain, prefDomain, clip),
-		Safekeeping: safekeeping.New(vaultDomain, prefDomain, clip),
-		Setting:     setting.New(vaultDomain),
-		Watcher:     syslock.New(),
+		Access:              access.New(vaultDomain, prefDomain, clip),
+		Safekeeping:         safekeeping.New(vaultDomain, prefDomain, clip),
+		Setting:             setting.New(vaultDomain),
+		Backup:              backup.New(vaultDomain),
+		Watcher:             syslock.New(),
+		CleanupBackupShares: cleanupBackupShares,
 	})
 }

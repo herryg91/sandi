@@ -2,6 +2,8 @@
 
 **Spec**: Story 7 · **Screen**: Settings
 
+Use the Backup section to save or share an encrypted copy. See [Back up a vault](backup.md).
+
 ## What it does
 
 Sets how the vault behaves. Settings are saved **inside the vault file**, so they apply on every

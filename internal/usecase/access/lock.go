@@ -67,6 +67,9 @@ func (u *usecase) Foreground(_ context.Context) (bool, error) {
 	u.backgroundAt = time.Time{}
 	u.mu.Unlock()
 	state := u.vault.State()
+	if state == vault.StateLocked {
+		return true, nil
+	}
 	if since.IsZero() || time.Since(since) <= BackgroundGrace || (state != vault.StateUnlocked && state != vault.StateConflict) {
 		return false, nil
 	}

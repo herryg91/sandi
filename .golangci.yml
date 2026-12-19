@@ -65,6 +65,10 @@ linters:
           files:
             - "**/internal/usecase/**"
           deny:
+            - pkg: "github.com/herryg91/sandi/internal/pkg/androidx"
+              desc: "Android I/O lives in adapters (Principle VIII)"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/saf"
+              desc: "Android I/O lives in adapters (Principle VIII)"
             - pkg: "fyne.io"
               desc: "usecases do not know the UI toolkit (Principle VIII)"
             - pkg: "github.com/herryg91/sandi/internal/ui"
@@ -89,6 +93,10 @@ linters:
             - "**/internal/domain/**"
             - "!**/internal/domain/*/repository/**"
           deny:
+            - pkg: "github.com/herryg91/sandi/internal/pkg/androidx"
+              desc: "Android I/O lives in adapters (Principle VIII)"
+            - pkg: "github.com/herryg91/sandi/internal/pkg/saf"
+              desc: "Android I/O lives in adapters (Principle VIII)"
             - pkg: "fyne.io"
               desc: "domains are pure (Principle VIII)"
             - pkg: "os$"

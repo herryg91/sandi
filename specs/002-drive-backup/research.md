@@ -64,23 +64,24 @@ and checking the sync client as user choices.
 
 ## R4. Android local storage
 
-**Decision.** Reuse the system folder picker for the local authority checked by
-[saf.Child](../../internal/pkg/saf/location.go). Use a writable subfolder such as
-Documents/Backups. [Android restricts certain folder selections](https://developer.android.com/training/data-storage/shared/documents-files).
-Use only the granted destination and preserve pre-existing working-folder access.
-Avoid persisting additional grants for a one-off save. Account for any read grant
-persisted by the picker itself.
+**Decision.** Use Android 10+ MediaStore Downloads to publish one new backup in
+Downloads → Sandi. Insert an app-owned pending item, write and flush the data,
+check the bytes, then publish that item and query its actual name. MediaStore
+handles name collisions. Never open an existing destination for writing.
+Delete only this action's pending item on failure before publication. Preserve
+the existing SAF grants and use them to read the working vault without recovery.
 
-**Reason.** [SAF operations](../../internal/pkg/saf/saf_android.go) return document
-identities and display names. Use an exclusively allocated random staging document,
-sync, verify staged bytes, and rename to a free dated name on supported local storage.
-Validate actual identity, name, size and bytes before reporting success. Require
-device evidence for collision handling, including a competing creator. Refuse unsafe
-providers. A rename capability flag alone cannot establish no-replace semantics.
+**Reason.** The
+[Android file provider](https://android.googlesource.com/platform/frameworks/base/+/5d8e1b2adf0a8d59ea51eadc8d7f2e2ca093a204/core/java/com/android/internal/content/FileSystemProvider.java)
+selects a unique filename before calling rename. That sequence cannot guarantee
+an exclusive move against a competing creator.
+[MediaStore pending items](https://developer.android.com/reference/android/provider/MediaStore.MediaColumns#IS_PENDING)
+give the OS responsibility for allocating the output and keep unfinished data
+out of normal views. A predictable folder works offline without another grant.
 
-**Alternatives.** [Journal](../../internal/pkg/filestore/journal.go) supports replacing
-the working vault and manages sibling files. A backup must never touch those files.
-A single writable document can expose partial data. Drive tree access is unnecessary.
+**Alternatives.** A SAF folder or writable document cannot meet the publication
+contract across providers. The ordinary journal can replace sibling files.
+Cloud destinations remain available via Share and through the user's file manager.
 
 ## R5. Android sharing
 

@@ -23,6 +23,14 @@ phone's own storage (internal storage or an SD card).
   another device is copied into a folder on the phone first.
 - **A new vault instead**: on Welcome, **Create new vault**.
 
+## Open a working copy of a backup
+
+Download or duplicate the archived `.sandi` file to a separate working location.
+On Android, put the copy in a local folder and select that folder in **Open vault**.
+Unlock with the master password from when the backup was made. The last file you
+successfully unlock is the one offered on the next launch. Edits apply to that
+working file. See [Back up a vault](backup.md).
+
 ## Messages
 
 | Case | Message |

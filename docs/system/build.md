@@ -13,7 +13,7 @@ How to build Sandi and run its checks. The design and the reasons are in
 | golangci-lint | v2 | `make lint` |
 | fyne tool | `go install fyne.io/tools/cmd/fyne@v1.7.5` | `make apk` |
 | Android SDK with build-tools and a platform (35 or later), NDK r27 | `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_JAR` | `make apk`, `make apk-check` |
-| Java (Android Studio's is enough) | `JAVA_HOME` | `make apk` and `make release-android` (`apksigner`) |
+| JDK with javac (Android Studio's is enough) | `JAVA_HOME` | `make apk` and `make release-android` (`apksigner`) |
 
 ## Make targets
 
@@ -43,7 +43,8 @@ How to build Sandi and run its checks. The design and the reasons are in
 On pull requests and pushes to main, the Android job builds a test arm64 APK and
 runs `make apk-check` on the final signed file as well as the relinked package.
 The check fails if permission inspection fails or the APK requests any permission,
-including `android.permission.INTERNET`. The job uses a debug key and needs no
+including `android.permission.INTERNET`. The check also verifies provider flags and both the provider and Fyne activity
+in DEX. Relinking needs javac, d8 and dexdump. The job uses a debug key and needs no
 release credentials.
 
 ## Release builds

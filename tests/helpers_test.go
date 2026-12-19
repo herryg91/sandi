@@ -21,6 +21,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/filestore"
 	"github.com/herryg91/sandi/internal/ui"
 	"github.com/herryg91/sandi/internal/usecase/access"
+	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
 )
@@ -43,6 +44,15 @@ func start(t *testing.T) *harness {
 
 // startIn runs another app instance on the same preferences, like a second launch.
 func startIn(t *testing.T, fa fyne.App, home string) *harness {
+	if _, queued := fa.(*queuedTestApp); !queued {
+		wrapped := &queuedTestApp{App: fa, driver: &queuedTestDriver{Driver: fa.Driver()}}
+		fyne.SetCurrentApp(wrapped)
+		t.Cleanup(func() {
+			wrapped.driver.drain()
+			fyne.SetCurrentApp(wrapped.App)
+		})
+		fa = wrapped
+	}
 	clip := clipboard.NewDesktop(fa.Clipboard())
 	v := vault.New(vault_repository.New(filestore.Desktop{}))
 	p := preference.New(preference_repository.New(fa.Preferences()))
@@ -50,6 +60,7 @@ func startIn(t *testing.T, fa fyne.App, home string) *harness {
 		Access:      access.New(v, p, clip),
 		Safekeeping: safekeeping.New(v, p, clip),
 		Setting:     setting.New(v),
+		Backup:      backup.New(v),
 	})
 	a.Start()
 	return &harness{t: t, app: a, fa: fa, home: home}
@@ -57,6 +68,7 @@ func startIn(t *testing.T, fa fyne.App, home string) *harness {
 
 // objects lists everything on the window and its dialogs, depth first.
 func (h *harness) objects() []fyne.CanvasObject {
+	h.fa.(*queuedTestApp).driver.drain()
 	var out []fyne.CanvasObject
 	var stack []fyne.CanvasObject
 	c := h.app.Win.Canvas()
@@ -206,7 +218,11 @@ func (h *harness) waitShows(text string) {
 func (h *harness) waitTitle(title string) {
 	h.t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
-	for h.app.Win.Title() != title {
+	for {
+		h.fa.(*queuedTestApp).driver.drain()
+		if h.app.Win.Title() == title {
+			return
+		}
 		if time.Now().After(deadline) {
 			h.t.Fatalf("the window title stayed %q, want %q", h.app.Win.Title(), title)
 		}

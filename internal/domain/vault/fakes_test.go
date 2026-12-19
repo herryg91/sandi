@@ -10,6 +10,7 @@ import (
 
 // fakeRepo seals by prefixing the owner, so a wrong owner is caught without crypto.
 type fakeRepo struct {
+	backup    func(vault.BackupOperation) (vault.Location, error)
 	saved     []vault.Vault
 	saveErr   error
 	disk      vault.Vault
@@ -75,3 +76,7 @@ func (f *fakeRepo) NewEntryID() (vault.EntryID, error) {
 	return vault.EntryID{f.nextID}, nil
 }
 func (f *fakeRepo) Close() { f.closed++ }
+
+func (f *fakeRepo) Backup(_ context.Context, op vault.BackupOperation) (vault.Location, error) {
+	return f.backup(op)
+}

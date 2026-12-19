@@ -13,6 +13,7 @@ are in [specs/](../specs/).
 - [Locking](features/locking.md)
 - [Changed on another device](features/conflicts.md)
 - [Settings](features/settings.md)
+- [Back up a vault](features/backup.md)
 
 ## How it works
 
@@ -20,6 +21,7 @@ are in [specs/](../specs/).
 - [Secrets in memory: sealing and process hardening](howitwork/sealing.md)
 - [Unlock](howitwork/unlock.md)
 - [Save](howitwork/save.md)
+- [How vault backup works](howitwork/backup.md)
 - [Clipboard](howitwork/clipboard.md)
 - [Auto-lock](howitwork/auto-lock.md)
 

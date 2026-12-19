@@ -27,7 +27,7 @@ working copy through the existing **Open vault** action.
 | Platform | From Settings | To use a backup later |
 | --- | --- | --- |
 | macOS, Windows, Linux | **Save backup as…** to a supported local or synced folder | Download or copy the file, then select the working copy in **Open vault**. |
-| Android | **Share backup** to Drive or another app, or **Save to device** offline | Put a copy in a local folder, then choose that folder in **Open vault**. |
+| Android | **Share backup** to Drive or another app, or **Save to device** to Downloads → Sandi | Put a copy in a local folder, then choose that folder in **Open vault**. |
 
 ### User Story 1 — Save a copy on desktop (P1)
 
@@ -61,7 +61,7 @@ phone, send a sample to Drive and retrieve it elsewhere. Repeat in airplane mode
 2. **Given** the share menu, **when** I dismiss it or cancel in the receiving app,
    **then** Sandi makes no success claim. I can retry or save locally.
 3. **Given** no compatible receiver or no connection, **when** I choose **Save to
-   device**, **then** I can save in an eligible local folder and see the actual path.
+   device**, **then** I can save to Downloads → Sandi and see the actual name and location.
    Neither route requires granting Sandi access to a Drive folder.
 
 ### User Story 3 — Use a saved version with Open vault (P2)
@@ -109,7 +109,7 @@ I want to use my backup on this device or another device, even if the original i
 - **FR-005** — Android must offer the system share menu with temporary, read-only
   access to just one encrypted copy for the selected recipient. Never share the
   working file, its folder, or future versions.
-- **FR-006** — Android must also support saving to a local device folder independently
+- **FR-006** — Android must also support saving to Downloads → Sandi independently
   of sharing. All platforms must support offline local backup.
 - **FR-007** — Confirm only a completed file save with the actual filename and
   location. For sharing, direct the user to check the receiving app. Never claim

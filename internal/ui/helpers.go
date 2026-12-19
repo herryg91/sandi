@@ -68,6 +68,15 @@ func shortPath(loc vault.Location) string {
 // left this way is not unsaved work: blanking its fields fires their OnChanged, which marks the
 // form dirty, so dirty is cleared after. locked reads dirty before it calls wipe.
 func (a *App) wipe() {
+	if a.cancelBackupScreen != nil {
+		a.cancelBackupScreen()
+		a.cancelBackupScreen = nil
+	}
+	if a.closeBackupPicker != nil {
+		closePicker := a.closeBackupPicker
+		a.closeBackupPicker = nil
+		closePicker()
+	}
 	for _, e := range a.secrets {
 		e.SetText("")
 	}

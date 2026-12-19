@@ -8,9 +8,9 @@ Android cache copy. No schema, format, entry, master password or preference chan
 | Object | Owner and fields | Lifetime and rules |
 | --- | --- | --- |
 | Saved revision | Vault domain owns session generation, mutation revision and retained-edits flag. Repository owns location and last verified SHA-256. | A successful open or create starts a clean generation. Invalidate pending requests when an edit starts, a conflict arises, a vault closes or the session changes. |
-| Backup request | Domain owns opaque one-use ID, generation, revision, route, suggested name and cancellation state. | At most one pending request. A local request accepts one chosen folder. A share request accepts none. Never persist the request. |
+| Backup request | Domain owns opaque one-use ID, generation, revision, route, suggested name and cancellation state. | At most one pending request. A local request accepts one destination. Desktop users choose a folder and Android confirms Downloads → Sandi. A share request accepts none. Never persist the request. |
 | Snapshot | Repository owns encrypted bytes, length and digest for one read. | At most [MaxFileSize](../../internal/pkg/cryptobox/header.go) (64 MiB). Reject overflow, short or changed reads. Release buffers on all exits. No key or plaintext references. |
-| Local output | Storage adapter owns staging identity, destination folder, proposed basename, actual basename and returned location. | Move only its own complete staging file to a fresh name. The result is independent of the working vault. |
+| Local output | Storage adapter owns staging identity, destination folder, proposed basename, actual basename and returned location. | Publish only the complete staging file. Desktop moves to a fresh name. Android publishes its own pending Downloads item. The result is independent of the working vault. |
 | Shared output | Android adapter owns an opaque token, private ciphertext, safe display name, byte count and expiry. | One URI resolves to one completed, immutable file. No folder listing, path input or reference to the live vault. |
 | Result | Usecase returns local save with actual location, chooser launched, cancelled, or a stable error. | Never record a remote outcome. Discard stale UI results, including after same-path re-unlock. |
 
@@ -56,7 +56,7 @@ may change the active location.
 ## Naming
 
 Use local time at request creation and a fixed ASCII pattern
-`Sandi-YYYY-MM-DD-HHmm.sandi`. For local collisions append ` (2)`, ` (3)` and so on
+`Sandi-YYYY-MM-DD-HHmm.sandi`. For desktop collisions append ` (2)`, ` (3)` and so on
 before the extension. Try at most 100 candidates including the original name.
 On exhaustion, stop and offer another folder. Reject separators, traversal and unexpected extensions.
 The folder is a separate input. Only the recipient controls the final remote name.

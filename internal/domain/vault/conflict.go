@@ -26,6 +26,7 @@ func (v *vault) ReloadTheirs(ctx context.Context) (string, error) {
 	v.data = data
 	v.pending = Vault{}
 	v.pendingDesc = ""
+	v.retainedEdits = false
 	v.state = StateUnlocked
 	v.lastActive = time.Now()
 	return dropped, nil
@@ -44,6 +45,7 @@ func (v *vault) KeepMine(ctx context.Context) error {
 	v.data = v.pending
 	v.pending = Vault{}
 	v.pendingDesc = ""
+	v.retainedEdits = false
 	v.state = StateUnlocked
 	v.lastActive = time.Now()
 	return nil
@@ -64,6 +66,7 @@ func (v *vault) SaveCopy(ctx context.Context) (Location, error) {
 	v.data = v.pending
 	v.pending = Vault{}
 	v.pendingDesc = ""
+	v.retainedEdits = false
 	v.state = StateUnlocked
 	v.lastActive = time.Now()
 	return loc, nil

@@ -13,7 +13,7 @@ selection alone. Users can open a separate working copy through existing Open va
 | --- | --- | --- |
 | Desktop | Save backup as… | Create a new file in a folder supporting atomic no-replace moves. Offer another local folder and browser guidance if unsupported. |
 | Android | Share backup | Launch of the system chooser with a temporary read grant for one encrypted snapshot. |
-| Android | Save to device | Creation of a new encrypted file in an eligible local folder, even offline. |
+| Android | Save to device | Create a new encrypted file in Downloads → Sandi, even offline. |
 
 Drive is one possible recipient. No Drive SDK, OAuth, remote status tracking,
 background synchronization, entry conversion or in-place replacement.
@@ -80,8 +80,8 @@ no-overwrite, lock, URI isolation or no-network test blocks the affected impleme
 | `internal/usecase/backup/` | Coordinate local request, confirmation, cancellation and Android share. Return display-safe outcomes. |
 | `internal/domain/vault/` | Track retained edits and operation lifetime, bind authorization to a clean, current session and invalidate it on changes. |
 | `internal/domain/vault/repository/vault_repository/` | Compare bounded source bytes with session fingerprint without opening secrets. Dispatch the verified copy to storage. |
-| `internal/pkg/filestore/`, `internal/pkg/saf/` | Add read-only source access, no-replace desktop publication and isolated Android document creation. Keep working-file journal semantics. |
-| `internal/pkg/androidx/`, `scripts/android/BackupProvider.java` | Foreground chooser bridge, private snapshot access and minimal Android provider. |
+| `internal/pkg/filestore/`, `internal/pkg/saf/` | Add read-only source access, no-replace desktop publication and Android MediaStore pending downloads. Keep working-file journal semantics. |
+| `internal/pkg/androidx/`, `scripts/android/BackupProvider.java` | Foreground chooser bridge, private snapshot access and minimal Android provider and MediaStore bridge. |
 | `AndroidManifest.xml`, `scripts/apk-relink.sh`, `Makefile`, `.github/workflows/ci.yml` | Package the provider in both variants. Keep the arm64 APK job on pull requests and main pushes. Reject extra permissions or inspection errors and extend the check to the provider and DEX. |
 | `internal/pkg/apperror/`, `tests/`, package tests | Stable backup errors, headless flows, failure injection, lifecycle and security regressions. |
 | `docs/` | At implementation update feature guide, threat model, platform/build notes and index with observed behavior and limits. |

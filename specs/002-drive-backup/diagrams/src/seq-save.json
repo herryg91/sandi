@@ -98,7 +98,7 @@
       "from": "ui",
       "to": "uc",
       "y": 333,
-      "label": "Confirm folder",
+      "label": "Confirm destination",
       "variant": "emphasis"
     },
     {

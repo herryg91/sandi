@@ -131,8 +131,8 @@
       "col": 2,
       "id": "folder",
       "type": "external",
-      "label": "Pick local folder",
-      "sublabel": "Documents / Backups"
+      "label": "Confirm local save",
+      "sublabel": "Downloads / Sandi"
     },
     {
       "lane": "lane2",

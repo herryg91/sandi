@@ -51,8 +51,8 @@
       "col": 2,
       "id": "picker",
       "type": "external",
-      "label": "Folder picker",
-      "sublabel": "Choose location"
+      "label": "Choose or confirm",
+      "sublabel": "Desktop folder or Downloads"
     },
     {
       "lane": "lane0",

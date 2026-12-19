@@ -266,7 +266,7 @@ code{font-size:12px;line-height:1.55;overflow-wrap:anywhere;color:var(--ink)}
     <div class="stack tight"><small>File name</small><code data-text="file"></code></div>
   </div>
   <div class="actions">
-    <button class="plain" data-go="picker">Back</button><button data-go="settings">Cancel</button>
+    <button class="plain" data-go="picker" data-show="desktop">Back</button><button data-go="settings">Cancel</button>
     <button class="key" data-go="saved">Save</button>
   </div>
 </template>
@@ -326,7 +326,7 @@ function createPreview(root) {
   let state
   let saves = 0
 
-  const localFolder = phone ? 'Documents › Backups' : 'Downloads'
+  const localFolder = phone ? 'Downloads › Sandi' : 'Downloads'
 
   function syncedFolder() {
     return !phone && options.os === 'Linux' ? 'Synced / Backups' : 'My Drive › Backups'
@@ -358,7 +358,7 @@ function createPreview(root) {
               : 'To upload it, open drive.google.com in your browser and choose New → File upload.'
     const values = {
       vault, file, location, localFolder, driveFolder: syncedFolder(), backupHint, uploadHelp,
-      picker: (phone ? 'Android' : options.os) + ' file picker',
+      picker: phone ? 'Save to device' : options.os + ' file picker',
       pickerHint: storageHint + pickerHint,
       localHint: phone ? 'On this device' : 'On this computer',
       selected: [location, file].join(separator),
@@ -396,7 +396,8 @@ function createPreview(root) {
       case 'save':
       case 'share':
         state = {
-          screen: action === 'share' ? 'share' : 'picker',
+          screen: action === 'share' ? 'share' : phone ? 'files' : 'picker',
+          location: phone && action === 'save' ? localFolder : undefined,
           file: 'Sandi-2026-12-19-1430' + (saves ? ' (' + (saves + 1) + ')' : '') + '.sandi'
         }
         break

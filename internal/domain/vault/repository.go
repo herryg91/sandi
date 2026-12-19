@@ -5,6 +5,7 @@ import "context"
 // IRepositoryVault is the encrypted vault file. It holds the session: location, sealed master password,
 // session key and the file fingerprint (contracts/usecases.md).
 type IRepositoryVault interface {
+	Backup(context.Context, BackupOperation) (Location, error)
 	// Inspect reads the header only and returns the file's display name.
 	Inspect(ctx context.Context, loc Location) (name string, err error)
 	Create(ctx context.Context, loc Location, master []byte, v Vault) error

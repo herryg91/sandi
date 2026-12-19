@@ -25,6 +25,7 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 	data := Vault{Settings: DefaultSettings}
 	v.mu.Lock()
 	closes := v.closes
+	v.backup = nil
 	v.mu.Unlock()
 	if err := v.repo.Create(ctx, loc, master, data); err != nil {
 		return err
@@ -36,6 +37,9 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 		v.repo.Close()
 		return errLocked
 	}
+	v.revision++
+	v.backup = nil
+	v.retainedEdits = false
 	v.loc = loc
 	v.data = data
 	v.state = StateUnlocked
@@ -53,6 +57,8 @@ func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
 	}
 	v.repo.Close()
 	v.closes++
+	v.backup = nil
+	v.retainedEdits = false
 	v.data = Vault{}
 	v.pending = Vault{}
 	v.pendingDesc = ""
@@ -66,6 +72,7 @@ func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
 	defer v.opening.Unlock()
 	v.mu.Lock()
 	closes := v.closes
+	v.backup = nil
 	v.mu.Unlock()
 	data, err := v.repo.Open(ctx, loc, master)
 	if err != nil {
@@ -78,6 +85,9 @@ func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
 		v.repo.Close()
 		return errLocked
 	}
+	v.revision++
+	v.backup = nil
+	v.retainedEdits = false
 	v.loc = loc
 	v.data = data
 	v.state = StateUnlocked
@@ -115,6 +125,8 @@ func (v *vault) Lock() {
 	defer v.mu.Unlock()
 	v.repo.Close()
 	v.closes++
+	v.backup = nil
+	v.retainedEdits = false
 	v.data = Vault{}
 	v.pending = Vault{}
 	v.pendingDesc = ""

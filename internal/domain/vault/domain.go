@@ -18,6 +18,9 @@ type IVault interface {
 	Location() Location
 	LastActive() time.Time
 	Touch()
+	BeginBackup(ctx context.Context, draftChanged, share bool) (BackupRequest, error)
+	FinishBackup(ctx context.Context, id uint64, folder Location) (Location, error)
+	CancelBackup(id uint64)
 
 	Summaries(query string) ([]EntrySummary, error)
 	Entry(id EntryID) (Entry, error)
@@ -49,8 +52,12 @@ type vault struct {
 	// opening runs one Open or Create at a time. Their key derivation takes about a second and
 	// runs without mu, so State, which the UI reads every second on its main thread, never waits
 	// for it. closes counts locks and new locations: an Open that finishes after one does not unlock.
-	opening sync.Mutex
-	closes  uint64
+	opening       sync.Mutex
+	closes        uint64
+	revision      uint64
+	retainedEdits bool
+	backupID      uint64
+	backup        *pendingBackup
 }
 
 func New(repo IRepositoryVault) IVault {

@@ -29,10 +29,13 @@ func (v *vault) find(id EntryID) (int, error) {
 
 // save writes next through the repository and moves the state on; the caller holds v.mu (data-model.md "Session states").
 func (v *vault) save(ctx context.Context, next Vault, desc string) error {
+	v.revision++
+	v.backup = nil
 	v.state = StateSaving
 	err := v.repo.Save(ctx, next)
 	switch {
 	case err == nil:
+		v.retainedEdits = false
 		v.data = next
 		v.state = StateUnlocked
 	case apperror.Is(err, apperror.VaultChangedOnDisk):
@@ -40,6 +43,7 @@ func (v *vault) save(ctx context.Context, next Vault, desc string) error {
 		v.pendingDesc = desc
 		v.state = StateConflict
 	case apperror.Is(err, apperror.VaultSaveFailed), apperror.Is(err, apperror.VaultNoWritePermission):
+		v.retainedEdits = true
 		// The write failed: the change stays in memory until the vault locks (FR-024).
 		v.data = next
 		v.state = StateUnlocked

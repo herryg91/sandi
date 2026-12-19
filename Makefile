@@ -94,6 +94,7 @@ apk-check:
 	echo "$$badging" | grep -q "^application: label='Sandi' icon='res/mipmap" || { echo "apk-check: the app name or icon is missing"; exit 1; }; \
 	if echo "$$badging" | grep -q application-debuggable; then echo "apk-check: the APK is debuggable"; exit 1; fi; \
 	echo "apk-check: no permissions, target SDK $(TARGET_SDK), name and icon, not debuggable"
+	@sh scripts/check-android-backup.sh "$(AAPT2_DIR)aapt2" "$(APK)"
 
 # A macOS release: package the app, then sign it with the hardened runtime (research R21, T72).
 # SIGN_ID is a "Developer ID Application" identity from the keychain.
@@ -144,7 +145,7 @@ TARGET_SDK       ?= 35
 ANDROID_BUILD    = CGO_LDFLAGS="-Wl,-z,max-page-size=16384" ANDROID_HOME="$(ANDROID_HOME)" ANDROID_NDK_HOME="$(ANDROID_NDK_HOME)"
 # Of the fyne tool's APK only the code is kept: scripts/apk-relink.sh links the manifest, the icon
 # and TARGET_SDK with aapt2. The fyne tool writes target SDK 29, and its icon and name do not show.
-RELINK           = AAPT2="$(AAPT2_DIR)aapt2" ANDROID_JAR="$(ANDROID_JAR)" TARGET_SDK=$(TARGET_SDK) sh scripts/apk-relink.sh
+RELINK           = JAVA_HOME="$(JAVA_HOME)" AAPT2="$(AAPT2_DIR)aapt2" ANDROID_JAR="$(ANDROID_JAR)" TARGET_SDK=$(TARGET_SDK) sh scripts/apk-relink.sh
 ANDROID_TOOLS_CHECK = test -x "$(AAPT2_DIR)aapt2" || { echo "no aapt2 in the Android build-tools of $(ANDROID_HOME)"; exit 1; }; \
 	test -f "$(ANDROID_JAR)" || { echo "no android.jar: install an SDK platform (Android Studio, SDK Manager)"; exit 1; }; \
 	test -x "$(JAVA_HOME)/bin/java" || { echo "no Java runtime for apksigner; set JAVA_HOME (Android Studio has one)"; exit 1; }

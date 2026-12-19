@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
@@ -30,6 +31,13 @@ func (a *App) Settings() {
 	lower := NewChip("a–z", s.Generator.Lower, nil)
 	digits := NewChip("0–9", s.Generator.Digits, nil)
 	symbols := NewChip("!@#", s.Generator.Symbols, nil)
+	draftChanged := func() bool {
+		return strings.TrimSpace(autoLock.Text) != strconv.Itoa(int(s.AutoLock/time.Minute)) ||
+			strings.TrimSpace(clip.Text) != strconv.Itoa(int(s.ClipboardClear/time.Second)) ||
+			strings.TrimSpace(length.Text) != strconv.Itoa(s.Generator.Length) ||
+			upper.On != s.Generator.Upper || lower.On != s.Generator.Lower ||
+			digits.On != s.Generator.Digits || symbols.On != s.Generator.Symbols
+	}
 	errL := NewText(TextError, "").Wrap()
 	save := NewButton("Save", ButtonKey, func() {
 		// A field that is not a number reads as 0, which the range check refuses with its message.
@@ -50,13 +58,24 @@ func (a *App) Settings() {
 			a.notify("Not saved", msg)
 		}
 	})
+	var characters fyne.CanvasObject = container.New(row{gap: space2}, upper, lower, digits, symbols)
+	if a.mobile {
+		characters = container.NewGridWithColumns(2, upper, lower, digits, symbols)
+	}
+	field := func(label string, control fyne.CanvasObject) fyne.CanvasObject {
+		return container.New(column{gap: space2}, NewText(TextLabel, label).Wrap(), control)
+	}
 	panel := container.New(column{gap: space4},
 		NewText(TextTitle, "Settings"),
-		NewField("Vault file", NewText(TextPath, shortPath(a.loc)).Wrap()),
-		NewField("Auto-lock after (1–60 minutes)", NewInput(autoLock, nil, NewText(TextMuted, "min"))),
-		NewField("Clear clipboard after (10–30 seconds)", NewInput(clip, nil, NewText(TextMuted, "s"))),
-		NewField("Generator default length (8–128)", NewInput(length, nil, nil)),
-		NewField("Generator default characters", container.New(row{gap: space2}, upper, lower, digits, symbols)),
+		field("Vault file", NewText(TextPath, shortPath(a.loc)).Wrap()),
+		a.backupSection(backupSurface{
+			saveLabel: backupSaveLabel, sharing: backupShareAvailable, openHint: backupOpenHint,
+			uploadHint: backupUploadHint, pick: a.pickBackupFolder,
+		}, draftChanged),
+		field("Auto-lock after (1–60 minutes)", NewInput(autoLock, nil, NewText(TextMuted, "min"))),
+		field("Clear clipboard after (10–30 seconds)", NewInput(clip, nil, NewText(TextMuted, "s"))),
+		field("Generator default length (8–128)", NewInput(length, nil, nil)),
+		field("Generator default characters", characters),
 		NewText(TextCaption, "Saved inside the encrypted vault: the same on every device.").Wrap(),
 		errL,
 		container.New(row{gap: space3}, save, NewButton("Cancel", ButtonDefault, a.Main)),

@@ -15,6 +15,7 @@ import (
 // existing name is refused.
 func (a *App) Create() {
 	a.wipe()
+	a.lock = nil
 	a.Win.SetTitle("Sandi")
 	folder := startFolder()
 	name := "Passwords.sandi"

@@ -11,7 +11,7 @@ on a narrow phone. Disable repeated taps while the request is pending.
 
 | Action | Proposed backup usecase method | Visible outcome |
 | --- | --- | --- |
-| Save backup as… (desktop) or Save to device (Android) | `BeginLocal(ctx, draftChanged)` | Return the name and request ID. Keep the request pending through folder selection. |
+| Save backup as… (desktop) or Save to device (Android) | `BeginLocal(ctx, draftChanged)` | Return the name and request ID. Keep the request pending through desktop folder selection or Android local confirmation. |
 | Confirm folder | `SaveLocal(ctx, id, folder)` | Actual saved path and optional upload guidance, or a safe retry. |
 | Dismiss picker or leave the form | `Cancel(ctx, id)` | Invalidate only this request. No completion banner. |
 | Share backup (Android) | `Share(ctx, draftChanged)` | Launch Android Share for one ciphertext file. Check the receiving app for upload status. |
@@ -49,10 +49,14 @@ SaveCopy, Close or SetLastVault. No UI or usecase receives file contents.
   and tamper checks. No conversion, manifest, adjacent backup or key file.
 - Choose folders without acquiring writable handles to existing files. Stage
   exclusively under an unrelated temporary name, flush, close and publish as
-  described in [R3 and R4](../research.md). A writable folder is eligible only
+  described in [R3](../research.md#r3-local-publication-on-desktop). A desktop folder is eligible only
   with same-folder, atomic, no-replace publication. On unsupported storage offer
-  another local folder and browser upload guidance on desktop.
-- Retry only after confirmed non-publication due to an occupied name. Follow the
+  another local folder and browser upload guidance.
+- Android confirms Downloads → Sandi. Insert an app-owned pending download, write
+  and verify the complete bytes, and then publish that new item. Return the
+  provider's filename. The working folder and its grant remain untouched.
+  The provider resolves collisions on this route. See [R4](../research.md#r4-android-local-storage).
+- Desktop retries only after confirmed non-publication due to an occupied name. Follow the
   [candidate limit](../data-model.md#naming) and reauthorize each attempt. Preserve
   source, siblings, links, previous versions and other writers' output. No fallback
   to overwrite. An interrupted operation may
@@ -74,9 +78,9 @@ Map raw provider, path and platform exceptions at the adapter boundary.
 | `VAULT_NOT_FOUND` or `VAULT_UNREADABLE` | Check file availability and access. |
 | `VAULT_FOLDER_NOT_LOCAL` | Choose a device folder on Android. |
 | `BACKUP_FOLDER_UNSUPPORTED` | This folder cannot safely create a new backup. Choose another local folder. |
-| `BACKUP_SAVE_FAILED` | Check space and permissions or choose another folder. |
-| `BACKUP_UNCONFIRMED` | Check the destination before retrying. |
-| `BACKUP_SHARE_UNAVAILABLE` | Try Share again or use Save to device. |
+| `BACKUP_SAVE_FAILED` | Could not save the backup. Check space and permissions or choose another folder. |
+| `BACKUP_UNCONFIRMED` | Could not confirm the backup. Check the destination before retrying. |
+| `BACKUP_SHARE_UNAVAILABLE` | Could not open Android Share. Try again or use Save to device. |
 | User cancellation | Return quietly. No upload or save success. |
 
 An external mismatch during backup does not create a pending vault edit. Avoid

@@ -1,6 +1,8 @@
 // Package filestore reads and writes the vault file at a location URI, atomically, on desktop and Android (research R8).
 package filestore
 
+import "context"
+
 // Store is the file access the vault repository needs. A location is a URI: file:// on desktop, content:// on Android.
 type Store interface {
 	Read(loc string) ([]byte, error)
@@ -33,4 +35,11 @@ type Doc struct {
 	Loc       string
 	Name      string
 	CanRename bool
+}
+
+// BackupStore separates snapshot I/O from the ordinary save journal.
+type BackupStore interface {
+	ReadBackupSource(ctx context.Context, loc string, max int) ([]byte, error)
+	SaveBackup(ctx context.Context, folder, name string, data []byte, authorize func() bool) (string, error)
+	ShareBackup(ctx context.Context, name string, data []byte, authorize func() bool) error
 }

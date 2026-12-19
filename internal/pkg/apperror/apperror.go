@@ -6,6 +6,14 @@ import "errors"
 type Code string
 
 const (
+	BackupUnsaved           Code = "BACKUP_UNSAVED"
+	BackupConflict          Code = "BACKUP_CONFLICT"
+	BackupSourceChanged     Code = "BACKUP_SOURCE_CHANGED"
+	BackupFolderUnsupported Code = "BACKUP_FOLDER_UNSUPPORTED"
+	BackupSaveFailed        Code = "BACKUP_SAVE_FAILED"
+	BackupUnconfirmed       Code = "BACKUP_UNCONFIRMED"
+	BackupShareUnavailable  Code = "BACKUP_SHARE_UNAVAILABLE"
+
 	VaultNotSandi                 Code = "VAULT_NOT_SANDI"
 	VaultWrongPasswordOrDamaged   Code = "VAULT_WRONG_PASSWORD_OR_DAMAGED"
 	VaultNewerVersion             Code = "VAULT_NEWER_VERSION"
@@ -31,6 +39,14 @@ const (
 
 // Messages is the text shown for each code; a message with a placeholder is completed by New's msg.
 var Messages = map[Code]string{
+	BackupUnsaved:           "Save or discard pending edits first.",
+	BackupConflict:          "Resolve the pending vault conflict first.",
+	BackupSourceChanged:     "The vault file changed. Check the file and reopen it before trying again.",
+	BackupFolderUnsupported: "This folder cannot safely create a new backup. Choose another local folder.",
+	BackupSaveFailed:        "Could not save the backup. Check space and permissions or choose another folder.",
+	BackupUnconfirmed:       "Could not confirm the backup. Check the destination before retrying.",
+	BackupShareUnavailable:  "Could not open Android Share. Try again or use Save to device.",
+
 	VaultNotSandi:                 "This file is not a Sandi vault",
 	VaultWrongPasswordOrDamaged:   "Wrong master password or damaged vault file",
 	VaultNewerVersion:             "This vault needs a newer version of Sandi",

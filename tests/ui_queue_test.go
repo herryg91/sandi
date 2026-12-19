@@ -1,0 +1,50 @@
+package tests
+
+import (
+	"sync"
+
+	"fyne.io/fyne/v2"
+)
+
+// queuedTestApp lets the test goroutine apply asynchronous UI changes in order.
+type queuedTestApp struct {
+	fyne.App
+	driver *queuedTestDriver
+}
+
+func (a *queuedTestApp) Driver() fyne.Driver { return a.driver }
+
+type queuedTestDriver struct {
+	fyne.Driver
+	mu      sync.Mutex
+	pending []func()
+}
+
+func (d *queuedTestDriver) DoFromGoroutine(fn func(), wait bool) {
+	if wait {
+		done := make(chan struct{})
+		work := fn
+		fn = func() {
+			work()
+			close(done)
+		}
+		d.mu.Lock()
+		d.pending = append(d.pending, fn)
+		d.mu.Unlock()
+		<-done
+		return
+	}
+	d.mu.Lock()
+	d.pending = append(d.pending, fn)
+	d.mu.Unlock()
+}
+
+func (d *queuedTestDriver) drain() {
+	d.mu.Lock()
+	work := d.pending
+	d.pending = nil
+	d.mu.Unlock()
+	for _, fn := range work {
+		fn()
+	}
+}
