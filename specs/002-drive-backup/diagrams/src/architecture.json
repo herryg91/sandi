@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Proposed vault backup layers",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/002-drive-backup/diagrams/architecture.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "settings",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Desktop and Android"
+    },
+    {
+      "id": "backup",
+      "type": "backend",
+      "label": "Backup usecase",
+      "sublabel": "One request"
+    },
+    {
+      "id": "domain",
+      "type": "security",
+      "label": "Vault domain",
+      "sublabel": "Session and edits"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Vault repository",
+      "sublabel": "Match SHA-256"
+    },
+    {
+      "id": "source",
+      "type": "database",
+      "label": "Working vault",
+      "sublabel": "Read only"
+    },
+    {
+      "id": "publish",
+      "type": "database",
+      "label": "New local file",
+      "sublabel": "Desktop or Android"
+    },
+    {
+      "id": "cache",
+      "type": "security",
+      "label": "Private cache",
+      "sublabel": "Encrypted snapshot"
+    },
+    {
+      "id": "provider",
+      "type": "security",
+      "label": "Android provider",
+      "sublabel": "Temporary read URI"
+    },
+    {
+      "id": "receiver",
+      "type": "external",
+      "label": "Chosen app",
+      "sublabel": "Owns the transfer"
+    }
+  ],
+  "connections": [
+    {
+      "id": "settings-backup",
+      "from": "settings",
+      "to": "backup",
+      "label": "Action"
+    },
+    {
+      "id": "backup-domain",
+      "from": "backup",
+      "to": "domain",
+      "label": "Request"
+    },
+    {
+      "id": "domain-repo",
+      "from": "domain",
+      "to": "repo",
+      "label": "If clean"
+    },
+    {
+      "id": "repo-source",
+      "from": "repo",
+      "to": "source",
+      "label": "Read"
+    },
+    {
+      "id": "repo-publish",
+      "from": "repo",
+      "to": "publish",
+      "label": "Save"
+    },
+    {
+      "id": "repo-cache",
+      "from": "repo",
+      "to": "cache",
+      "label": "Share"
+    },
+    {
+      "id": "cache-provider",
+      "from": "cache",
+      "to": "provider",
+      "label": "One file"
+    },
+    {
+      "id": "provider-receiver",
+      "from": "provider",
+      "to": "receiver",
+      "label": "Read grant"
+    }
+  ]
+}

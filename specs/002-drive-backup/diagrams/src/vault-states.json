@@ -1,0 +1,107 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Vault access during backup",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/002-drive-backup/diagrams/vault-states.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "mainPath": [
+    "locked",
+    "ready",
+    "checking",
+    "pending",
+    "complete"
+  ],
+  "states": [
+    {
+      "id": "locked",
+      "type": "start",
+      "label": "Locked",
+      "sublabel": "Backup unavailable"
+    },
+    {
+      "id": "ready",
+      "type": "active",
+      "label": "Unlocked",
+      "sublabel": "Settings"
+    },
+    {
+      "id": "checking",
+      "type": "decision",
+      "label": "Saved and current?",
+      "sublabel": "Check the file"
+    },
+    {
+      "id": "pending",
+      "type": "waiting",
+      "label": "Pending",
+      "sublabel": "Save or share"
+    },
+    {
+      "id": "complete",
+      "type": "success",
+      "label": "Same vault",
+      "sublabel": "Saved or handed off"
+    },
+    {
+      "id": "blocked",
+      "type": "failure",
+      "label": "Blocked",
+      "sublabel": "Resolve edits first"
+    },
+    {
+      "id": "expired",
+      "type": "neutral",
+      "label": "Locked again",
+      "sublabel": "Ignore late replies"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "locked",
+      "to": "ready",
+      "label": "Unlock"
+    },
+    {
+      "from": "ready",
+      "to": "checking",
+      "label": "Back up"
+    },
+    {
+      "from": "checking",
+      "to": "pending",
+      "label": "Yes"
+    },
+    {
+      "from": "pending",
+      "to": "complete",
+      "label": "Commit"
+    },
+    {
+      "from": "checking",
+      "to": "blocked",
+      "label": "No"
+    },
+    {
+      "from": "pending",
+      "to": "ready",
+      "label": "Cancel"
+    },
+    {
+      "from": "pending",
+      "to": "expired",
+      "label": "Lock"
+    },
+    {
+      "from": "complete",
+      "to": "expired",
+      "label": "Lock"
+    }
+  ]
+}

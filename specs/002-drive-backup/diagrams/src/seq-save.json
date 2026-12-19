@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Proposed file backup on desktop and Android",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/002-drive-backup/diagrams/seq-save.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Fyne"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Backup",
+      "sublabel": "Usecase"
+    },
+    {
+      "id": "vault",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Domain"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Encrypted file"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "File store",
+      "sublabel": "Platform adapter"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 400,
+      "label": "Choose"
+    },
+    {
+      "from": 426,
+      "to": 589,
+      "label": "Snapshot"
+    },
+    {
+      "from": 615,
+      "to": 848,
+      "label": "If matched"
+    }
+  ],
+  "messages": [
+    {
+      "id": "step1",
+      "from": "ui",
+      "to": "uc",
+      "y": 165,
+      "label": "Begin local backup",
+      "variant": "emphasis"
+    },
+    {
+      "id": "step2",
+      "from": "uc",
+      "to": "vault",
+      "y": 207,
+      "label": "Check clean session",
+      "variant": "security"
+    },
+    {
+      "id": "step3",
+      "from": "vault",
+      "to": "uc",
+      "y": 249,
+      "label": "Request token",
+      "variant": "return"
+    },
+    {
+      "id": "step4",
+      "from": "uc",
+      "to": "ui",
+      "y": 291,
+      "label": "Suggest dated name",
+      "variant": "return"
+    },
+    {
+      "id": "step5",
+      "from": "ui",
+      "to": "uc",
+      "y": 333,
+      "label": "Confirm folder",
+      "variant": "emphasis"
+    },
+    {
+      "id": "step6",
+      "from": "uc",
+      "to": "vault",
+      "y": 375,
+      "label": "Check request token",
+      "variant": "security"
+    },
+    {
+      "id": "step7",
+      "from": "vault",
+      "to": "repo",
+      "y": 438,
+      "label": "Read saved version",
+      "variant": "emphasis"
+    },
+    {
+      "id": "step8",
+      "from": "repo",
+      "to": "store",
+      "y": 480,
+      "label": "Read once, bounded",
+      "variant": "default"
+    },
+    {
+      "id": "step9",
+      "from": "store",
+      "to": "repo",
+      "y": 522,
+      "label": "Encrypted bytes",
+      "variant": "return"
+    },
+    {
+      "id": "step10",
+      "from": "repo",
+      "to": "vault",
+      "y": 564,
+      "label": "Only on mismatch, stop",
+      "variant": "security"
+    },
+    {
+      "id": "step11",
+      "from": "repo",
+      "to": "store",
+      "y": 627,
+      "label": "Stage and flush copy",
+      "variant": "emphasis",
+      "note": "If live, publish a new file only"
+    },
+    {
+      "id": "step12",
+      "from": "store",
+      "to": "repo",
+      "y": 697,
+      "label": "Actual location",
+      "variant": "return"
+    },
+    {
+      "id": "step13",
+      "from": "repo",
+      "to": "vault",
+      "y": 739,
+      "label": "Local save result",
+      "variant": "return"
+    },
+    {
+      "id": "step14",
+      "from": "vault",
+      "to": "uc",
+      "y": 781,
+      "label": "Same working vault",
+      "variant": "return"
+    },
+    {
+      "id": "step15",
+      "from": "uc",
+      "to": "ui",
+      "y": 823,
+      "label": "Show saved location",
+      "variant": "return"
+    }
+  ]
+}

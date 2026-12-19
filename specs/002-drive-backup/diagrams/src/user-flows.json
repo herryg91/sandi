@@ -1,0 +1,260 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Keep a backup and use a copy later",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/002-drive-backup/diagrams/user-flows.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "lanes": [
+    {
+      "id": "lane0",
+      "label": "Desktop"
+    },
+    {
+      "id": "lane1",
+      "label": "Android"
+    },
+    {
+      "id": "lane2",
+      "label": "Offline phone"
+    },
+    {
+      "id": "lane3",
+      "label": "Use later"
+    }
+  ],
+  "nodes": [
+    {
+      "lane": "lane0",
+      "col": 0,
+      "id": "desk",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Saved vault"
+    },
+    {
+      "lane": "lane0",
+      "col": 1,
+      "id": "save",
+      "type": "frontend",
+      "label": "Save backup as…",
+      "sublabel": "Choose a folder"
+    },
+    {
+      "lane": "lane0",
+      "col": 2,
+      "id": "file",
+      "type": "database",
+      "label": "Encrypted file",
+      "sublabel": "Check saved path"
+    },
+    {
+      "lane": "lane0",
+      "col": 3,
+      "id": "web",
+      "type": "external",
+      "label": "Upload if needed",
+      "sublabel": "Browser or sync app"
+    },
+    {
+      "lane": "lane0",
+      "col": 4,
+      "id": "check",
+      "type": "external",
+      "label": "Check in Drive",
+      "sublabel": "Confirm upload"
+    },
+    {
+      "lane": "lane1",
+      "col": 0,
+      "id": "mobile",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Saved vault"
+    },
+    {
+      "lane": "lane1",
+      "col": 1,
+      "id": "share",
+      "type": "frontend",
+      "label": "Share backup",
+      "sublabel": "Encrypted copy"
+    },
+    {
+      "lane": "lane1",
+      "col": 2,
+      "id": "choose",
+      "type": "external",
+      "label": "Android Share",
+      "sublabel": "Choose Drive"
+    },
+    {
+      "lane": "lane1",
+      "col": 3,
+      "id": "target",
+      "type": "external",
+      "label": "Pick destination",
+      "sublabel": "In Drive"
+    },
+    {
+      "lane": "lane1",
+      "col": 4,
+      "id": "confirm",
+      "type": "external",
+      "label": "Check in Drive",
+      "sublabel": "Confirm upload"
+    },
+    {
+      "lane": "lane2",
+      "col": 0,
+      "id": "noapp",
+      "type": "external",
+      "label": "No receiver",
+      "sublabel": "Dismiss Share"
+    },
+    {
+      "lane": "lane2",
+      "col": 1,
+      "id": "device",
+      "type": "frontend",
+      "label": "Save to device",
+      "sublabel": "Works offline"
+    },
+    {
+      "lane": "lane2",
+      "col": 2,
+      "id": "folder",
+      "type": "external",
+      "label": "Pick local folder",
+      "sublabel": "Documents / Backups"
+    },
+    {
+      "lane": "lane2",
+      "col": 3,
+      "id": "new",
+      "type": "database",
+      "label": "Encrypted file",
+      "sublabel": "Check saved path"
+    },
+    {
+      "lane": "lane2",
+      "col": 4,
+      "id": "manual",
+      "type": "external",
+      "label": "Upload later",
+      "sublabel": "Optional"
+    },
+    {
+      "lane": "lane3",
+      "col": 0,
+      "id": "archive",
+      "type": "database",
+      "label": "Keep the archive",
+      "sublabel": "Download if needed"
+    },
+    {
+      "lane": "lane3",
+      "col": 1,
+      "id": "duplicate",
+      "type": "database",
+      "label": "Make a copy",
+      "sublabel": "Local folder"
+    },
+    {
+      "lane": "lane3",
+      "col": 2,
+      "id": "open",
+      "type": "frontend",
+      "label": "Open vault",
+      "sublabel": "File or phone folder"
+    },
+    {
+      "lane": "lane3",
+      "col": 3,
+      "id": "unlock",
+      "type": "security",
+      "label": "Unlock the copy",
+      "sublabel": "Backup password"
+    },
+    {
+      "lane": "lane3",
+      "col": 4,
+      "id": "edit",
+      "type": "frontend",
+      "label": "Edit the copy",
+      "sublabel": "Archive unchanged"
+    }
+  ],
+  "edges": [
+    {
+      "from": "desk",
+      "to": "save"
+    },
+    {
+      "from": "save",
+      "to": "file"
+    },
+    {
+      "from": "file",
+      "to": "web"
+    },
+    {
+      "from": "web",
+      "to": "check"
+    },
+    {
+      "from": "mobile",
+      "to": "share"
+    },
+    {
+      "from": "share",
+      "to": "choose"
+    },
+    {
+      "from": "choose",
+      "to": "target"
+    },
+    {
+      "from": "target",
+      "to": "confirm"
+    },
+    {
+      "from": "noapp",
+      "to": "device"
+    },
+    {
+      "from": "device",
+      "to": "folder"
+    },
+    {
+      "from": "folder",
+      "to": "new"
+    },
+    {
+      "from": "new",
+      "to": "manual"
+    },
+    {
+      "from": "archive",
+      "to": "duplicate"
+    },
+    {
+      "from": "duplicate",
+      "to": "open"
+    },
+    {
+      "from": "open",
+      "to": "unlock"
+    },
+    {
+      "from": "unlock",
+      "to": "edit"
+    }
+  ]
+}

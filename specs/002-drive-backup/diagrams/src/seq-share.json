@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Proposed Android sharing of an encrypted copy",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/002-drive-backup/diagrams/seq-share.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "Fyne"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Backup",
+      "sublabel": "Usecase"
+    },
+    {
+      "id": "vault",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Domain"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Encrypted file"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "File store",
+      "sublabel": "Platform adapter"
+    },
+    {
+      "id": "os",
+      "type": "external",
+      "label": "Android",
+      "sublabel": "System chooser"
+    },
+    {
+      "id": "app",
+      "type": "external",
+      "label": "Receiver",
+      "sublabel": "Chosen app"
+    }
+  ],
+  "segments": [
+    {
+      "from": 153,
+      "to": 232,
+      "label": "Request"
+    },
+    {
+      "from": 258,
+      "to": 421,
+      "label": "Snapshot"
+    },
+    {
+      "from": 447,
+      "to": 722,
+      "label": "If matched"
+    },
+    {
+      "from": 748,
+      "to": 869,
+      "label": "Receive"
+    }
+  ],
+  "messages": [
+    {
+      "id": "step1",
+      "from": "ui",
+      "to": "uc",
+      "y": 165,
+      "label": "Share backup",
+      "variant": "emphasis"
+    },
+    {
+      "id": "step2",
+      "from": "uc",
+      "to": "vault",
+      "y": 207,
+      "label": "Check clean session",
+      "variant": "security"
+    },
+    {
+      "id": "step3",
+      "from": "vault",
+      "to": "repo",
+      "y": 270,
+      "label": "Read saved version",
+      "variant": "emphasis"
+    },
+    {
+      "id": "step4",
+      "from": "repo",
+      "to": "store",
+      "y": 312,
+      "label": "Read once, bounded",
+      "variant": "default"
+    },
+    {
+      "id": "step5",
+      "from": "store",
+      "to": "repo",
+      "y": 354,
+      "label": "Encrypted bytes",
+      "variant": "return"
+    },
+    {
+      "id": "step6",
+      "from": "repo",
+      "to": "vault",
+      "y": 396,
+      "label": "Only on mismatch, stop",
+      "variant": "security"
+    },
+    {
+      "id": "step7",
+      "from": "repo",
+      "to": "store",
+      "y": 459,
+      "label": "Stage private copy",
+      "variant": "emphasis"
+    },
+    {
+      "id": "step8",
+      "from": "store",
+      "to": "os",
+      "y": 501,
+      "label": "Send read-only URI",
+      "variant": "emphasis",
+      "note": "Check the request is still live before launching the chooser"
+    },
+    {
+      "id": "step9",
+      "from": "store",
+      "to": "repo",
+      "y": 571,
+      "label": "Chooser launched only",
+      "variant": "return"
+    },
+    {
+      "id": "step10",
+      "from": "repo",
+      "to": "vault",
+      "y": 613,
+      "label": "No transfer status",
+      "variant": "return"
+    },
+    {
+      "id": "step11",
+      "from": "vault",
+      "to": "uc",
+      "y": 655,
+      "label": "Handoff only",
+      "variant": "return"
+    },
+    {
+      "id": "step12",
+      "from": "uc",
+      "to": "ui",
+      "y": 697,
+      "label": "Check receiving app",
+      "variant": "return"
+    },
+    {
+      "id": "step13",
+      "from": "os",
+      "to": "app",
+      "y": 760,
+      "label": "If user selects app",
+      "variant": "default"
+    },
+    {
+      "id": "step14",
+      "from": "app",
+      "to": "store",
+      "y": 802,
+      "label": "Open granted URI",
+      "variant": "security"
+    },
+    {
+      "id": "step15",
+      "from": "store",
+      "to": "app",
+      "y": 844,
+      "label": "Encrypted bytes only",
+      "variant": "return"
+    }
+  ]
+}
