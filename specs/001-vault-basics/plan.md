@@ -39,7 +39,7 @@ There is no "before" view: this is the first code in the repository.
 
 ## Technical Context
 
-**Language/Version**: Go 1.26 (`toolchain go1.26.5`), one release behind the latest (research R1)
+**Language/Version**: Go 1.27.5 (research R1)
 
 **Primary Dependencies**:
 
@@ -199,7 +199,6 @@ scripts/nonet/                go run ./scripts/nonet — the import-edge check (
 |---|---|---|
 | **VI**: on Android, the clipboard is cleared at the timeout **without checking** that it still holds Sandi's value | Android 10+ does not let an app in the background read the clipboard, and users switch to another app to paste. Without this the password would stay on the clipboard (R12) | Checking first means never clearing on Android, which leaves the password exposed. The cost of clearing blindly: something the user copied elsewhere in the meantime may be cleared |
 | **I**: `net`, `net/http`, `crypto/tls`, godbus appear in the import graph | they are inside Fyne, which the constitution mandates; godbus is local D-Bus IPC only | Forking Fyne is a large maintenance cost. Instead: `netguard`, lint bans, the edge check, and no Android permission (R3) |
-| **Stack**: Go 1.26.5 instead of the latest stable 1.27.5 | the owner's choice (2026-12-15): the installed toolchain; every dependency builds with it (research R1) | Go 1.27.5 is the default the constitution asks for. 1.26 still gets security fixes until Go 1.28 is released; move up then at the latest |
 | Master password kept (sealed) while unlocked | Principle IV's fresh salt per save needs the KDF input on every save (R5) | Reusing the derived key needs a constitution amendment; that is the owner's call |
 
 ## Open risks (resolved by spikes before the main build)

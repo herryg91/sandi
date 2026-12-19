@@ -21,6 +21,8 @@ golang.org/x/crypto v0.61.0) in a throwaway probe program, not taken from memory
   (go1.27.5). Recorded in plan.md, Complexity Tracking.
 - **Alternatives**: Go 1.27.5, the latest stable release (rejected by the owner for now; moving up
   is a one-line `go.mod` change).
+- **Toolchain follow-up (2026-12-19, owner)**: Use Go 1.27.5 for builds and CI.
+  This supersedes the original Go 1.26 decision.
 
 ## R2. UI toolkit: Fyne v2.8.4 (verified)
 

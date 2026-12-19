@@ -6,7 +6,7 @@
 | Android | The emulator passed offline MediaStore save, same-name contention, cancellation, full storage and retry. Delayed Sharesheet reads passed across a prior provider restart and in a separate run with the wall clock shifted both ways. After reboot, the old URI denied ungranted access. The project owner accepted the physical-phone Drive checks. |
 | Earlier version | Desktop and Android opened a working copy offline with the original missing or present in a newer version. Edits and next-launch selection stayed with the working copy. Local transfers passed in both directions for macOS and Linux. Windows and real Drive routes remain unverified in the six-direction matrix. |
 | User trials | The project owner moved participant trials out of this development scope and closed T054. No timed participant trials have been run. See [backup usability trials](usability.md). |
-| Regression | Crash, race, lint, import and notices checks passed. Dependency scans returned findings on both the feature and clean main. See [security verification](security.md). |
+| Regression | Crash, race, lint, import and notices checks passed. The final vulnerability and license checks passed after the dependency and license-check updates. See [security verification](security.md). |
 
 ## Task acceptance
 

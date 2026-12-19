@@ -29,7 +29,7 @@ background synchronization, entry conversion or in-place replacement.
 
 | Topic | Decision |
 | --- | --- |
-| Language and project | One Go GUI module, installed and pinned toolchain go1.26.5. Desktop macOS, Windows, Linux and Android. |
+| Language and project | One Go GUI module, installed and pinned toolchain go1.27.5. Desktop macOS, Windows, Linux and Android. |
 | Dependencies | Existing Fyne v2.8.4, x/sys v0.51.0, x/crypto v0.61.0 and godbus/dbus v5.2.2. Use the platform SDK and existing JNI bridge. No new runtime dependency or bundled third-party asset. |
 | Storage | Portable encrypted vault, dated independent copy, short-lived Android private staging. No new saved preferences or format changes. |
 | Scale | One request per session at a time. Bound reads by the existing 64 MiB file limit. Stop on overflow. Exercise small, typical, 10,000-entry and near-limit fixtures. |
@@ -57,8 +57,8 @@ the proposed design. Runtime and device results are implementation gates.
 | XI. Open source | Retain GPL-3.0-or-later | Pass. No added libraries or bundled assets. Use synthetic fixtures and check notices, licenses and vulnerabilities. |
 
 **Gate result.** Proceed to task breakdown. No non-negotiable deviation.
-Carry forward the toolchain exception and review the Android glue below. A failed
-no-overwrite, lock, URI isolation or no-network test blocks the affected implementation.
+Review the Android glue below. A failed no-overwrite, lock, URI isolation,
+or no-network test blocks the affected implementation.
 
 ## Project Structure
 
@@ -107,6 +107,5 @@ no-overwrite, lock, URI isolation or no-network test blocks the affected impleme
 
 | Decision | Why needed | Alternative considered |
 | --- | --- | --- |
-| Existing Go 1.26.5 pin below latest stable | Preserve the [owner's toolchain decision](../001-vault-basics/research.md#r1-go-version) and reproducible baseline. | Upgrade separately with platform compatibility and security review. |
 | Minimal Android provider class outside Go | Android requires a manifest-resolvable component for private file access. All vault logic stays in Go. | Jetpack packaging brings more dependencies. Sharing the working file would violate isolation. |
 | Separate file publication path | An archive must never replace another file or rotate working-vault siblings. | The ordinary save and conflict-copy paths have different side effects. See [research](research.md). |

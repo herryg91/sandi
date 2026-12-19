@@ -7,7 +7,7 @@ How to build Sandi and run its checks. The design and the reasons are in
 
 | Tool | Version | For |
 |---|---|---|
-| Go | 1.26.5 (`toolchain` in `go.mod`) | everything |
+| Go | 1.27.5 (`go.mod`) | everything |
 | C toolchain | Xcode Command Line Tools (macOS), gcc (Linux), MinGW-w64 (Windows) | Fyne needs CGO |
 | Linux packages | `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` | building on Linux (GLFW 3.4 builds X11 and Wayland) |
 | golangci-lint | v2 | `make lint` |
@@ -100,8 +100,8 @@ Linux is not in the release. iOS is not built: it needs an Apple Developer accou
 `.github/workflows/ci.yml` runs on every pull request, on Linux, macOS and Windows:
 
 - `go mod verify`, the tests above, and `make nonet`;
-- golangci-lint, `govulncheck`, a license check (`go-licenses` v2.0.1) that fails on any license
-  not compatible with GPL-3.0-or-later, and `make notices-check` ([licensing](licensing.md)).
+- golangci-lint, `govulncheck`, `make licenses-check` for GPL-3.0-or-later compatibility,
+  and `make notices-check` ([licensing](licensing.md)).
 
 ## No network
 

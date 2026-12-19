@@ -178,7 +178,8 @@ leave it.
 
 ## Build and run
 
-You need Go 1.26.5 and a C toolchain (Fyne uses CGO); on Linux also `libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`.
+You need Go 1.27.5 and a C toolchain because Fyne uses CGO. On Linux, also install
+`libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`.
 
 ```sh
 make build   # a desktop binary, ./sandi

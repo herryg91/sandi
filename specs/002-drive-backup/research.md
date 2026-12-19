@@ -116,8 +116,8 @@ logic in Go. Use Android SDK glue only at the OS boundary. Add no service, libra
 database, backup index, preferences or new file format.
 
 **Reason.** This preserves the current build and the supported platforms. Go 1.26.5
-is the checked local version. The [stable downloads](https://go.dev/dl/) list
-Go 1.27.5 at planning time. The existing deviation is recorded in the plan.
+was the original validation baseline. The owner later selected Go 1.27.5
+for local builds and CI.
 
 **Alternatives.** Updating the compiler and changing platform targets belong in a
 separate compatibility review. A Drive client or SDK inside Sandi would conflict

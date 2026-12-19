@@ -23,7 +23,7 @@ Run from the repository root in a disposable checkout.
 go version
 go mod verify
 make test test-crypto test-threats test-crash
-make lint nonet notices-check
+make lint nonet licenses-check notices-check
 go test -race ./internal/domain/vault/... ./internal/usecase/... ./internal/pkg/filestore/... ./tests
 make bench
 make run
