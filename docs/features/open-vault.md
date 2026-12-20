@@ -15,7 +15,9 @@ phone's own storage (internal storage or an SD card).
   example "Internal storage › Documents › Passwords.sandi". Type the master password and press Enter or
   **Unlock**; the button reads "Unlocking…" while the key is derived.
 - **Another file**: on Welcome choose **Open vault** and pick the file. On the unlock screen,
-  **Open a different vault** goes back to Welcome.
+  **Open a different vault** goes back to Welcome. On desktop the picker opens in the folder
+  picked last in this session, else in the last vault's folder, else in the home folder (see
+  [Where the file picker opens](../howitwork/file-picker.md)).
 - **On Android**, **Open vault** asks for the **folder** that holds the vault, not the file:
   saving needs the folder, for the `.tmp` and `.bak` files next to the vault
   ([save](../howitwork/save.md)). Android asks to allow access to the folder once. One `.sandi`

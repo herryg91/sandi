@@ -210,6 +210,9 @@ func (r *textRenderer) flow(width float32) ([]textLine, float32) {
 			switch t.flow {
 			case flowWrap:
 				tokens = splitWords(part)
+				if width > 0 {
+					tokens = breakLong(tokens, width, st)
+				}
 			case flowBreak:
 				tokens = strings.Split(part, "")
 			default:
@@ -278,6 +281,43 @@ func splitWords(s string) []string {
 		}
 	}
 	return append(out, s[start:])
+}
+
+// breakLong splits each word wider than width, so a long path, URL or address wraps inside its
+// box instead of running past it. A word breaks after a path separator or a hyphen; a piece that
+// is still too wide breaks between characters. Words that fit are left whole.
+func breakLong(tokens []string, width float32, st textStyle) []string {
+	fits := func(s string) bool { return fyne.MeasureText(s, st.size, st.face).Width <= width }
+	var out []string
+	for _, tok := range tokens {
+		if tok == " " || fits(tok) {
+			out = append(out, tok)
+			continue
+		}
+		start := 0
+		for i, c := range tok {
+			if c == '/' || c == '\\' || c == '-' {
+				out = appendPiece(out, tok[start:i+1], fits)
+				start = i + 1
+			}
+		}
+		out = appendPiece(out, tok[start:], fits)
+	}
+	return out
+}
+
+// appendPiece adds piece whole if it fits, else one character at a time.
+func appendPiece(out []string, piece string, fits func(string) bool) []string {
+	if piece == "" {
+		return out
+	}
+	if fits(piece) {
+		return append(out, piece)
+	}
+	for _, c := range piece {
+		out = append(out, string(c))
+	}
+	return out
 }
 
 func (r *textRenderer) MinSize() fyne.Size {

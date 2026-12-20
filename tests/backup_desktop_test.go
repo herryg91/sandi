@@ -68,7 +68,8 @@ func TestBackupDesktopCancelAndRetry(t *testing.T) {
 		t.Fatal("cancel did not release the request")
 	}
 
-	// Remove only the destination after the picker has opened it.
+	// Remove only the destination after the picker has opened it. The picker opens in the vault's
+	// folder; its Home shortcut, the first in its list of places, leads to the destination.
 	destination := filepath.Join(t.TempDir(), "destination")
 	if err := os.Mkdir(destination, 0700); err != nil {
 		t.Fatal(err)
@@ -76,6 +77,8 @@ func TestBackupDesktopCancelAndRetry(t *testing.T) {
 	t.Setenv("HOME", destination)
 	t.Setenv("USERPROFILE", destination)
 	test.Tap(save)
+	places := h.list() // the picker is on top, so its list of places comes first
+	places.Select(0)
 	moved := destination + "-moved"
 	if err := os.Rename(destination, moved); err != nil {
 		t.Fatal(err)
@@ -90,7 +93,11 @@ func TestBackupDesktopCancelAndRetry(t *testing.T) {
 	if err := os.Rename(moved, destination); err != nil {
 		t.Fatal(err)
 	}
+	// The retry opens where the last picker was: the destination, not the vault's folder.
 	test.Tap(save)
 	pressPicker("Save")
 	h.waitShows("Backup saved to")
+	if files, err := filepath.Glob(filepath.Join(destination, "Sandi-*.sandi")); err != nil || len(files) != 1 {
+		t.Fatalf("backup in the last folder: %v %v", files, err)
+	}
 }
