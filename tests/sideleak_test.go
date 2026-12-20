@@ -56,13 +56,19 @@ func TestSideLeak_Logs(t *testing.T) {
 		t.Fatal(err)
 	}
 	stdout, stderr, logOut := os.Stdout, os.Stderr, log.Writer()
+	restore := func() error {
+		os.Stdout, os.Stderr = stdout, stderr
+		log.SetOutput(logOut)
+		return out.Close()
+	}
+	// A failed step stops the test early: put the outputs back and close the file anyway, or
+	// Windows cannot remove the temp dir while the file is still open.
+	t.Cleanup(func() { _ = restore() })
 	os.Stdout, os.Stderr = out, out
 	log.SetOutput(out)
 	h := start(t)
 	session(h, func(string) {})
-	os.Stdout, os.Stderr = stdout, stderr
-	log.SetOutput(logOut)
-	if err := out.Close(); err != nil {
+	if err := restore(); err != nil {
 		t.Fatal(err)
 	}
 	written := readFile(t, out.Name())

@@ -10,8 +10,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/test"
-
-	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
 // A file picker opens in the folder last picked, else the vault's folder, else home; a folder
@@ -20,6 +18,7 @@ func TestPickerStartsInLastFolder(t *testing.T) {
 	test.NewTempApp(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir reads this one on Windows
 	vaultDir := filepath.Join(t.TempDir(), "deep", "inside")
 	pickedDir := filepath.Join(t.TempDir(), "backups")
 	for _, d := range []string{vaultDir, pickedDir} {
@@ -44,7 +43,7 @@ func TestPickerStartsInLastFolder(t *testing.T) {
 	}
 
 	check("no vault yet", home)
-	a.loc = vault.Location(storage.NewFileURI(filepath.Join(vaultDir, "Passwords.sandi")).String())
+	a.loc = location(storage.NewFileURI(filepath.Join(vaultDir, "Passwords.sandi"))) // the form the app stores
 	check("a vault is known", vaultDir)
 	a.lastFolder = lister(pickedDir)
 	check("a folder was picked", pickedDir)

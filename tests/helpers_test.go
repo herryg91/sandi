@@ -39,6 +39,7 @@ type harness struct {
 func start(t *testing.T) *harness {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir reads this one on Windows
 	return startIn(t, test.NewTempApp(t), home)
 }
 
