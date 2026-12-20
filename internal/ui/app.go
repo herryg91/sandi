@@ -40,6 +40,10 @@ type App struct {
 	loc  vault.Location
 	name string
 
+	// lastFolder is the folder last picked in a desktop file picker, so the next picker opens there.
+	// It lives in memory only: the preferences hold the vault location and nothing else (T32).
+	lastFolder fyne.ListableURI
+
 	// secrets are the password and notes fields on screen, and generated the generator's last
 	// password (S4); wipe clears them when the screen goes.
 	secrets   []*Entry

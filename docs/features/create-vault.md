@@ -14,7 +14,9 @@ The vault is unlocked right away and becomes this device's last vault.
    default on desktop. On Android there is no default: it reads "Choose a folder". To choose,
    select **Change**. The **Vault file** dialog has:
    - **Folder** with **Choose folder**: on desktop, any folder the system picker reaches,
-     including a synced cloud folder; on Android, a folder on the phone's own storage (internal
+     including a synced cloud folder; the picker opens in the folder picked last in this
+     session, else in the last vault's folder, else in the home folder
+     ([Where the file picker opens](../howitwork/file-picker.md)); on Android, a folder on the phone's own storage (internal
      storage or an SD card), through Android's folder picker, which asks to allow access;
    - **File name**: without an extension, `.sandi` is added.
 

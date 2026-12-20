@@ -70,10 +70,14 @@ func (a *App) Create() {
 					}
 					bad.SetText("")
 					picked = u
+					a.lastFolder = u
 					at.SetText(shortPath(location(u)))
 				})
 			}, a.Win)
-			if picked != nil {
+			// On desktop the picker opens where the last one did; on Android, in the folder chosen.
+			if start := a.pickerStart(); start != nil {
+				d.SetLocation(start)
+			} else if picked != nil {
 				d.SetLocation(picked)
 			}
 			d.Resize(fyne.NewSize(760, 520))

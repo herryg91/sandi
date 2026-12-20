@@ -24,6 +24,7 @@ are in [specs/](../specs/).
 - [How vault backup works](howitwork/backup.md)
 - [Clipboard](howitwork/clipboard.md)
 - [Auto-lock](howitwork/auto-lock.md)
+- [Where the file picker opens](howitwork/file-picker.md)
 
 ## System
 

@@ -14,7 +14,9 @@ in place.
 1. Unlock the vault and open **Settings**. Save or discard any pending changes first.
 2. Choose the action for your device.
    - **Desktop** · Choose **Save backup as…** and select a local or synced
-     folder. Sandi shows the actual file path. If the chosen folder cannot
+     folder. The picker opens in the folder picked last in this session, else in the
+     vault's folder ([Where the file picker opens](../howitwork/file-picker.md)). Sandi shows
+     the actual file path. If the chosen folder cannot
      safely publish a new file, choose another local folder. To upload from a
      browser, open drive.google.com and use **New → File upload**.
    - **Android** · Choose **Save to device** and confirm **Downloads → Sandi**.

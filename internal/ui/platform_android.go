@@ -22,6 +22,9 @@ const placeHint = "Your vault is one encrypted file on this phone. To use it on 
 // startFolder: on Android the user always picks the folder; there is no default.
 func startFolder() fyne.ListableURI { return nil }
 
+// pickerStart: the system picker remembers its own place on Android.
+func (a *App) pickerStart() fyne.ListableURI { return nil }
+
 // takeFolder keeps read and write access to the folder the user picked, across restarts, and
 // refuses a folder that is not on the device (FR-002a). Fyne's picker returns an error for some
 // providers' folders (Dropbox), so an error from the picker is refused the same way.

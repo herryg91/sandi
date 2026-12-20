@@ -25,12 +25,13 @@ func (a *App) pickBackupFolder(name string, done func(vault.Location, error)) {
 		case u == nil:
 			done("", nil)
 		default:
+			a.lastFolder = u
 			done(location(u), nil)
 		}
 	}, a.Win)
 	d.SetTitleText("Save " + name)
 	d.SetConfirmText("Save")
-	if folder := startFolder(); folder != nil {
+	if folder := a.pickerStart(); folder != nil {
 		d.SetLocation(folder)
 	}
 	d.Resize(fyne.NewSize(760, 520))

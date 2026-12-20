@@ -40,16 +40,44 @@ func childLocation(folder fyne.ListableURI, name string) (vault.Location, error)
 	return location(u), nil
 }
 
+// pickerStart is the folder a file picker opens in: the folder last picked this session, else the
+// folder of the open or last vault, else the home folder. A folder that is gone is skipped.
+func (a *App) pickerStart() fyne.ListableURI {
+	if a.lastFolder != nil {
+		if ok, err := storage.CanList(a.lastFolder); err == nil && ok {
+			return a.lastFolder
+		}
+	}
+	if u, err := storage.ParseURI(string(a.loc)); err == nil && u.Scheme() == "file" {
+		if parent, err := storage.Parent(u); err == nil {
+			if ok, err := storage.CanList(parent); err == nil && ok {
+				if folder, err := storage.ListerForURI(parent); err == nil {
+					return folder
+				}
+			}
+		}
+	}
+	return startFolder()
+}
+
 // pickVault asks for a vault file with the system file picker and hands its location to open.
 func (a *App) pickVault(open func(vault.Location)) {
 	d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
 		if err != nil || r == nil {
 			return
 		}
-		loc := location(r.URI())
+		u := r.URI()
 		_ = r.Close()
-		open(loc)
+		if parent, err := storage.Parent(u); err == nil {
+			if folder, err := storage.ListerForURI(parent); err == nil {
+				a.lastFolder = folder
+			}
+		}
+		open(location(u))
 	}, a.Win)
+	if folder := a.pickerStart(); folder != nil {
+		d.SetLocation(folder)
+	}
 	d.Resize(fyne.NewSize(760, 520))
 	d.Show()
 }
