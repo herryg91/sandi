@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -112,45 +113,64 @@ func TestTamper_Splice(t *testing.T) {
 	}
 }
 
-// minOpen is the fastest of five opens, which keeps scheduler noise out of the timing tests.
-func minOpen(t *testing.T, data []byte, pw string) (time.Duration, error) {
-	t.Helper()
-	best := time.Hour
-	var err error
-	for range 5 {
-		start := time.Now()
-		_, err = openFile(t, data, pw)
-		best = min(best, time.Since(start))
-	}
-	return best, err
-}
+// timingRounds is how many rounds the timing test runs; an odd count gives a true median.
+const timingRounds = 9
 
 // T04 and T17: a wrong password and a tampered file give the same code and message, and cost a full KDF run.
+// The three cases run in turn, round by round, each after a GC, and the test compares the median of
+// each round's ratios: a CI runner that slows down for a while slows a whole round alike, and one
+// lucky or unlucky run does not decide the result.
 func TestTamper_SameErrorSameTime(t *testing.T) {
 	_, _, dir := newVault(t)
 	good := readFile(t, filepath.Join(dir, "pwd.sandi"))
 	tampered := bytes.Clone(good)
 	tampered[len(tampered)-20] ^= 1
-	// The right password's cost up to decryption: the KDF and the AEAD, not the decoding that only a right one reaches.
-	right := time.Hour
-	for range 5 {
-		start := time.Now()
-		if _, err := cryptobox.Open(good, []byte(master), nil); err != nil {
-			t.Fatal(err)
-		}
-		right = min(right, time.Since(start))
+	tamperedPath := filepath.Join(t.TempDir(), "x.sandi")
+	if err := os.WriteFile(tamperedPath, tampered, 0o600); err != nil {
+		t.Fatal(err)
 	}
-	wrong, errWrong := minOpen(t, good, "wrong-"+master)
-	damaged, errDamaged := minOpen(t, tampered, master)
+	open := func(path, pw string) error {
+		repo := vault_repository.New(filestore.Desktop{})
+		defer repo.Close()
+		_, err := repo.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(pw))
+		return err
+	}
+	timed := func(run func()) time.Duration {
+		runtime.GC()
+		start := time.Now()
+		run()
+		return time.Since(start)
+	}
+	var errWrong, errDamaged error
+	var early, apart []float64 // per round: wrong/right (T04) and wrong/tampered (T17)
+	for range timingRounds {
+		// The right password's cost up to decryption: the KDF and the AEAD, not the decoding that only a right one reaches.
+		right := timed(func() {
+			if _, err := cryptobox.Open(good, []byte(master), nil); err != nil {
+				t.Fatal(err)
+			}
+		})
+		wrong := timed(func() { errWrong = open(filepath.Join(dir, "pwd.sandi"), "wrong-"+master) })
+		damaged := timed(func() { errDamaged = open(tamperedPath, master) })
+		early = append(early, float64(wrong)/float64(right))
+		apart = append(apart, float64(wrong)/float64(damaged))
+	}
 	if !apperror.Is(errWrong, apperror.VaultWrongPasswordOrDamaged) || errDamaged == nil || errWrong.Error() != errDamaged.Error() {
 		t.Errorf("different errors: %v / %v", errWrong, errDamaged)
 	}
-	if wrong < right*9/10 {
-		t.Errorf("T04: a wrong password took %v, a right one %v: rejected early", wrong, right)
+	if r := median(early); r < 0.9 {
+		t.Errorf("T04: a wrong password took %.2f of a right one's time: rejected early", r)
 	}
-	if ratio := float64(wrong) / float64(damaged); ratio < 0.9 || ratio > 1.1 {
-		t.Errorf("T17: wrong password %v vs tampered %v", wrong, damaged)
+	if r := median(apart); r < 0.9 || r > 1.1 {
+		t.Errorf("T17: a wrong password took %.2f of a tampered file's time", r)
 	}
+}
+
+// median is the middle value of xs.
+func median(xs []float64) float64 {
+	xs = slices.Clone(xs)
+	slices.Sort(xs)
+	return xs[len(xs)/2]
 }
 
 // T21: a vault made with someone else's password at the same place fails with the usual message.

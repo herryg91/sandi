@@ -67,6 +67,12 @@ the signature bytes ("This file is not a Sandi vault") and the version bytes whe
 higher than 1 ("This vault needs a newer version of Sandi"). Neither reveals anything about the
 contents.
 
+**T04 and T17, how they are timed**: the test runs the three cases (right password, wrong
+password, tampered file) in turn for 9 rounds, each run after a GC, and compares the median of
+each round's ratios. A shared CI runner that slows down for a while then slows a whole round
+alike, and one lucky or unlucky run does not decide the result. The thresholds stay as the
+[threat scenarios](../specs/001-vault-basics/threat-scenarios.md) set them.
+
 ## C. Replaced file: never overwrite silently
 
 | ID | Scenario | Test | Status |
