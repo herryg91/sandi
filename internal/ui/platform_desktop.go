@@ -3,7 +3,9 @@
 package ui
 
 import (
+	"net/url"
 	"os"
+	"path/filepath"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
@@ -48,16 +50,30 @@ func (a *App) pickerStart() fyne.ListableURI {
 			return a.lastFolder
 		}
 	}
-	if u, err := storage.ParseURI(string(a.loc)); err == nil && u.Scheme() == "file" {
-		if parent, err := storage.Parent(u); err == nil {
-			if ok, err := storage.CanList(parent); err == nil && ok {
-				if folder, err := storage.ListerForURI(parent); err == nil {
-					return folder
-				}
+	if dir, ok := localFolder(a.loc); ok {
+		parent := storage.NewFileURI(dir)
+		if ok, err := storage.CanList(parent); err == nil && ok {
+			if folder, err := storage.ListerForURI(parent); err == nil {
+				return folder
 			}
 		}
 	}
 	return startFolder()
+}
+
+// localFolder is the local folder that holds a file:// location. It reads the location with
+// net/url, as shortPath does: only the file store turns locations into fyne URIs (research R3).
+func localFolder(loc vault.Location) (string, bool) {
+	u, err := url.Parse(string(loc))
+	if err != nil || u.Scheme != "file" || u.Path == "" {
+		return "", false
+	}
+	p := u.Path
+	// A Windows path arrives as /C:/dir/file.
+	if len(p) > 2 && p[0] == '/' && p[2] == ':' {
+		p = p[1:]
+	}
+	return filepath.Dir(filepath.FromSlash(p)), true
 }
 
 // pickVault asks for a vault file with the system file picker and hands its location to open.

@@ -20,6 +20,7 @@ func TestPickerStartsInLastFolder(t *testing.T) {
 	test.NewTempApp(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir reads this one on Windows
 	vaultDir := filepath.Join(t.TempDir(), "deep", "inside")
 	pickedDir := filepath.Join(t.TempDir(), "backups")
 	for _, d := range []string{vaultDir, pickedDir} {
