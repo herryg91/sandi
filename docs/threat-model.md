@@ -68,9 +68,12 @@ higher than 1 ("This vault needs a newer version of Sandi"). Neither reveals any
 contents.
 
 **T04 and T17, how they are timed**: the test runs the three cases (right password, wrong
-password, tampered file) in turn for 9 rounds, each run after a GC, and compares the median of
-each round's ratios. A shared CI runner that slows down for a while then slows a whole round
-alike, and one lucky or unlucky run does not decide the result. The thresholds stay as the
+password, tampered file) in turn for 15 rounds and compares the median of each round's ratios.
+A shared CI runner that slows down for a while then slows a whole round alike, and one lucky or
+unlucky run does not decide the result. A run's place in its round changes its time by a few
+percent, so the order turns every round and each case runs as often in each place; each run
+starts with the freed memory handed back to the system, so none reuses the pages the previous
+Argon2 run left mapped. The thresholds stay as the
 [threat scenarios](../specs/001-vault-basics/threat-scenarios.md) set them.
 
 ## C. Replaced file: never overwrite silently
