@@ -90,7 +90,7 @@ entry, the list, the slider and the scroll. Everything else is drawn by `interna
 |---|---|
 | `theme.go` | The colour, spacing, radius and size tokens, the fonts (IBM Plex Sans; Plex Mono Regular and Medium), and the two icons |
 | `layout.go` | Layouts on the spacing tokens: `column`, `row`, `inset`, `capped` (a centred max-width panel), `sized` |
-| `text.go` | `Text`: a line or paragraph in one of the type styles, each line as tall as the style's line height; `NewSecretText` colours digits and symbols |
+| `text.go` | `Text`: a line or paragraph in one of the type styles, each line as tall as the style's line height. A wrapping `Text` breaks at spaces; a word wider than the box (a file path, a URL) breaks after `/`, `\` or `-`, and between characters if a piece is still too wide, so it never runs past its box. `NewSecretText` colours digits and symbols |
 | `controls.go` | `Button` (default, key, text, danger and choice styles), `Chip`, `Acknowledge` (the "I understand" box) |
 | `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `Monogram`, `StrengthMeter`, `EntryRow`, `Modal` and `NewNotice` |
 | `toast.go` | `ClipboardToast`: the countdown ring and "… copied. Clears in N s" |
