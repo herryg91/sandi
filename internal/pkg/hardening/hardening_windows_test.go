@@ -19,6 +19,11 @@ func TestHelperOpener(t *testing.T) {
 		t.Skip("helper process only")
 	}
 	pid, _ := strconv.Atoi(target)
+	// SeDebugPrivilege opens any process whatever its DACL. CI runs as an elevated admin, which the
+	// threat model leaves out of scope; drop it so the helper acts as an ordinary same-user process.
+	if dropDebugPrivilege() != nil {
+		os.Exit(12)
+	}
 	h, err := windows.OpenProcess(windows.PROCESS_VM_READ, false, uint32(pid))
 	if err == nil {
 		_ = windows.CloseHandle(h)
@@ -28,6 +33,26 @@ func TestHelperOpener(t *testing.T) {
 		os.Exit(0)
 	}
 	os.Exit(11)
+}
+
+// dropDebugPrivilege removes SeDebugPrivilege from this process's token, if the token has it.
+func dropDebugPrivilege() error {
+	var tok windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_ADJUST_PRIVILEGES|windows.TOKEN_QUERY, &tok); err != nil {
+		return err
+	}
+	defer func() { _ = tok.Close() }()
+	var luid windows.LUID
+	if err := windows.LookupPrivilegeValue(nil, windows.StringToUTF16Ptr("SeDebugPrivilege"), &luid); err != nil {
+		return err
+	}
+	tp := windows.Tokenprivileges{PrivilegeCount: 1}
+	tp.Privileges[0] = windows.LUIDAndAttributes{Luid: luid, Attributes: windows.SE_PRIVILEGE_REMOVED}
+	err := windows.AdjustTokenPrivileges(tok, false, &tp, 0, nil, nil)
+	if errors.Is(err, windows.ERROR_NOT_ALL_ASSIGNED) {
+		return nil // the token never had it
+	}
+	return err
 }
 
 // T71: after Apply, another process of the same user cannot open this one for PROCESS_VM_READ.
@@ -43,6 +68,8 @@ func TestHarden_WindowsDACL(t *testing.T) {
 	case err == nil:
 	case errors.As(err, &exit) && exit.ExitCode() == 10:
 		t.Fatal("a same-user process opened this process with PROCESS_VM_READ")
+	case errors.As(err, &exit) && exit.ExitCode() == 12:
+		t.Fatal("the opener could not drop SeDebugPrivilege")
 	default:
 		t.Fatalf("opener failed in an unexpected way: %v", err)
 	}

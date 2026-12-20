@@ -135,6 +135,11 @@ memory and window-station functions), and `netguard` itself.
 | T74 | A sealed value moved to another entry or field does not open | `TestMemseal_BoundToOwner` | macOS, Linux |
 | T75 | After a lock, sealed values do not open and the key page is zero | `TestMemseal_DestroyZeroes` | macOS, Linux |
 
+**T71, as tested**: the helper process drops `SeDebugPrivilege` before it calls `OpenProcess`.
+That privilege opens any process whatever its DACL, and GitHub's Windows runners run as an
+elevated admin, which [Not covered](#not-covered) leaves out. Without the drop the test
+would measure an admin, not another process of the same user.
+
 How the in-memory protection works: [sealing](howitwork/sealing.md).
 
 **T34, as built**: the scan reads every anonymous mapping of a child process (heap, stacks, locked
