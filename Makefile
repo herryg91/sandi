@@ -173,7 +173,8 @@ release-check:
 	@test -x "$(FYNE)" || { echo "release-check: fyne tool not found (go install fyne.io/tools/cmd/fyne@v1.7.5)"; exit 1; }
 	@echo "release-check: v$(VERSION) at $$(git rev-parse --short HEAD)"
 
-# macOS: one universal binary (Apple Silicon and Intel), packaged, signed, checked and zipped.
+# macOS: one universal binary (Apple Silicon and Intel), packaged, signed, checked and put
+# in a disk image beside a link to Applications, so installing is one drag.
 release-mac:
 	@mkdir -p $(DIST) $(WORK)
 	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags=-buildid= -o $(WORK)/sandi-arm64 .
@@ -183,9 +184,13 @@ release-mac:
 	$(FYNE_KEEP_TOML); "$(FYNE)" package -os darwin -name Sandi -release --exe $(WORK)/sandi-darwin; s=$$?; $(FYNE_RESTORE); exit $$s
 	codesign --force --deep --options runtime --entitlements build/darwin/entitlements.plist --sign "$(or $(SIGN_ID),-)" Sandi.app
 	$(MAKE) --no-print-directory mac-check
-	rm -f $(DIST)/Sandi-v$(VERSION)-macos-universal.zip
-	ditto -c -k --keepParent Sandi.app $(DIST)/Sandi-v$(VERSION)-macos-universal.zip
-	rm -rf Sandi.app
+	rm -rf $(WORK)/dmg
+	mkdir -p $(WORK)/dmg
+	ditto Sandi.app $(WORK)/dmg/Sandi.app
+	ln -s /Applications $(WORK)/dmg/Applications
+	hdiutil create -quiet -ov -volname Sandi -srcfolder $(WORK)/dmg -fs HFS+ -format UDZO $(DIST)/Sandi-v$(VERSION)-macos-universal.dmg
+	hdiutil verify -quiet $(DIST)/Sandi-v$(VERSION)-macos-universal.dmg
+	rm -rf Sandi.app $(WORK)/dmg
 
 # Windows (amd64), cross-compiled with MinGW-w64.
 release-windows:

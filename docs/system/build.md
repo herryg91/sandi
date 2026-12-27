@@ -55,7 +55,7 @@ GitHub Release of the matching tag, never committed.
 
 | File | Platform | Target |
 |---|---|---|
-| `Sandi-v<version>-macos-universal.zip` | macOS, Apple Silicon and Intel in one universal binary | `make release-mac` |
+| `Sandi-v<version>-macos-universal.dmg` | macOS, Apple Silicon and Intel in one universal binary; open it and drag Sandi to Applications | `make release-mac` |
 | `Sandi-v<version>-windows-amd64.exe` | Windows 10 and 11, 64-bit | `make release-windows` |
 | `Sandi-v<version>-android-arm64.apk` | Android phones with a 64-bit ARM CPU (almost every phone today), signed with the release keystore | `make release-android` |
 | `Sandi-v<version>-android-arm.apk` | older 32-bit ARM phones, signed the same way | `make release-android` |
