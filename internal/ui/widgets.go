@@ -230,11 +230,13 @@ func NewWell(value fyne.CanvasObject, actions ...fyne.CanvasObject) *fyne.Contai
 	return wellSurface.around(container.New(sized{height: controlH - 2*space2}, container.New(row{gap: space3, grow: value}, value, acts)))
 }
 
-// NewLockmark is the key-soft tile with the lock that marks the vault screens.
+// NewLockmark is the logo that marks the vault screens: the light version, drawn for dark surfaces.
 func NewLockmark() fyne.CanvasObject {
-	bg := canvas.NewRectangle(tok.keySoft)
-	bg.CornerRadius = radiusMD
-	return container.New(sized{width: 40, height: 40}, bg, container.NewCenter(NewIcon(iconLock, theme.ColorNamePrimary)))
+	logo := canvas.NewImageFromResource(imageLogo)
+	logo.FillMode = canvas.ImageFillContain
+	logo.ScaleMode = canvas.ImageScaleSmooth
+	logo.SetMinSize(fyne.NewSquareSize(40))
+	return logo
 }
 
 // NewGround fills the window behind a screen with a token colour, such as vault behind Unlock.

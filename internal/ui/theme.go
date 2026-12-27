@@ -93,6 +93,8 @@ var (
 	monoRegular []byte
 	//go:embed fonts/IBMPlexMono-Medium.ttf
 	monoMedium []byte
+	//go:embed images/logo.png
+	logoPNG []byte
 
 	fontRegular        = fyne.NewStaticResource("IBMPlexSans-Regular.ttf", sansRegular)
 	fontSemiBold       = fyne.NewStaticResource("IBMPlexSans-SemiBold.ttf", sansSemiBold)
@@ -100,6 +102,8 @@ var (
 	fontSemiBoldItalic = fyne.NewStaticResource("IBMPlexSans-SemiBoldItalic.ttf", sansSemiBoldItalic)
 	fontMono           = fyne.NewStaticResource("IBMPlexMono-Regular.ttf", monoRegular)
 	fontMonoMedium     = fyne.NewStaticResource("IBMPlexMono-Medium.ttf", monoMedium)
+
+	imageLogo = fyne.NewStaticResource("logo.png", logoPNG)
 )
 
 // colors maps Fyne's colour names, and ours, to the tokens (design-system/project/README.md).

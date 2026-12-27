@@ -49,7 +49,7 @@ One dark theme, `Vault (dark)`. Every text token below holds 4.5:1 on the ground
 ## Iconography
 
 - No icon set is chosen yet. In the app use Fyne's built-in Material icons at 20px in `ink-muted` (`key-text` when they are the action). No emoji, no brand logos of sites.
-- The app icon is `Icon.png` at the repository root: a padlock that is an S, on a `ground` to `vault` square. The upper bowl of the S is an open shackle in `ink-muted`; it runs into the body (`key-text` to `key`) and goes on as the lower bowl, cut into the body in `ground`. There is no wordmark: the name is set in `display`. The cover's mask-dot field is a pattern, not a mark.
+- The logo is a shield crossed by an S-shaped band, with a padlock and keyhole at its centre, in mint and dark green on a transparent ground. Its mint matches the `key` family; the shades are baked into the image. Both sources are in `assets/`: `logo-sandi-light.webp` is for dark grounds, so the app uses it; `logo-sandi-dark.webp` is for light grounds, because its padlock and inner lines fade on `ground` and `vault`. The app icon, `Icon.png`, is the light version on a dark rounded square, `ground` to `vault`; the 40px lockmark on the Welcome and Unlock screens is the light version with no tile. There is no wordmark: the name is set in `display`. The cover's mask-dot field is a pattern, not a mark.
 
 ## Building it in Fyne
 

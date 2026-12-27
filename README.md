@@ -1,3 +1,5 @@
+<img src="Icon.png" width="120" alt="Sandi logo: a mint shield with a padlock">
+
 # Sandi
 
 **One master password. One encrypted file. No servers, no accounts, no subscription.**
@@ -13,6 +15,17 @@ that keeps it in sync between your devices. The app never opens a network connec
 > Sandi is early, pre-release software and has not had an independent security audit yet.
 > Keep a backup of your vault file, and read the [Disclaimer](#disclaimer) before you trust it
 > with passwords you cannot afford to lose.
+
+## See it in action
+
+![An unlocked vault: the entry list on the left, one login with its password revealed on the right, and a notice that the copied password clears in 30 seconds](docs/images/vault.png)
+
+| 1. Create or open a vault | 2. Unlock it | 3. Add a login, generate its password |
+|---|---|---|
+| ![Welcome screen with Create new vault and Open vault](docs/images/welcome.png) | ![Unlock screen asking for the master password](docs/images/unlock.png) | ![New entry form with the password generator open](docs/images/generator.png) |
+
+After that, find a login by typing in the search field and press **Copy**. The clipboard clears
+itself. Every name and password in these pictures is made up.
 
 ## Why Sandi
 
