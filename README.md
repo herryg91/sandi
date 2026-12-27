@@ -1,3 +1,5 @@
+<img src="Icon.png" width="120" alt="Sandi logo: a mint shield with a padlock">
+
 # Sandi
 
 **One master password. One encrypted file. No servers, no accounts, no subscription.**
@@ -13,6 +15,40 @@ that keeps it in sync between your devices. The app never opens a network connec
 > Sandi is early, pre-release software and has not had an independent security audit yet.
 > Keep a backup of your vault file, and read the [Disclaimer](#disclaimer) before you trust it
 > with passwords you cannot afford to lose.
+
+## See it in action
+
+**What you see**, after you unlock with your master password. Passwords stay hidden until you press
+**Reveal**, and you can copy one without ever showing it:
+
+![An unlocked vault: the entry list on the left, one login with its password hidden behind dots on the right, and a notice that the copied password clears in 30 seconds](docs/images/vault.png)
+
+**What a thief sees**, with a stolen copy of that same vault file:
+
+```text
+00000050: ac39 4947 043f 329e c05f 8403 2bdc 0a2b  .9IG.?2.._..+..+
+00000060: 2904 5638 3a82 91bd d546 deab 40c3 3be1  ).V8:....F..@.;.
+00000070: d12c 54a8 97d6 b758 18cd 890c 1375 e367  .,T....X.....u.g
+00000080: 8c69 c09d d494 eef1 46fb cb9b 07ad 6bf0  .i......F.....k.
+00000090: 9cd5 bddf 2b65 77c7 f9f5 b163 16a6 6ee3  ....+ew....c..n.
+000000a0: 56b3 fc3b 9ad8 9023 eae0 43a0 0f7a 3c16  V..;...#..C..z<.
+000000b0: cf4f 0b17 cf2c 236c 2688 2641 8bab 3441  .O...,#l&.&A..4A
+000000c0: 7c81 6db9 4610 b8fd 86f4 9854 af88 7dba  |.m.F......T..}.
+...
+```
+
+🔒 No titles, no websites, no usernames, no passwords: not even how many logins there are. All of it
+is encrypted with XChaCha20-Poly1305, under a key made from your master password with Argon2id. The
+only readable part is a short header with the settings needed to decrypt, skipped here.
+[How it keeps your passwords safe](#how-it-keeps-your-passwords-safe) has the details.
+
+### Three steps to start
+
+| 1. Create or open a vault | 2. Unlock it | 3. Add a login, generate its password |
+|---|---|---|
+| ![Welcome screen with Create new vault and Open vault](docs/images/welcome.png) | ![Unlock screen asking for the master password](docs/images/unlock.png) | ![New entry form with the password generator open](docs/images/generator.png) |
+
+Every name and password in these pictures is made up.
 
 ## Why Sandi
 

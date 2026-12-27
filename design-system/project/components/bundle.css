@@ -92,4 +92,4 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* Unlock panel */
 .sd-unlock { background: var(--vault); padding: var(--space-12) var(--space-6); display: grid; justify-items: center; }
 .sd-unlock .sd-card { width: 100%; max-width: 360px; display: grid; gap: var(--space-4); }
-.sd-lockmark { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--key-soft); display: grid; place-items: center; }
+.sd-lockmark { width: 40px; height: 40px; display: grid; place-items: center; }
