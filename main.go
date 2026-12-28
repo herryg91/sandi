@@ -48,5 +48,6 @@ func main() {
 		Backup:              backup.New(vaultDomain),
 		Watcher:             syslock.New(),
 		CleanupBackupShares: cleanupBackupShares,
+		Version:             appVersion(fyneApp),
 	})
 }

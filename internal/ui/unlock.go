@@ -54,6 +54,6 @@ func (a *App) Unlock() {
 		NewButton("Open a different vault", ButtonText, func() { a.Welcome("") }),
 		NewText(TextCaption, "Forgot it? There is no recovery.").Center(),
 	))
-	a.show(tok.vault, NewPage(container.New(capped{width: 380, middle: true}, card)))
+	a.show(tok.vault, NewPage(container.New(capped{width: 380, middle: true}, container.New(column{gap: space4}, card, a.versionText()))))
 	a.Win.Canvas().Focus(pw)
 }

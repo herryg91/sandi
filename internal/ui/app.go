@@ -26,6 +26,7 @@ type Cases struct {
 	Backup              backup.IUsecase
 	Watcher             syslock.Watcher
 	CleanupBackupShares func()
+	Version             string // the app's version, such as "0.2.2", shown on Welcome and Unlock
 }
 
 // App is the one window. Its exported methods are the screens, so tests can drive them.

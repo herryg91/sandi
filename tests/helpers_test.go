@@ -62,6 +62,7 @@ func startIn(t *testing.T, fa fyne.App, home string) *harness {
 		Safekeeping: safekeeping.New(v, p, clip),
 		Setting:     setting.New(v),
 		Backup:      backup.New(v),
+		Version:     "9.8.7",
 	})
 	a.Start()
 	return &harness{t: t, app: a, fa: fa, home: home}

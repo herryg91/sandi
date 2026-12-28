@@ -15,6 +15,7 @@ The eight screens of the first release (spec 001, vault basics) and what each is
 
 ## Rules across screens
 
+- Welcome and Unlock end with the app's version in `caption`, `ink-muted`, centred; on Unlock it sits under the card.
 - The lock action is always visible on unlocked screens, top right on desktop, in the top bar on the phone.
 - On lock, `scrim` covers the app and the content is removed; the unlock screen comes back on `vault`.
 - On Android the app sets the secure window flag: no screenshots, blank recent-apps preview.

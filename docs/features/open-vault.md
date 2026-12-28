@@ -23,6 +23,8 @@ phone's own storage (internal storage or an SD card).
   ([save](../howitwork/save.md)). Android asks to allow access to the folder once. One `.sandi`
   file there opens at once; several are offered in a **Choose a vault** list. A vault made on
   another device is copied into a folder on the phone first.
+- **Which Sandi this is**: Welcome and the unlock screen show the app's version at the bottom, for
+  example "Version 0.2.2".
 - **A new vault instead**: on Welcome, **Create new vault**.
 
 ## Open a working copy of a backup

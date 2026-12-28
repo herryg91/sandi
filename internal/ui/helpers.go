@@ -64,6 +64,14 @@ func shortPath(loc vault.Location) string {
 	return p
 }
 
+// versionText is the app's version, under Welcome and Unlock; empty, so no space, when it is not known.
+func (a *App) versionText() *Text {
+	if a.cases.Version == "" {
+		return NewText(TextCaption, "")
+	}
+	return NewText(TextCaption, "Version "+a.cases.Version).Center()
+}
+
 // wipe clears the secrets of the screen being left and closes its dialog (S1, S3, S4, S5). A form
 // left this way is not unsaved work: blanking its fields fires their OnChanged, which marks the
 // form dirty, so dirty is cleared after. locked reads dirty before it calls wipe.
