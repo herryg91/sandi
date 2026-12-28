@@ -52,15 +52,15 @@ Every name and password in these pictures is made up.
 
 ## Install
 
-**Latest version: 0.2.2** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
+**Latest version: 0.2.3** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
 
 | Your device | Download |
 |---|---|
-| macOS, Apple Silicon and Intel | [Sandi-v0.2.2-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-macos-universal.dmg) |
-| Windows 10 and 11, 64-bit | [Sandi-v0.2.2-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-windows-amd64.exe) |
-| Android, almost every phone | [Sandi-v0.2.2-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-android-arm64.apk) |
-| Android, older 32-bit phones | [Sandi-v0.2.2-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-android-arm.apk) |
-| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.2.2/SHA256SUMS) |
+| macOS, Apple Silicon and Intel | [Sandi-v0.2.3-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.2.3/Sandi-v0.2.3-macos-universal.dmg) |
+| Windows 10 and 11, 64-bit | [Sandi-v0.2.3-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.2.3/Sandi-v0.2.3-windows-amd64.exe) |
+| Android, almost every phone | [Sandi-v0.2.3-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.2.3/Sandi-v0.2.3-android-arm64.apk) |
+| Android, older 32-bit phones | [Sandi-v0.2.3-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.2.3/Sandi-v0.2.3-android-arm.apk) |
+| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.2.3/SHA256SUMS) |
 
 The builds are not signed with a paid Apple or Microsoft certificate, so your system may warn you
 the first time you open Sandi.
@@ -73,11 +73,11 @@ touched.
 
 ```sh
 cd "$(mktemp -d)" &&
-URL=https://github.com/herryg91/sandi/releases/download/v0.2.2 &&
-curl -fLO $URL/Sandi-v0.2.2-macos-universal.dmg &&
+URL=https://github.com/herryg91/sandi/releases/download/v0.2.3 &&
+curl -fLO $URL/Sandi-v0.2.3-macos-universal.dmg &&
 curl -fLO $URL/SHA256SUMS &&
 grep macos-universal.dmg SHA256SUMS | shasum -a 256 -c &&
-hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.2.2-macos-universal.dmg &&
+hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.2.3-macos-universal.dmg &&
 rm -rf /Applications/Sandi.app &&
 ditto ./dmg/Sandi.app /Applications/Sandi.app &&
 hdiutil detach -quiet ./dmg &&
