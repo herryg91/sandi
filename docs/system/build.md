@@ -62,8 +62,9 @@ GitHub Release of the matching tag, never committed.
 | `SHA256SUMS` | the checksums of the files above | `make release-sums` |
 
 `make release-check` runs first and stops the release unless the working tree is clean, the tag
-`v<version>` points at `HEAD`, `android:versionName` in `AndroidManifest.xml` equals the version,
-and `Icon.png` and the fyne tool are present.
+`v<version>` points at `HEAD`, `android:versionName` in `AndroidManifest.xml` equals the version, the
+Install section of `README.md` names that version and links to its files, and `Icon.png` and the
+fyne tool are present.
 
 | Needs | For | Setting |
 |---|---|---|
