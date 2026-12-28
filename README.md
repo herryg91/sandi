@@ -52,50 +52,57 @@ Every name and password in these pictures is made up.
 
 ## Install
 
-Download Sandi from the [latest release](https://github.com/herryg91/sandi/releases/latest). The
-builds are not signed with a paid Apple or Microsoft certificate, so your system warns you the first
-time. `SHA256SUMS` in the release holds the checksum of every file.
+**Latest version: 0.2.2** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
 
-### macOS (Apple Silicon and Intel)
+| Your device | Download |
+|---|---|
+| macOS, Apple Silicon and Intel | [Sandi-v0.2.2-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-macos-universal.dmg) |
+| Windows 10 and 11, 64-bit | [Sandi-v0.2.2-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-windows-amd64.exe) |
+| Android, almost every phone | [Sandi-v0.2.2-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-android-arm64.apk) |
+| Android, older 32-bit phones | [Sandi-v0.2.2-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.2.2/Sandi-v0.2.2-android-arm.apk) |
+| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.2.2/SHA256SUMS) |
 
-1. Open `Sandi-v<version>-macos-universal.dmg` and drag **Sandi** to **Applications**.
+The builds are not signed with a paid Apple or Microsoft certificate, so your system may warn you
+the first time you open Sandi.
+
+### macOS
+
+**Copy and paste this into Terminal.** It downloads Sandi, checks it against `SHA256SUMS`, puts it in
+Applications in place of any older Sandi, and opens it. Your vault is a separate file and is not
+touched.
+
+```sh
+cd "$(mktemp -d)" &&
+URL=https://github.com/herryg91/sandi/releases/download/v0.2.2 &&
+curl -fLO $URL/Sandi-v0.2.2-macos-universal.dmg &&
+curl -fLO $URL/SHA256SUMS &&
+grep macos-universal.dmg SHA256SUMS | shasum -a 256 -c &&
+hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.2.2-macos-universal.dmg &&
+rm -rf /Applications/Sandi.app &&
+ditto ./dmg/Sandi.app /Applications/Sandi.app &&
+hdiutil detach -quiet ./dmg &&
+open /Applications/Sandi.app
+```
+
+macOS shows its warning only for files a browser downloaded, so there is none this way. That also
+means Apple's check is skipped: use it only if you trust this repository.
+
+**Or install by hand:**
+
+1. Open the `.dmg` and drag **Sandi** to **Applications**.
 2. The first time, macOS says it cannot check Sandi for malicious software. Close that message, then:
    - **macOS 14 or older**: in Applications, right-click Sandi, choose **Open**, then **Open** again.
    - **macOS 15 or newer**: go to **System Settings → Privacy & Security**, scroll down and click
      **Open Anyway**.
 
-After that Sandi opens normally, until you install a new version.
+### Windows
 
-<details>
-<summary>Or install from the terminal, without the warning</summary>
-
-macOS shows the warning for files a browser downloaded. This downloads the latest release with
-`curl`, checks it against `SHA256SUMS` and puts it in Applications, replacing an older Sandi there.
-Your vault is a separate file and is not touched. It skips Apple's check, so use it only if you
-trust this repository.
-
-```sh
-cd "$(mktemp -d)" &&
-V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/herryg91/sandi/releases/latest | sed 's|.*/v||') &&
-curl -fLO "https://github.com/herryg91/sandi/releases/download/v$V/Sandi-v$V-macos-universal.dmg" &&
-curl -fLO "https://github.com/herryg91/sandi/releases/download/v$V/SHA256SUMS" &&
-grep 'macos-universal.dmg' SHA256SUMS | shasum -a 256 -c &&
-hdiutil attach -quiet -nobrowse -mountpoint ./sandi-dmg Sandi-v$V-macos-universal.dmg &&
-rm -rf /Applications/Sandi.app &&
-ditto ./sandi-dmg/Sandi.app /Applications/Sandi.app
-hdiutil detach -quiet ./sandi-dmg
-```
-
-</details>
-
-### Windows (10 and 11, 64-bit)
-
-Download `Sandi-v<version>-windows-amd64.exe` and open it; there is no installer. If SmartScreen
+Download the `.exe` and open it; there is no installer. If SmartScreen
 stops it, click **More info → Run anyway**.
 
 ### Android
 
-1. Download `Sandi-v<version>-android-arm64.apk`, or `-android-arm.apk` for an older 32-bit phone.
+1. Download the `.apk` for your phone from the table above.
 2. Open it, and allow your browser or file manager to install apps if Android asks.
 3. If Play Protect says **App scan recommended**, choose **Scan app**. It asks because the file did
    not come from the Play Store and is new to it; the scan sends the app to Google, never your vault.

@@ -169,6 +169,8 @@ release-check:
 		{ echo "release-check: tag v$(VERSION) must point at HEAD (git tag -a v$(VERSION) -m v$(VERSION))"; exit 1; }
 	@grep -q 'android:versionName="$(VERSION)"' AndroidManifest.xml || \
 		{ echo "release-check: android:versionName in AndroidManifest.xml is not $(VERSION)"; exit 1; }
+	@grep -q '^\*\*Latest version: $(VERSION)\*\*' README.md && ! grep -oE '(Sandi-|download/)v[0-9]+\.[0-9]+\.[0-9]+' README.md | grep -qvF 'v$(VERSION)' || \
+		{ echo "release-check: the Install section of README.md is not all $(VERSION)"; exit 1; }
 	@test -f Icon.png || { echo "release-check: Icon.png is missing"; exit 1; }
 	@test -x "$(FYNE)" || { echo "release-check: fyne tool not found (go install fyne.io/tools/cmd/fyne@v1.7.5)"; exit 1; }
 	@echo "release-check: v$(VERSION) at $$(git rev-parse --short HEAD)"
