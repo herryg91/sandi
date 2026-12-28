@@ -35,6 +35,7 @@ func (a *App) Welcome(errText string) {
 		create, open,
 		container.New(inset{top: space2}, NewText(TextCaption, placeHint).Wrap().Center()),
 		NewText(TextError, errText).Wrap().Center(),
+		a.versionText(),
 	)
 	a.show(tok.vault, NewPage(container.New(capped{width: 300, middle: true}, col)))
 	a.blink.Start()

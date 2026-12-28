@@ -88,7 +88,8 @@ Without paid signing certificates the first launch shows a warning: Gatekeeper o
 Settings → Privacy & Security → Open Anyway) and SmartScreen on Windows (More info → Run anyway).
 Linux is not in the release. iOS is not built: it needs an Apple Developer account.
 
-- The tag and `Version` in `FyneApp.toml` carry the same number.
+- The tag and `Version` in `FyneApp.toml` carry the same number. `version.go` embeds that file, so
+  Welcome and Unlock show the same version in every build.
 - `Icon.png` is the app icon for every platform. It is
   `design-system/project/assets/logo-sandi-light.webp` on a dark rounded tile. The Welcome
   and Unlock screens show the same logo without the tile, from `internal/ui/images/logo.png`.

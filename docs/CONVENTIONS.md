@@ -12,6 +12,7 @@ in `internal/pkg`.
 
 ```text
 main.go                 wiring only: netguard → hardening → repositories → domains → usecases → ui.Run
+version.go              the app's version, read from the embedded FyneApp.toml
 internal/ui/            one file per screen: read input → one usecase call → render the result
 internal/usecase/<case> one business case per package, one flow per method
 internal/domain/<name>  business rules of one domain, behind an I<Name> interface; pure, no I/O
