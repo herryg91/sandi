@@ -63,9 +63,12 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 - **Relink.** The fyne tool builds the code (`classes.dex`, `lib/`) but writes target SDK 29 and
   its own resource table, which launchers on recent Android cannot read: the app showed Android's
   robot icon and the name `org.golang.app.GoNativeActivity`. `scripts/apk-relink.sh` keeps only the
-  code, compiles the BackupProvider with javac and merges it with SDK d8. It links the repository's `AndroidManifest.xml`, the app icon (`Icon.png`, as
-  `@mipmap/icon`) and the target SDK with `aapt2`. The fyne tool refuses `android:icon` and
+  code, compiles the BackupProvider with javac and merges it with SDK d8. It links the repository's `AndroidManifest.xml`, the app icon (`@mipmap/icon`) and the target SDK with `aapt2`. The fyne tool refuses `android:icon` and
   `uses-sdk` in the manifest, so the script adds the icon and `aapt2` the SDK versions.
+- **App icon.** Android 8 and later use the adaptive icon in `scripts/android/res`: a dark
+  background that fills the launcher's shape, and the shield inside the 66 dp safe zone so that no
+  shape cuts it. Android 5 to 7 use `Icon.png`. With `Icon.png` alone, launchers shrank it and put
+  it on a white shape.
 - **Target SDK 35** (`TARGET_SDK`), minimum SDK 21. Play Protect warns at install ("built for an
   older version of Android and doesn't include the latest privacy protections") about an app whose
   target SDK is more than two below the newest Android; that is what target SDK 29 did. Linking

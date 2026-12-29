@@ -3,6 +3,7 @@
 | Term | Meaning |
 |---|---|
 | AAD (associated data) | Data an AEAD cipher authenticates without encrypting. The vault file's 80-byte header is the AAD of its ciphertext, so changing the header breaks the tag |
+| Adaptive icon | Android's app icon format since Android 8: a background and a foreground layer that the launcher cuts to its own shape |
 | Additional permission | An extra permission the copyright holders add to the GPL (section 7). Sandi's allows combining it with fonts under the SIL OFL 1.1 or the Bitstream Vera license |
 | AEAD | Authenticated encryption with associated data: encryption plus a tag that proves nothing was changed. Sandi uses XChaCha20-Poly1305 |
 | Argon2id | The key derivation function that turns the master password into the file key. It needs 64 MiB of memory and three passes per guess, so guessing is slow |
