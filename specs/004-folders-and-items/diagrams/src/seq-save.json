@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Save, and upgrade an older vault",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/004-folders-and-items/diagrams/seq-save.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Usecase",
+      "sublabel": "One call"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Rules and state"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "io",
+      "type": "database",
+      "label": "File",
+      "sublabel": "On this device"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "ui",
+      "to": "uc",
+      "label": "Save",
+      "y": 180
+    },
+    {
+      "id": "m2",
+      "from": "uc",
+      "to": "v",
+      "label": "New vault from the form",
+      "y": 211
+    },
+    {
+      "id": "m3",
+      "from": "v",
+      "to": "repo",
+      "label": "Check with cleaned URLs",
+      "y": 242
+    },
+    {
+      "id": "m4",
+      "from": "repo",
+      "to": "v",
+      "label": "Formats, size and storage",
+      "y": 273,
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "v",
+      "to": "ui",
+      "label": "If older: ask, list removed URLs",
+      "y": 304,
+      "variant": "security"
+    },
+    {
+      "id": "m6",
+      "from": "ui",
+      "to": "uc",
+      "label": "Upgrade and save, or Cancel",
+      "y": 335
+    },
+    {
+      "id": "m7",
+      "from": "uc",
+      "to": "v",
+      "label": "Match the request",
+      "y": 366
+    },
+    {
+      "id": "m8",
+      "from": "v",
+      "to": "repo",
+      "label": "If approved: save",
+      "y": 397,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m9",
+      "from": "repo",
+      "to": "io",
+      "label": "Read the file again",
+      "y": 428
+    },
+    {
+      "id": "m10",
+      "from": "io",
+      "to": "repo",
+      "label": "If changed: stop, conflict",
+      "y": 459,
+      "variant": "security"
+    },
+    {
+      "id": "m11",
+      "from": "repo",
+      "to": "io",
+      "label": "If older: write kept copy",
+      "y": 490
+    },
+    {
+      "id": "m12",
+      "from": "io",
+      "to": "repo",
+      "label": "Verified, or stop",
+      "y": 521,
+      "variant": "return"
+    },
+    {
+      "id": "m13",
+      "from": "repo",
+      "to": "io",
+      "label": "Replace with version 3",
+      "y": 552,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m14",
+      "from": "io",
+      "to": "repo",
+      "label": "Done",
+      "y": 583,
+      "variant": "return"
+    },
+    {
+      "id": "m15",
+      "from": "repo",
+      "to": "v",
+      "label": "The new vault is open",
+      "y": 614,
+      "variant": "return"
+    },
+    {
+      "id": "m16",
+      "from": "v",
+      "to": "ui",
+      "label": "Saved",
+      "y": 645,
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Nothing is half done",
+      "items": [
+        "Cancel, a limit or unsafe storage writes nothing and keeps the form.",
+        "The open vault changes only after the file did."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Vault in version 3",
+      "items": [
+        "No question and no kept copy. The usual backup file still holds the version before."
+      ]
+    }
+  ]
+}

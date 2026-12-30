@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "The file changed on another device",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/004-folders-and-items/diagrams/seq-conflict.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Usecase",
+      "sublabel": "One call"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Rules and state"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "io",
+      "type": "database",
+      "label": "File",
+      "sublabel": "On this device"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "v",
+      "to": "ui",
+      "label": "Changed elsewhere, name my change",
+      "y": 180,
+      "variant": "security"
+    },
+    {
+      "id": "m2",
+      "from": "ui",
+      "to": "uc",
+      "label": "If Reload theirs",
+      "y": 210
+    },
+    {
+      "id": "m3",
+      "from": "uc",
+      "to": "v",
+      "label": "Drop my change",
+      "y": 240
+    },
+    {
+      "id": "m4",
+      "from": "v",
+      "to": "repo",
+      "label": "Reload",
+      "y": 270
+    },
+    {
+      "id": "m5",
+      "from": "repo",
+      "to": "io",
+      "label": "Read",
+      "y": 300
+    },
+    {
+      "id": "m6",
+      "from": "repo",
+      "to": "ui",
+      "label": "Their vault, any version",
+      "y": 330,
+      "variant": "return"
+    },
+    {
+      "id": "m7",
+      "from": "ui",
+      "to": "uc",
+      "label": "If Keep mine or Save a copy",
+      "y": 360
+    },
+    {
+      "id": "m8",
+      "from": "uc",
+      "to": "v",
+      "label": "My whole change",
+      "y": 390
+    },
+    {
+      "id": "m9",
+      "from": "v",
+      "to": "repo",
+      "label": "Check both formats",
+      "y": 420
+    },
+    {
+      "id": "m10",
+      "from": "repo",
+      "to": "v",
+      "label": "Mine or theirs is older",
+      "y": 450,
+      "variant": "return"
+    },
+    {
+      "id": "m11",
+      "from": "v",
+      "to": "ui",
+      "label": "If older: ask, list removed URLs",
+      "y": 480,
+      "variant": "security"
+    },
+    {
+      "id": "m12",
+      "from": "ui",
+      "to": "uc",
+      "label": "Upgrade and save, or Cancel",
+      "y": 510
+    },
+    {
+      "id": "m13",
+      "from": "uc",
+      "to": "v",
+      "label": "If approved",
+      "y": 540
+    },
+    {
+      "id": "m14",
+      "from": "v",
+      "to": "repo",
+      "label": "Save my choice",
+      "y": 570,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m15",
+      "from": "repo",
+      "to": "io",
+      "label": "Keep mine: keep old, replace",
+      "y": 600
+    },
+    {
+      "id": "m16",
+      "from": "repo",
+      "to": "io",
+      "label": "Copy: new file beside it",
+      "y": 630
+    },
+    {
+      "id": "m17",
+      "from": "repo",
+      "to": "uc",
+      "label": "Where my vault is now",
+      "y": 660,
+      "variant": "return"
+    },
+    {
+      "id": "m18",
+      "from": "uc",
+      "to": "ui",
+      "label": "Saved, remember its place",
+      "y": 690,
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Cancel",
+      "items": [
+        "The conflict stays, with all three choices. Neither file has changed."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Kept copy",
+      "items": [
+        "Keep mine keeps the exact old file if that file is version 1 or 2. A copy replaces nothing, so there is nothing to keep."
+      ]
+    }
+  ]
+}

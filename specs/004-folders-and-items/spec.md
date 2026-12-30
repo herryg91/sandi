@@ -300,8 +300,8 @@ holds its recovery codes, and compare both secrets with the originals.
 - **FR-021** The user MUST be able to select several items, or all that are shown, and move them to a
   folder or to No folder in one save.
 - **FR-022** The user MUST be able to merge two or more items. The user picks the item whose title, URL and
-  folder stay. Its credentials come first, then those of the others in list order. The credential of an item with one
-  credential takes that item's title as its name, unless the user had named it. Notes are joined in the same order. The URL of the kept item stays, or the first
+  folder stay. Its credentials come first, then those of the others in list order. The credentials of the kept item keep their names. The credential of another
+  item with one credential takes that item's title as its name, unless the user had named it. Notes are joined in the same order. The URL of the kept item stays, or the first
   one found if it has none; any different URL is added to the notes, so nothing is lost. Everything is shown before the user confirms.
 
 **Vault and platforms**
