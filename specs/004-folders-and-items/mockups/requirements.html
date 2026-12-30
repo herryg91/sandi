@@ -183,7 +183,7 @@ thead th{border:0;font-size:17px}tbody th{width:7em;color:var(--key-text)}
 <div class="stories">
 <article><h3>Keep everything for one app together</h3><ul><li>An item holds 1 to 20 credentials. Add them with the item or later.</li><li>A credential is a Login, a Secret Text or a Secret File, as today.</li><li>An item with one credential is one row, one page and one Edit, as today.</li></ul></article>
 <article><h3>Show one secret at a time</h3><ul><li>A page shows one credential. Only the Add item form holds several, and it shows one secret at a time.</li><li>Opening the PIN takes the password off the screen.</li><li>Nothing reveals or copies several credentials at once.</li><li>Leaving a form asks first if something you entered would be lost.</li></ul></article>
-<article><h3>Keep the existing vault</h3><ul><li>Old items become items with one credential. Nothing is typed again.</li><li>The upgrade removes text in the URL field that is not a web address, and lists it before you agree.</li><li>Sandi asks once before it upgrades, and keeps an encrypted copy for the older version.</li></ul></article>
+<article><h3>Keep the existing vault</h3><ul><li>Old items become items with one credential. Nothing is typed again.</li><li>The upgrade removes text in the URL field that is not a web address, and lists it before you agree.</li><li>The first change you save asks to upgrade. Sandi keeps an encrypted copy for the older version.</li><li>Without the upgrade you can still view and copy.</li></ul></article>
 <article><h3>Separate work from personal</h3><ul><li>Folders are optional and one level deep.</li><li>Deleting a folder keeps its items unless you choose otherwise.</li><li>For true separation, use two vaults.</li></ul></article>
 <article><h3>Tidy up what is already there</h3><ul><li>Move many items to a folder in one save.</li><li>Merge a login with its separate recovery codes, without typing them again.</li></ul></article>
 </div>
@@ -243,7 +243,7 @@ const FLOWS=[
   ['Delete a folder','Keeping the items is chosen at first. To delete them too, the button says how many.',()=>{reset(2);S.f='Work';S.dlg='delfolder'}]]],
  ['Older vaults',[
   ['Merge','Two items that belong together become one. Choose whose title, URL and folder stay, and check the result first.',()=>{reset(2);S.sel=[6,7];S.dlg='merge';S.opt=6}],
-  ['Upgrade','Asked once, when a vault from an earlier version first gets a folder or a second credential. Text in the URL field that is not a web address is listed here and removed.',()=>{reset(1);get(5).w='Music app';get(6).w='shop.example.com';S.page=item(3);S.dlg='upgrade'}]]]
+  ['Upgrade','Asked at the first change you save in a vault from an earlier version. Text in the URL field that is not a web address is listed here and removed.',()=>{reset(1);get(5).w='Music app';get(6).w='shop.example.com';S.page=item(3);S.dlg='upgrade'}]]]
 ]
 const go=(flow,step)=>{S={flow,step};FLOWS[flow][1][step][2]();S.step=step}
 
@@ -344,7 +344,7 @@ function dialog(){
   folder:()=>box(S.ren?'Rename folder':'New folder',input('Folder name','name',S.name)+'<p class="cap" data-err style="color:var(--danger);min-height:19px"></p>',btn('savefolder',S.ren?'Rename':'Create folder','key')),
   move:()=>box(`Move ${plural(S.sel.length,'item')}`,`<div class="pick" style="margin-top:10px">${[...D.folders,''].map(f=>`<button data-a="moveto" data-v="${esc(f)}">${ic(f?'folder':'out')}<span class="name">${esc(folderName(f))}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`),
   merge(){const r=merged();return box(`Merge ${S.sel.length} items`,`<p>Keep the title, URL and folder of</p><div role="radiogroup">${r.all.map(e=>opt(r.m===e?S.opt:e.id,esc(e.t),esc(folderName(e.f)))).join('')}</div><span class="lab">Credentials of the merged item</span><ul class="creds">${r.creds.map(i=>`<li>${ic(ICON[i.k])}<span class="name" style="padding-left:12px">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span></li>`).join('')}</ul>${r.n?'<p class="cap">The notes are joined.</p>':''}`,btn('merge','Merge items','key'))},
-  upgrade(){const l=notURL();return box('Upgrade this vault?',`<p>Folders and items with several credentials need a newer vault format.</p>${l.length?`<span class="lab">Not a web address, removed from the URL field</span><ul class="creds">${l.map(e=>`<li><span class="name">${esc(e.w)}</span><span class="cap">${esc(e.t)}</span></li>`).join('')}</ul>`:''}<p class="cap">Older versions of Sandi cannot open the upgraded vault. Sandi keeps an encrypted copy of the old vault, with everything in it.</p>`,btn('upgrade','Upgrade and save','key'))}
+  upgrade(){const l=notURL();return box('Upgrade this vault?',`<p>This version of Sandi saves in a newer vault format. If you cancel, you can still view and copy, but not save changes.</p>${l.length?`<span class="lab">Not a web address, removed from the URL field</span><ul class="creds">${l.map(e=>`<li><span class="name">${esc(e.w)}</span><span class="cap">${esc(e.t)}</span></li>`).join('')}</ul>`:''}<p class="cap">Older versions of Sandi cannot open the upgraded vault. Sandi keeps an encrypted copy of the old vault, with everything in it.</p>`,btn('upgrade','Upgrade and save','key'))}
  }[S.dlg]()
 }
 

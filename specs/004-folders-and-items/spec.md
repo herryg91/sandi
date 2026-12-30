@@ -15,6 +15,7 @@ hosting account has a login and recovery codes.
 - Q: May a PIN or another one-line secret text be copied to the clipboard on Android, like a password? → A: Yes, for one line of at most 1,024 bytes, under the rules of a password. Longer text and text with several lines can only be revealed.
 - Q: Should Sandi ask before it drops what was entered in a form, when the user cancels or opens another item? → A: Yes, when an edit form has a change, or when at least one thing is filled in on an Add form. An untouched form closes at once.
 - Q: Which folder does the list show after the vault was locked and unlocked again? → A: Always All items.
+- Q: When does a vault from an earlier version get the new format? → A: At the first change the user saves, whatever it is. Older formats are read, never written.
 
 ## User Scenarios & Testing
 
@@ -144,18 +145,16 @@ I want the new version to open what I have, with nothing to type again.
 
 **Why this priority** The vault can be the user's only copy of a credential.
 
-**Independent Test** Open a vault from each released format, use it without the new features, then
-create a folder. Compare every value, and open the kept copy in the previous version.
+**Independent Test** Open a vault from each released format, view and copy from it, then
+save a small edit. Compare every value, and open the kept copy in the previous version.
 
 **Acceptance Scenarios**
 
 1. **Given** a vault from an earlier version, **when** I unlock it, **then** every item is there
    as an item with one credential and no folder. Opening alone leaves the file unchanged.
-2. **Given** that vault, **when** I add or edit items that its format can already hold, **then**
-   the format stays as it is and I am not asked anything.
-3. **Given** that vault, **when** I first save something its format cannot hold, such as a folder or a
-   second credential, **then** Sandi asks **Upgrade this vault?** and explains that older versions cannot open it.
-   Cancel changes nothing and keeps my draft.
+2. **Given** that vault, **when** I view, search, reveal, copy or download, **then** I am not asked anything.
+3. **Given** that vault, **when** I first save a change, whatever it is, **then** Sandi asks **Upgrade this vault?** and explains
+   that older versions cannot open it. Cancel saves nothing and keeps my draft. The next change I save asks again.
 4. **Given** I accept, **when** the upgrade ends, **then** the change is saved, an encrypted copy
    of the old vault is kept, and the previous version can open that copy.
 5. **Given** a vault with text in the URL field that is not a web address, **when** Sandi asks to upgrade, **then** the question lists
@@ -234,7 +233,9 @@ holds its recovery codes, and compare both secrets with the originals.
 | The vault locks during a form, selection, merge or dialog | Never wait for an answer: discard it, clear the screen and show the existing discarded-change notice after unlock when a change was lost. |
 | The file changed on another device | Use the existing [conflict choices](../../docs/features/conflicts.md). The pending change is named, for example “moved 12 items to Work”. |
 | A URL from an earlier version has no http:// or https://, such as shop.example.com | The upgrade puts https:// in front of it. It is not removed. |
-| An item of a vault that is not upgraded has text in the URL field that is not a web address | Show it as it is. Saving another change to the item is allowed; a changed URL must be valid. |
+| An item of a vault that is not upgraded has text in the URL field that is not a web address | Show it as it is until the upgrade removes it. |
+| The upgrade is declined | The vault stays usable for viewing, searching, copying and downloading, and its file is unchanged. No change can be saved until the upgrade is accepted. |
+| A vault from an earlier version was also changed on another device | **Keep mine** and **Save mine as a copy** both ask to upgrade first, because both write the new format. |
 | The vault would pass its size limit | Use the existing message and keep the last saved vault. |
 
 ## Requirements
@@ -305,10 +306,9 @@ holds its recovery codes, and compare both secrets with the originals.
 
 **Vault and platforms**
 
-- **FR-023** Vaults of every released format MUST open unchanged. The first folder, second credential,
-  changed credential name, or URL on a Secret Text or Secret File item MUST ask for an upgrade under the [existing upgrade rules](../../docs/howitwork/save.md#upgrading-a-version-1-vault),
-  including the kept copy. Every upgrade, whatever caused it, MUST go straight to the format of this
-  release, so that a vault is asked about at most once. New vaults need no upgrade.
+- **FR-023** Vaults of every released format MUST open, and opening MUST NOT change the file. Sandi MUST write the format of this release only. The first
+  saved change to an older vault, including a change of its settings, MUST ask for an upgrade first and MUST keep a separate encrypted copy of the old file, as
+  [today's upgrade](../../docs/howitwork/save.md#upgrading-a-version-1-vault) does. Accepting once is enough for that vault. New vaults need no upgrade.
 - **FR-024** The upgrade MUST keep a valid URL as it is, put https:// in front of an address that lacks it, and remove any other text from the
   URL field. The upgrade question MUST list every text it will remove. Nothing else in the vault may change.
 - **FR-025** Every function MUST work offline on desktop and Android, with a keyboard and with a screen

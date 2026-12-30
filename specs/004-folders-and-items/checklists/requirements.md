@@ -44,7 +44,8 @@
 - The owner found it inconsistent that the URL and notes were missing on the page of a credential. FR-013 now starts every page the same way.
 - The words are item and credential, chosen by the owner: one item holds several credentials. The previous release
   says entry, so FR-026 renames it.
-- FR-023 sends every upgrade straight to the format of this release. Otherwise a vault of the first format could be asked twice.
+- The owner chose one rule for older vaults: the first saved change asks for the upgrade (FR-023). Writing three formats, and checking on every
+  save which one still fits, would have put the most complexity where mistakes cost the most.
 - The owner first kept today's silent discard, then chose a question when something would be lost (FR-010), because one form can now hold
   several secrets.
 - Chosen without asking, open to change: 20 credentials per item and 100 folders.
