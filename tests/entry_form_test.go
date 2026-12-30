@@ -20,14 +20,14 @@ func TestEntryForm_TitleThenType(t *testing.T) {
 	if !h.button("Login").Selected || h.button("Secret Text").Selected {
 		t.Error("Login is not the default type")
 	}
-	if !h.shows("Website") || !h.shows("Username / ID") || h.shows("Secret text") {
+	if !h.shows("Website / Application") || !h.shows("Username / ID") || h.shows("Secret text") {
 		t.Error("the login form does not show exactly its own fields")
 	}
 	if len(h.entries()) != 6 {
 		t.Errorf("%d fields on screen, want search, title, website, username, password and notes", len(h.entries()))
 	}
 	h.tap("Secret Text")
-	if h.shows("Website") || len(h.buttons("Generate")) != 0 || !h.shows("Secret text") || !h.shows("Enter adds a line · 64 KB maximum") {
+	if h.shows("Website / Application") || len(h.buttons("Generate")) != 0 || !h.shows("Secret text") || !h.shows("Enter adds a line · 64 KB maximum") {
 		t.Error("the secret text form does not show exactly its own fields")
 	}
 }

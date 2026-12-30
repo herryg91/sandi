@@ -15,7 +15,7 @@ before deciding what to store. Switching types keeps the title and notes.
 
 | Type | What the user supplies | How the user retrieves it |
 | --- | --- | --- |
-| Login (default) | Optional Website, Username / ID and Password (up to 1 KB) | Reveal or copy a saved password |
+| Login (default) | Optional Website / Application, Username / ID and Password (up to 1 KB) | Reveal or copy a saved password |
 | Secret Text | One required text value, including line breaks, up to 64 KB | Reveal or copy the entire value |
 | Secret File | Upload one local file from 1 byte through 256 KB | Download a copy after confirming the master password |
 
@@ -121,7 +121,7 @@ the other entries and settings with the originals.
    matches. Locking removes the list, details and any revealed text.
 5. **Given** Add entry on desktop or Android, **when** I type an app name
    in Title and switch Type, **then** the title stays in place and only the
-   relevant fields appear below Type. For Login, I can leave Website blank
+   relevant fields appear below Type. For Login, I can leave Website / Application blank
    and use Show and Generate beside the password without leaving the field.
 6. **Given** a mixed list, **when** I scan the rows, **then** each title
    has a type icon to its left and no second line repeating the type. I can
@@ -156,7 +156,7 @@ the other entries and settings with the originals.
 - **FR-002** All types MUST follow the [existing title, notes, save and delete
   rules](../../docs/features/entries.md). Login MUST retain its current optional
   fields, limits, generator and empty-password edit behavior. Label the URL
-  and username fields **Website** and **Username / ID**. Group Show and
+  and username fields **Website / Application** and **Username / ID**. Group Show and
   Generate together at the right edge of the password field.
 - **FR-003** Secret Text MUST accept 1–65,536 bytes of text, including typed
   and pasted line breaks. Enter MUST insert a line break. Save, reveal and copy

@@ -123,7 +123,7 @@ func (a *App) Details(id vault.EntryID) {
 		view.Add(NewField("Username / ID", NewWell(user, copyUser)))
 		view.Add(NewField("Password", NewWell(secret, reveal, copySecret)))
 		if v.Summary.URL != "" {
-			view.Add(NewField("Website", NewWell(NewText(TextMono, v.Summary.URL).Truncate())))
+			view.Add(NewField("Website / Application", NewWell(NewText(TextMono, v.Summary.URL).Truncate())))
 		}
 	case vault.KindText:
 		actions := container.New(row{}, reveal)

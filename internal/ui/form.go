@@ -240,7 +240,7 @@ func (a *App) Form(id *vault.EntryID) {
 
 	fields := container.New(column{gap: space4})
 	login := []fyne.CanvasObject{
-		NewField("Website", NewInput(url, nil, nil)),
+		NewField("Website / Application", NewInput(url, nil, nil)),
 		NewField("Username / ID", NewInput(user, nil, nil)),
 		NewField("Password", NewInput(pw, nil, container.New(row{}, NewShowButton(pw), generate)), used),
 		gen,

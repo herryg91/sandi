@@ -6,7 +6,7 @@ Every entry has a **title** and optional **notes**, and one of three types:
 
 | Type | What it holds |
 |---|---|
-| **Login** | Website, username or ID, and a password |
+| **Login** | Website or application, username or ID, and a password |
 | **Secret Text** | Text of any shape: recovery codes, a key, a letter. Every space, tab and line ending is kept |
 | **Secret File** | A copy of one small file, with its name |
 
@@ -16,7 +16,7 @@ Every entry has a **title** and optional **notes**, and one of three types:
 2. Choose the **Type**. Login is chosen at first. Changing the type later discards what was entered
    for the old one, after a question; the title and the notes stay.
 3. Fill in the fields of that type:
-   - **Login**: **Website**, **Username / ID** and **Password**. **Show** in the field shows what you
+   - **Login**: **Website / Application**, **Username / ID** and **Password**. **Show** in the field shows what you
      typed and **Generate** opens the [generator](generator.md) under it.
    - **Secret Text**: type or paste the text. Enter adds a line. The text shows as dots until
      **Show**; one of more than 2,048 bytes is covered instead, and can be changed only while shown.
@@ -71,7 +71,7 @@ Choose **Delete**. The dialog asks "Delete “*title*”?" and warns that this c
 | Field | Most |
 |---|---|
 | Title | 200 characters (at least one, after trimming spaces) |
-| Website | 2,048 characters |
+| Website / Application | 2,048 characters |
 | Username / ID | 200 characters |
 | Password | 1,024 bytes |
 | Secret text | 64 KB (65,536 bytes) |

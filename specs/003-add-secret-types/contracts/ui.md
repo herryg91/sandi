@@ -6,7 +6,7 @@
 
 | Type | Fields after Title and Type | List | Details |
 | --- | --- | --- | --- |
-| Login (default) | Optional Website, Username / ID, Password. Put Show and Generate together at the right edge inside Password. | Key and title. Copy password only when present. | Show the existing username, password and website actions. Keep missing-field states. |
+| Login (default) | Optional Website / Application, Username / ID, Password. Put Show and Generate together at the right edge inside Password. | Key and title. Copy password only when present. | Show the existing username, password and website actions. Keep missing-field states. |
 | Secret Text | Required masked multiline Secret text. Show toggles current draft. Hint “Enter adds a line · 64 KB maximum”. | Text lines and title. Copy all text directly. | Mask, Reveal / Hide, Copy. Scroll long content without changing it. |
 | Secret File | “File · 1 byte to 256 KB”, Upload file. After selection display leaf name, size and Upload new file. | Folded page and title. No Copy. | Name, size and Download. No preview, Copy, Reveal or Generate. |
 

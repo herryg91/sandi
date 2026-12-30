@@ -116,7 +116,7 @@ const icons={
 const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24">${icons[name]}</svg>`
 const action=(name,label,go)=>`<button class="icon" data-go="${go}" aria-label="${label}">${icon(name)}</button>`
 const stories=[
- ['3 · Save a login for an app or website','Enter a title and choose Login. Leave Website blank for an app. Older entries still open as logins, even without a username.'],
+ ['3 · Save a login for an app or website','Enter a title and choose Login. Enter the website or the app. Older entries still open as logins, even without a username.'],
  ['1 · Preserve every line','Enter adds a line. After Save, reopen the entry and copy all lines, including indentation, blank lines and the final line break. The maximum is 64 KB.'],
  ['2 · Carry a file offline','Upload one local file up to 256 KB. Move the vault to another device and confirm the master password to download an identical copy.']
 ]
@@ -146,14 +146,14 @@ function content(){
  if(scene==='Download')return '<h2>Download file?</h2><p class="warn">Anyone with access to this copy can read it without your vault password.</p><p>'+file+'</p>'+field('Re-enter master password','••••••••••••')+buttons(button('Cancel','Details')+primary('Choose location','Location'))
  if(scene==='Location')return '<h2>Download a copy</h2>'+field('New local file','demo-key.bin')+'<p class="hint">Choose an unused name. Existing files stay intact.</p>'+buttons(button('Cancel','Details')+primary('Download','Done'))
  if(details)return `<div class="type-name">${icon(kinds[type])}${types[type]}</div><h2>${titles[type]}</h2>`+
- (type===0?field('Username / ID','demo-user')+field('Website','https://demo.invalid'):'')+
+ (type===0?field('Username / ID','demo-user')+field('Website / Application','https://demo.invalid'):'')+
  (type===2?field('Stored file',file)+buttons(primary(icon('download')+'Download','Download')):`<div class="label">${type?'Secret text':'Password'}</div><div class="box mono">${secret}</div>`+buttons(link(shown?'Hide':'Reveal','Show')+link('Copy','copy'+type)))+
  buttons(button('Delete','Delete')+button('Edit','Edit'))
  if(scene==='Delete')return '<h2>Delete “'+titles[type]+'”?</h2><p class="warn">This cannot be undone.</p>'+buttons(button('Cancel','Details')+primary('Delete entry','Deleted'))
  let html='<h2>'+(edit?'Edit entry':'Add entry')+'</h2>'
  html+=edit?field('Title (required)',titles[type]):'<label><span class="label">Title (required)</span><input class="box" maxlength="200" autocomplete="off" placeholder="Give this entry a name"></label>'
  html+='<div class="label">Type</div>'+(edit?types[type]:'<div class="types">'+types.map((t,i)=>button(icon(kinds[i])+t,'type'+i,'',type===i)).join('')+'</div>')
- if(type===0)html+='<div class="login-fields"><div>'+field('Website','<span class="hint">Optional</span>')+'</div><div>'+field('Username / ID','demo-user')+'</div></div>'
+ if(type===0)html+='<div class="login-fields"><div>'+field('Website / Application','<span class="hint">Optional</span>')+'</div><div>'+field('Username / ID','demo-user')+'</div></div>'
  if(type===2){
    html+='<div class="label">File · 1 byte to 256 KB</div>'
    if(error)html+='<div role="alert" class="error">File exceeds the 256 KB limit. '+(uploaded?'Your previous selection is unchanged.':'Choose a smaller file.')+'</div>'

@@ -34,7 +34,7 @@ func TestLogin_FormAndDetails(t *testing.T) {
 	if h.app.Win.Canvas().Focused() != fyne.Focusable(e[1]) {
 		t.Error("the title does not have the focus")
 	}
-	for _, field := range []string{"Title (required)", "Website", "Username / ID", "Password", "Notes"} {
+	for _, field := range []string{"Title (required)", "Website / Application", "Username / ID", "Password", "Notes"} {
 		if !h.shows(field) {
 			t.Errorf("no field %q", field)
 		}
@@ -48,7 +48,7 @@ func TestLogin_FormAndDetails(t *testing.T) {
 	e[1].SetText("Router")
 	h.tap("Save")
 	h.button("Edit")
-	if !h.shows("No username") || !h.shows("No password") || h.shows("Website") {
+	if !h.shows("No username") || !h.shows("No password") || h.shows("Website / Application") {
 		t.Error("missing values are not shown as missing")
 	}
 	h.tap("Edit")
