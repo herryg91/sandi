@@ -66,7 +66,8 @@ func (Files) CreateOutput(ctx context.Context, folder, name, vaultLoc string) (O
 	f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		_ = root.Close()
-		if errors.Is(err, fs.ErrExist) {
+		// Windows has an error of its own for a name that a folder has.
+		if errors.Is(err, fs.ErrExist) || errors.Is(err, syscall.EISDIR) {
 			return nil, apperror.New(apperror.DownloadExists, "")
 		}
 		return nil, apperror.New(apperror.DownloadFailed, "")

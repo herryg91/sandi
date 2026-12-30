@@ -142,24 +142,18 @@ func TestFilesCreateOutput_VaultNameSpelledOtherwise(t *testing.T) {
 func TestFilesDiscard_RemovesOnlyItsOwnFile(t *testing.T) {
 	ctx := context.Background()
 	for name, tc := range map[string]struct {
-		meanwhile func(t *testing.T, p string)
+		meanwhile func(p string) error
 		uncertain bool
 		left      string
 	}{
-		"untouched": {func(*testing.T, string) {}, false, ""},
-		"replaced": {func(t *testing.T, p string) {
+		"untouched": {func(string) error { return nil }, false, ""},
+		"replaced": {func(p string) error {
 			if err := os.WriteFile(p+".new", []byte("other"), 0o600); err != nil {
-				t.Fatal(err)
+				return err
 			}
-			if err := os.Rename(p+".new", p); err != nil {
-				t.Skip(err)
-			}
+			return os.Rename(p+".new", p)
 		}, true, "other"},
-		"moved away": {func(t *testing.T, p string) {
-			if err := os.Rename(p, p+".moved"); err != nil {
-				t.Skip(err)
-			}
-		}, true, ""},
+		"moved away": {func(p string) error { return os.Rename(p, p+".moved") }, true, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -171,7 +165,13 @@ func TestFilesDiscard_RemovesOnlyItsOwnFile(t *testing.T) {
 			asked := 0
 			err = Put(out, bytes.Repeat([]byte("x"), 3*chunk), func() bool {
 				if asked++; asked == 3 {
-					tc.meanwhile(t, p)
+					if err := tc.meanwhile(p); err != nil {
+						// Windows does not replace an open file, so it is still the one to remove.
+						if runtime.GOOS != "windows" {
+							t.Error(err)
+						}
+						tc.uncertain, tc.left = false, ""
+					}
 				}
 				return asked < 3
 			})

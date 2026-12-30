@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -202,25 +203,19 @@ func TestTransfer_LockDuringDownload(t *testing.T) {
 	for name, tc := range map[string]struct {
 		// lock runs at one point of the download; tamper runs with it.
 		at        string
-		tamper    func(t *testing.T, p string)
+		tamper    func(p string) error
 		uncertain bool
 	}{
 		"before the file":       {at: "start"},
 		"before the first byte": {at: "created"},
 		"in the middle":         {at: "wrote"},
-		"before the first byte, file replaced": {at: "created", uncertain: true, tamper: func(t *testing.T, p string) {
+		"before the first byte, file replaced": {at: "created", uncertain: true, tamper: func(p string) error {
 			if err := os.WriteFile(p+"2", []byte("unrelated"), 0o600); err != nil {
-				t.Fatal(err)
+				return err
 			}
-			if err := os.Rename(p+"2", p); err != nil {
-				t.Skip(err)
-			}
+			return os.Rename(p+"2", p)
 		}},
-		"in the middle, file moved": {at: "wrote", uncertain: true, tamper: func(t *testing.T, p string) {
-			if err := os.Rename(p, p+"-moved"); err != nil {
-				t.Skip(err)
-			}
-		}},
+		"in the middle, file moved": {at: "wrote", uncertain: true, tamper: func(p string) error { return os.Rename(p, p+"-moved") }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := &watched{}
@@ -234,7 +229,13 @@ func TestTransfer_LockDuringDownload(t *testing.T) {
 				}
 				first, live = false, false
 				if tc.tamper != nil {
-					tc.tamper(t, p)
+					if err := tc.tamper(p); err != nil {
+						// Windows does not replace an open file, so it is still the one to remove.
+						if runtime.GOOS != "windows" {
+							t.Error(err)
+						}
+						tc.uncertain = false
+					}
 				}
 				// Close waits for no part of the download, so it returns while the file is still open.
 				repo.Close()

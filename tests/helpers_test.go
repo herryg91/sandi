@@ -64,6 +64,8 @@ func startOn(t *testing.T, fa fyne.App, home string, store filestore.Store) *har
 	}
 	clip := clipboard.NewDesktop(fa.Clipboard())
 	v := vault.New(vault_repository.New(store, filestore.Files{}))
+	// An open vault holds a locked page of memory, and Windows gives a process few of them.
+	t.Cleanup(v.Lock)
 	p := preference.New(preference_repository.New(fa.Preferences()))
 	pick := &fakePicker{}
 	a := ui.New(fa, ui.Cases{
