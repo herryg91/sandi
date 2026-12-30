@@ -52,7 +52,7 @@ Every name and password in these pictures is made up.
 
 ## Install
 
-**Latest version: 0.2.4** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
+**Latest version: 0.3.0** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
 
 **Update Sandi on all your devices** before creating a vault or adding your first secret text or
 file. Sandi 0.2.3 and earlier cannot open new or upgraded vaults. Existing login-only vaults stay
@@ -60,11 +60,11 @@ compatible until you [approve the upgrade](docs/howitwork/save.md#upgrading-a-ve
 
 | Your device | Download |
 |---|---|
-| macOS, Apple Silicon and Intel | [Sandi-v0.2.4-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.2.4/Sandi-v0.2.4-macos-universal.dmg) |
-| Windows 10 and 11, 64-bit | [Sandi-v0.2.4-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.2.4/Sandi-v0.2.4-windows-amd64.exe) |
-| Android, almost every phone | [Sandi-v0.2.4-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.2.4/Sandi-v0.2.4-android-arm64.apk) |
-| Android, older 32-bit phones | [Sandi-v0.2.4-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.2.4/Sandi-v0.2.4-android-arm.apk) |
-| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.2.4/SHA256SUMS) |
+| macOS, Apple Silicon and Intel | [Sandi-v0.3.0-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-macos-universal.dmg) |
+| Windows 10 and 11, 64-bit | [Sandi-v0.3.0-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-windows-amd64.exe) |
+| Android, almost every phone | [Sandi-v0.3.0-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-android-arm64.apk) |
+| Android, older 32-bit phones | [Sandi-v0.3.0-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-android-arm.apk) |
+| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.3.0/SHA256SUMS) |
 
 The builds are not signed with a paid Apple or Microsoft certificate, so your system may warn you
 the first time you open Sandi.
@@ -77,11 +77,11 @@ touched.
 
 ```sh
 cd "$(mktemp -d)" &&
-URL=https://github.com/herryg91/sandi/releases/download/v0.2.4 &&
-curl -fLO $URL/Sandi-v0.2.4-macos-universal.dmg &&
+URL=https://github.com/herryg91/sandi/releases/download/v0.3.0 &&
+curl -fLO $URL/Sandi-v0.3.0-macos-universal.dmg &&
 curl -fLO $URL/SHA256SUMS &&
 grep macos-universal.dmg SHA256SUMS | shasum -a 256 -c &&
-hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.2.4-macos-universal.dmg &&
+hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.3.0-macos-universal.dmg &&
 rm -rf /Applications/Sandi.app &&
 ditto ./dmg/Sandi.app /Applications/Sandi.app &&
 hdiutil detach -quiet ./dmg &&
