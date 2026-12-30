@@ -140,6 +140,10 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 		a.closePicker = d.Hide
 		d.Show()
 	})
+	cancel := NewButton("Cancel", ButtonDefault, func() {
+		a.closeDialog()
+		cancelled()
+	})
 	ok := NewButton(action, ButtonKey, nil)
 	ok.OnTapped = func() {
 		n := strings.TrimSpace(file.Text)
@@ -155,12 +159,11 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 			bad.SetText(message(err))
 			return
 		}
+		// use may write the file, and nothing here can stop that.
+		cancel.Disable()
+		choose.Disable()
 		use(ok, folder, n, loc)
 	}
-	cancel := NewButton("Cancel", ButtonDefault, func() {
-		a.closeDialog()
-		cancelled()
-	})
 	a.open(NewModal(a.Win,
 		NewText(TextDialogTitle, title),
 		NewField("Folder", NewWell(at, choose)),

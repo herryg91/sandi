@@ -31,7 +31,7 @@ func (a *App) Form(id *vault.EntryID) {
 	a.secrets = append(a.secrets, pw, text, notes)
 	// A file is chosen, read and sealed before Save: file is the last one accepted, and stored the saved one.
 	var file vault.FileDraft
-	stored, reading := false, false
+	stored, reading, saving := false, false, false
 	leaf := NewText(TextPath, "").Wrap()
 	size := NewText(TextCaption, "File · 1 byte to 256 KB")
 	fileErr := NewText(TextError, "").Wrap()
@@ -82,7 +82,7 @@ func (a *App) Form(id *vault.EntryID) {
 	digits := NewChip("0–9", opt.Digits, nil)
 	symbols := NewChip("!@#", opt.Symbols, nil)
 	use := NewButton("Use password", ButtonDefault, func() {
-		if a.generated != nil {
+		if a.generated != nil && !saving {
 			pw.SetText(string(a.generated))
 			used.SetText("Generated password set. Save to keep it.")
 		}
@@ -142,14 +142,15 @@ func (a *App) Form(id *vault.EntryID) {
 	save := NewButton("Save", ButtonKey, nil)
 	// Save waits for what the type requires; the domain checks everything else.
 	validate := func() {
-		if strings.TrimSpace(title.Text) == "" || reading || id == nil &&
+		if strings.TrimSpace(title.Text) == "" || reading || saving || id == nil &&
 			(kind == vault.KindText && text.Text == "" || kind == vault.KindFile && file.ID == 0) {
 			save.Disable()
 			return
 		}
 		save.Enable()
 	}
-	for _, e := range []*Entry{title, url, user, pw, text, notes} {
+	inputs := []*Entry{title, url, user, pw, text, notes}
+	for _, e := range inputs {
 		e.OnChanged = func(string) {
 			a.dirty = true
 			a.cases.Access.KeepAlive()
@@ -214,6 +215,10 @@ func (a *App) Form(id *vault.EntryID) {
 		case vault.KindFile:
 			in.FileDraft = file.ID
 		}
+		// The save has its own copy of the fields: a change made now would be lost.
+		saving = true
+		setEnabled(false, inputs...)
+		upload.Disable()
 		a.save(save, func() (vault.SaveOutcome, error) {
 			defer func() {
 				clear(in.Password)
@@ -227,7 +232,12 @@ func (a *App) Form(id *vault.EntryID) {
 		}, func(out vault.SaveOutcome) {
 			a.Main()
 			a.Details(out.Entry.ID)
-		}, errL.SetText)
+		}, func(msg string) {
+			saving = false
+			setEnabled(true, inputs...)
+			upload.Enable()
+			errL.SetText(msg)
+		})
 	}
 	cancel := NewButton("Cancel", ButtonDefault, func() {
 		a.dirty = false
@@ -303,7 +313,7 @@ func (a *App) Form(id *vault.EntryID) {
 					form.Refresh()
 				}
 				switch {
-				case k.kind == kind:
+				case saving || k.kind == kind:
 				case url.Text+user.Text == "" && pw.Text == "" && text.Text == "" && file.ID == 0 && !reading:
 					change()
 				default:

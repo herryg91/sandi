@@ -73,6 +73,10 @@ func (e *Entry) Keyboard() mobile.KeyboardType {
 }
 
 func (e *Entry) TypedShortcut(s fyne.Shortcut) {
+	// Fyne pastes into a disabled field and undoes its edits.
+	if e.Disabled() {
+		return
+	}
 	if p, paste := s.(*fyne.ShortcutPaste); paste {
 		e.insert(exactClipboard(p.Clipboard).Content())
 		return
@@ -116,6 +120,9 @@ func (e *Entry) FocusLost() {
 
 // Edit applies what a keyboard did in one step: deletes characters before the cursor, then puts text there.
 func (e *Entry) Edit(deletes int, text []byte) {
+	if e.Disabled() {
+		return
+	}
 	for range deletes {
 		e.TypedKey(&fyne.KeyEvent{Name: fyne.KeyBackspace})
 	}

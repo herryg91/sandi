@@ -9,7 +9,8 @@ For independent dated copies, see [How vault backup works](backup.md).
 ## Steps
 
 Encryption takes about a second, so a save runs off the window's thread: its button reads
-"Saving…" and takes no second tap, and one save runs at a time.
+"Saving…" and takes no second tap, and one save runs at a time. The form's fields take no typing
+until the save ends, and they open again if nothing was saved.
 
 1. **Plan**: pick the [format version](../vault-format.md), check that the vault fits in 64 MiB, and
    check that the folder can replace the vault safely. Nothing is written yet. A change that needs a

@@ -5,6 +5,8 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+
+	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
 // Title comes before Type, Login is the default, and only the fields of the type are on screen (spec 003 FR-001).
@@ -90,6 +92,58 @@ func TestEntryForm_FixedTypeAndRequiredText(t *testing.T) {
 	if e = h.entries(); e[2].Text != "" || h.button("Save").Disabled() {
 		t.Error("Edit shows the stored text, or needs it again")
 	}
+}
+
+// While a save runs the form takes no edit and no second tap, so the entry is saved once and as shown.
+func TestEntryForm_ClosedDuringSave(t *testing.T) {
+	h := start(t)
+	path := h.create()
+	h.tap("Add entry")
+	title := h.entries()[1]
+	title.SetText("Once")
+	save := h.button("Save")
+	h.fa.Clipboard().SetContent("pasted")
+	test.Tap(save)
+	title.TypedShortcut(&fyne.ShortcutPaste{Clipboard: h.fa.Clipboard()})
+	title.Edit(1, []byte("x"))
+	// A change that gets through all the same must not bring Save back.
+	title.OnChanged(title.Text)
+	if !title.Disabled() || !save.Disabled() || title.Text != "Once" {
+		t.Errorf("during the save: field closed %v, Save closed %v, title %q", title.Disabled(), save.Disabled(), title.Text)
+	}
+	test.Tap(save)
+	h.waitShows("No username")
+	if list, err := openCopy(t, path).Summaries(""); err != nil || len(list) != 1 {
+		t.Errorf("%d entries saved, %v", len(list), err)
+	}
+}
+
+// A save that did not happen gives the form back.
+func TestEntryForm_OpenAfterDeclinedSave(t *testing.T) {
+	h, _ := startV1(t, filestore.Desktop{})
+	h.draftText("Codes", "DEMO-01")
+	h.tap("Cancel")
+	for _, e := range h.entries() {
+		if e.Disabled() {
+			t.Fatal("a field stayed closed")
+		}
+	}
+}
+
+// A save that ends after another form was opened does not count that form's draft as saved.
+func TestEntryForm_LateSaveKeepsNextDraft(t *testing.T) {
+	h := start(t)
+	h.create()
+	h.tap("Add entry")
+	h.entries()[1].SetText("First")
+	add := h.button("Add entry")
+	test.Tap(h.button("Save"))
+	test.Tap(add)
+	h.entries()[1].SetText("Second")
+	h.waitShows("First")
+	h.app.LockNow()
+	h.unlock(master)
+	h.waitShows("Unsaved changes discarded")
 }
 
 // A lock while a save runs drops its late result and says that the change needs a look.

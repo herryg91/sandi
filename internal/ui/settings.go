@@ -51,9 +51,13 @@ func (a *App) Settings() {
 			ClipboardClear: time.Duration(seconds) * time.Second,
 			Generator:      vault.GeneratorSettings{Length: n, Upper: upper.On, Lower: lower.On, Digits: digits.On, Symbols: symbols.On},
 		}
+		setEnabled(false, autoLock, clip, length)
 		a.save(save, func() (vault.SaveOutcome, error) {
 			return a.cases.Setting.UpdateSettings(a.ctx, next)
-		}, func(vault.SaveOutcome) { a.Main() }, errL.SetText)
+		}, func(vault.SaveOutcome) { a.Main() }, func(msg string) {
+			setEnabled(true, autoLock, clip, length)
+			errL.SetText(msg)
+		})
 	}
 	var characters fyne.CanvasObject = container.New(row{gap: space2}, upper, lower, digits, symbols)
 	if a.mobile {

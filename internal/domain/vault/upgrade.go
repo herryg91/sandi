@@ -28,6 +28,7 @@ func (v *vault) SaveAsCopy(ctx context.Context, id uint64, to Location) (SaveOut
 		return SaveOutcome{}, err
 	}
 	v.lastActive = time.Now()
+	req.op.Known = req.action == saveCopy
 	req.action = saveElsewhere
 	return v.save(ctx, req, to)
 }

@@ -117,7 +117,8 @@ func keyboardFor(e *Entry) {
 	}
 	_ = androidx.SetInput(mode, func(deletes int, text []byte) {
 		fyne.Do(func() {
-			if e.frame != nil && e.frame.focused {
+			// Fyne does not tell a field on a screen that was left that it lost the focus, so ask the window.
+			if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil && c.Focused() == e {
 				e.Edit(deletes, text)
 			}
 			clear(text)

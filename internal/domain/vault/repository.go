@@ -59,4 +59,6 @@ type SaveOperation struct {
 	Vault     Vault
 	Check     SaveCheck
 	Authorize func() bool
+	// Known means the user knows that the file changed since Check, which a copy elsewhere may ignore.
+	Known bool
 }

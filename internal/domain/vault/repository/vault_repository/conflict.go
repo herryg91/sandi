@@ -45,8 +45,10 @@ func (r *repository) SaveAsCopy(_ context.Context, op vault.SaveOperation, to va
 	if r.box == nil {
 		return apperror.New(apperror.VaultLocked, "")
 	}
-	if _, err := r.source(op.Check); err != nil {
-		return err
+	if !op.Known {
+		if _, err := r.source(op.Check); err != nil {
+			return err
+		}
 	}
 	file, err := r.seal(op.Vault, op.Check.Target)
 	if err != nil {

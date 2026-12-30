@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/pkg/apperror"
 	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
@@ -33,6 +35,26 @@ func (h *harness) draftText(title, text string) {
 	e[1].SetText(title)
 	e[2].SetText(text)
 	h.tap("Save")
+}
+
+// copyTo answers the dialog about unsafe storage with a copy called name in the home folder.
+func (h *harness) copyTo(name string) {
+	h.t.Helper()
+	h.tap("Save as a copy")
+	h.tap("Choose folder")
+	for _, o := range h.objects() {
+		if b, ok := o.(*widget.Button); ok && b.Text == "Open" {
+			b.OnTapped()
+			break
+		}
+	}
+	h.waitShows(filepath.Base(h.home))
+	h.entries()[0].SetText(name)
+	cancel, choose := h.button("Cancel"), h.button("Choose folder")
+	test.Tap(h.button("Save copy"))
+	if !cancel.Disabled() || !choose.Disabled() {
+		h.t.Error("Cancel or Choose folder still works while the copy is written")
+	}
 }
 
 func TestUpgrade_AskThenKeepOldCopy(t *testing.T) {
@@ -104,27 +126,14 @@ func TestUpgrade_UnsafeStorageSavesElsewhere(t *testing.T) {
 		t.Fatal("cancelling the folder lost the draft")
 	}
 
-	pickHere := func(name string) {
-		t.Helper()
-		h.tap("Save")
-		h.tap("Save as a copy")
-		h.tap("Choose folder")
-		for _, o := range h.objects() {
-			if b, ok := o.(*widget.Button); ok && b.Text == "Open" {
-				b.OnTapped()
-				break
-			}
-		}
-		h.waitShows(filepath.Base(h.home))
-		h.entries()[0].SetText(name)
-		h.tap("Save copy")
-	}
-	pickHere("Old.sandi")
+	h.tap("Save")
+	h.copyTo("Old.sandi")
 	h.waitShows("A file with this name already exists")
 	if e := h.entries(); e[2].Text != "DEMO-01" || !bytes.Equal(readFile(t, path), before) {
 		t.Fatal("a failed copy lost the draft or changed the vault")
 	}
-	pickHere("Moved.sandi")
+	h.tap("Save")
+	h.copyTo("Moved.sandi")
 	h.waitShows("Saved as a copy")
 	h.tap("OK")
 	h.waitShows("Codes")
@@ -133,6 +142,29 @@ func TestUpgrade_UnsafeStorageSavesElsewhere(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(h.home, "Moved.sandi")); err != nil {
 		t.Error(err)
+	}
+}
+
+// The file changed in a folder that cannot replace it: Save mine as a copy ends in another folder.
+func TestUpgrade_UnsafeStorageInConflict(t *testing.T) {
+	store := &unsafeStore{}
+	h, path := startV1(t, store)
+	store.loc = filestore.FileURI(path)
+	changeOnOtherDevice(t, path, "Theirs")
+	theirs := readFile(t, path)
+	h.draftText("Codes", "DEMO-01")
+	h.waitShows("Unable to upgrade this vault")
+	h.copyTo("First.sandi")
+	h.waitShows("changed on another device")
+	h.tap("Save mine as a copy")
+	h.waitShows("Unable to upgrade this vault")
+	h.copyTo("Moved.sandi")
+	h.waitShows("Saved as a copy")
+	if got := titles(t, filepath.Join(h.home, "Moved.sandi")); got["Codes"] != vault.KindText {
+		t.Errorf("the copy holds %v", got)
+	}
+	if !bytes.Equal(readFile(t, path), theirs) {
+		t.Error("the copy changed the original")
 	}
 }
 

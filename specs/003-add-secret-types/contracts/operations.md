@@ -39,7 +39,8 @@ conflict action `SaveCopy` for a sibling in a safe folder. Neither action is a
 dated backup or a plaintext download.
 
 On confirmation, consume the request, validate generation and revision,
-recheck the source fingerprint and enter Conflict on change. Reject aliases,
+recheck the source fingerprint and enter Conflict on change. Skip that recheck
+when the user already chose Save mine as a copy in Conflict. Reject aliases,
 collisions and unsupported storage. The repository's `SaveAsCopy` must
 exclusively create the encrypted candidate at the chosen location, flush,
 close and compare a bounded read-back against the expected ciphertext

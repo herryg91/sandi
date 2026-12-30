@@ -169,7 +169,10 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 				a.SaveElsewhere(*out.Upgrade, done, failed)
 			case err == nil || out.Retained:
 				a.unsaved = out.Retained
-				a.dirty = false
+				// On another screen, dirty is about that screen's own work.
+				if a.screen == screen {
+					a.dirty = false
+				}
 				if out.Moved != "" {
 					a.loc, a.name = out.Moved, fileName(out.Moved)
 				}
@@ -190,6 +193,17 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 			}
 		})
 	}()
+}
+
+// setEnabled lets the user change fields, or stops it while a save of what they hold runs.
+func setEnabled(on bool, fields ...*Entry) {
+	for _, e := range fields {
+		if on {
+			e.Enable()
+		} else {
+			e.Disable()
+		}
+	}
 }
 
 // open shows m in place of the dialog on screen, if any.

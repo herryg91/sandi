@@ -31,11 +31,14 @@ var (
 )
 
 // SetInput tells the keyboard what kind of field has the focus and sends its edits to fn, on
-// Android's own UI thread; fn owns the bytes. InputWipe only forgets what was typed.
+// Android's own UI thread; fn owns the bytes. InputWipe only forgets what was typed: the field that has
+// the focus still gets the next edit, and fn is not used.
 func SetInput(mode InputMode, fn func(deletes int, text []byte)) error {
-	typedMu.Lock()
-	typed = fn
-	typedMu.Unlock()
+	if mode != InputWipe {
+		typedMu.Lock()
+		typed = fn
+		typedMu.Unlock()
+	}
 	return Run(func(j *J) error {
 		j.AppVoid("io.github.herryg91.sandi.SecureInput", "apply", "(Landroid/app/Activity;I)V", j.Activity(), int32(mode))
 		return nil
