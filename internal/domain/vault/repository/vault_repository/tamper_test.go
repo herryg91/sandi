@@ -118,6 +118,7 @@ func TestTamper_Splice(t *testing.T) {
 const timingRounds = 15
 
 // T04 and T17: a wrong password and a tampered file give the same code and message, and cost a full KDF run.
+// The cost is processor time: other packages' tests run on the same machine and stretch the clock's.
 // The three cases run in turn, round by round, and the test compares the median of each round's
 // ratios: a CI runner that slows down for a while slows a whole round alike, and one lucky or
 // unlucky run does not decide the result. The order turns each round, because a run's place in
@@ -155,9 +156,9 @@ func TestTamper_SameErrorSameTime(t *testing.T) {
 		for i := range cases {
 			c := (round + i) % len(cases)
 			debug.FreeOSMemory()
-			start := time.Now()
+			start := cpuTime(t)
 			cases[c]()
-			took[c] = time.Since(start)
+			took[c] = cpuTime(t) - start
 		}
 		early = append(early, float64(took[1])/float64(took[0]))
 		apart = append(apart, float64(took[1])/float64(took[2]))

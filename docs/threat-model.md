@@ -73,8 +73,9 @@ A shared CI runner that slows down for a while then slows a whole round alike, a
 unlucky run does not decide the result. A run's place in its round changes its time by a few
 percent, so the order turns every round and each case runs as often in each place; each run
 starts with the freed memory handed back to the system, so none reuses the pages the previous
-Argon2 run left mapped. The thresholds stay as the
-[threat scenarios](../specs/001-vault-basics/threat-scenarios.md) set them.
+Argon2 run left mapped. What is measured is the processor time of the process, because other
+packages' tests run on the same machine and stretch the clock's time by chance. The thresholds
+stay as the [threat scenarios](../specs/001-vault-basics/threat-scenarios.md) set them.
 
 ## C. Replaced file: never overwrite silently
 
