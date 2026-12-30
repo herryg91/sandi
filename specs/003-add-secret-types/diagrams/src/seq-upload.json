@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Upload a local file into a sealed draft",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/seq-upload.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Usecase",
+      "sublabel": "Single action"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "State and kind"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "io",
+      "type": "database",
+      "label": "Storage",
+      "sublabel": "Local device"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "ui",
+      "to": "uc",
+      "label": "Upload file",
+      "y": 180
+    },
+    {
+      "id": "m2",
+      "from": "uc",
+      "to": "v",
+      "label": "Bind draft and entry",
+      "y": 216
+    },
+    {
+      "id": "m3",
+      "from": "v",
+      "to": "uc",
+      "label": "Selection request",
+      "y": 252,
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "uc",
+      "to": "ui",
+      "label": "Open local picker",
+      "y": 288,
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "ui",
+      "to": "uc",
+      "label": "Temporary selection",
+      "y": 324
+    },
+    {
+      "id": "m6",
+      "from": "uc",
+      "to": "v",
+      "label": "Reject stale callback",
+      "y": 360,
+      "variant": "security"
+    },
+    {
+      "id": "m7",
+      "from": "v",
+      "to": "repo",
+      "label": "Stage if current",
+      "y": 396
+    },
+    {
+      "id": "m8",
+      "from": "repo",
+      "to": "io",
+      "label": "Read up to 262,145 B",
+      "y": 432
+    },
+    {
+      "id": "m9",
+      "from": "io",
+      "to": "repo",
+      "label": "Name, bytes and EOF",
+      "y": 468,
+      "variant": "return"
+    },
+    {
+      "id": "m10",
+      "from": "repo",
+      "to": "v",
+      "label": "Invalid · keep old draft",
+      "y": 504,
+      "variant": "security"
+    },
+    {
+      "id": "m11",
+      "from": "repo",
+      "to": "v",
+      "label": "Valid · sealed snapshot",
+      "y": 540,
+      "variant": "return"
+    },
+    {
+      "id": "m12",
+      "from": "v",
+      "to": "uc",
+      "label": "Swap only if still live",
+      "y": 576,
+      "variant": "return"
+    },
+    {
+      "id": "m13",
+      "from": "uc",
+      "to": "ui",
+      "label": "Display name and size",
+      "y": 612,
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Save is separate",
+      "items": [
+        "Read once. Close the handle and wipe plaintext on every path.",
+        "Save consumes the current draft. Cancel or lock discards it."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Version 2 envelope and decrypted entry layouts",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/vault-format.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "nodes": [
+    {
+      "id": "header",
+      "type": "security",
+      "label": "Header",
+      "sublabel": "80 B · version 2",
+      "lane": "outer"
+    },
+    {
+      "id": "body",
+      "type": "database",
+      "label": "Encrypted payload",
+      "sublabel": "Padded to 1024 B",
+      "lane": "outer"
+    },
+    {
+      "id": "tag",
+      "type": "security",
+      "label": "Authentication tag",
+      "sublabel": "16 B",
+      "lane": "outer"
+    },
+    {
+      "id": "loginId",
+      "type": "backend",
+      "label": "Login prefix",
+      "sublabel": "ID, times, kind",
+      "lane": "login"
+    },
+    {
+      "id": "loginMeta",
+      "type": "backend",
+      "label": "Title and notes",
+      "sublabel": "u16 and u32 lengths",
+      "lane": "login"
+    },
+    {
+      "id": "loginData",
+      "type": "database",
+      "label": "Login fields",
+      "sublabel": "URL, user, password",
+      "lane": "login"
+    },
+    {
+      "id": "textId",
+      "type": "backend",
+      "label": "Text prefix",
+      "sublabel": "ID, times, kind",
+      "lane": "text"
+    },
+    {
+      "id": "textMeta",
+      "type": "backend",
+      "label": "Title and notes",
+      "sublabel": "u16 and u32 lengths",
+      "lane": "text"
+    },
+    {
+      "id": "textData",
+      "type": "database",
+      "label": "UTF-8 text",
+      "sublabel": "1 to 65,536 bytes",
+      "lane": "text"
+    },
+    {
+      "id": "fileId",
+      "type": "backend",
+      "label": "File prefix",
+      "sublabel": "ID, times, kind",
+      "lane": "file"
+    },
+    {
+      "id": "fileMeta",
+      "type": "backend",
+      "label": "Title and notes",
+      "sublabel": "u16 and u32 lengths",
+      "lane": "file"
+    },
+    {
+      "id": "fileData",
+      "type": "database",
+      "label": "Name and body",
+      "sublabel": "Body up to 256 KB",
+      "lane": "file"
+    }
+  ],
+  "edges": [
+    {
+      "from": "header",
+      "to": "body",
+      "label": "AAD"
+    },
+    {
+      "from": "body",
+      "to": "tag",
+      "label": "Followed by"
+    },
+    {
+      "from": "loginId",
+      "to": "loginMeta",
+      "label": "33 bytes"
+    },
+    {
+      "from": "loginMeta",
+      "to": "loginData",
+      "label": "Then"
+    },
+    {
+      "from": "textId",
+      "to": "textMeta",
+      "label": "33 bytes"
+    },
+    {
+      "from": "textMeta",
+      "to": "textData",
+      "label": "Then"
+    },
+    {
+      "from": "fileId",
+      "to": "fileMeta",
+      "label": "33 bytes"
+    },
+    {
+      "from": "fileMeta",
+      "to": "fileData",
+      "label": "Then"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "outer",
+      "label": "Envelope"
+    },
+    {
+      "id": "login",
+      "label": "Kind 1"
+    },
+    {
+      "id": "text",
+      "label": "Kind 2"
+    },
+    {
+      "id": "file",
+      "label": "Kind 3"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Inside the payload",
+      "items": [
+        "15 bytes for version, settings and count",
+        "Each entry uses exactly one kind layout. Zero padding follows the last entry."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Reader checks",
+      "items": [
+        "Require matching authenticated versions.",
+        "Reject malformed lengths and unknown kinds."
+      ]
+    }
+  ]
+}

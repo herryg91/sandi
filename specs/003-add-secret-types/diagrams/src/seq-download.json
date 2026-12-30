@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Download one file after fresh confirmation",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/seq-download.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Usecase",
+      "sublabel": "Single action"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "State and kind"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "io",
+      "type": "database",
+      "label": "Storage",
+      "sublabel": "Local device"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "ui",
+      "to": "uc",
+      "label": "Warning accepted",
+      "y": 180
+    },
+    {
+      "id": "m2",
+      "from": "uc",
+      "to": "v",
+      "label": "Entry ID and password",
+      "y": 216
+    },
+    {
+      "id": "m3",
+      "from": "v",
+      "to": "repo",
+      "label": "Verify session master",
+      "y": 252,
+      "variant": "security"
+    },
+    {
+      "id": "m4",
+      "from": "repo",
+      "to": "v",
+      "label": "Mismatch stops request",
+      "y": 288,
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "v",
+      "to": "uc",
+      "label": "On match · one token",
+      "y": 324,
+      "variant": "return"
+    },
+    {
+      "id": "m6",
+      "from": "uc",
+      "to": "ui",
+      "label": "Choose folder and name",
+      "y": 360,
+      "variant": "return"
+    },
+    {
+      "id": "m7",
+      "from": "ui",
+      "to": "uc",
+      "label": "Confirm destination",
+      "y": 396
+    },
+    {
+      "id": "m8",
+      "from": "uc",
+      "to": "v",
+      "label": "Claim live token once",
+      "y": 432,
+      "variant": "security"
+    },
+    {
+      "id": "m9",
+      "from": "v",
+      "to": "repo",
+      "label": "Check file ownership",
+      "y": 468
+    },
+    {
+      "id": "m10",
+      "from": "repo",
+      "to": "io",
+      "label": "Exclusive new name",
+      "y": 504,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m11",
+      "from": "io",
+      "to": "repo",
+      "label": "Collision stops write",
+      "y": 540,
+      "variant": "return"
+    },
+    {
+      "id": "m12",
+      "from": "repo",
+      "to": "io",
+      "label": "Write only if still live",
+      "y": 576,
+      "variant": "security"
+    },
+    {
+      "id": "m13",
+      "from": "io",
+      "to": "repo",
+      "label": "Flush and close",
+      "y": 612,
+      "variant": "return"
+    },
+    {
+      "id": "m14",
+      "from": "repo",
+      "to": "v",
+      "label": "Outcome, wipe buffers",
+      "y": 648,
+      "variant": "return"
+    },
+    {
+      "id": "m15",
+      "from": "v",
+      "to": "uc",
+      "label": "Approval consumed",
+      "y": 684,
+      "variant": "return"
+    },
+    {
+      "id": "m16",
+      "from": "uc",
+      "to": "ui",
+      "label": "Report actual outcome",
+      "y": 720,
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Lock or cancel",
+      "items": [
+        "Before creation, stop with no file. After creation, cancel further chunks and check cleanup.",
+        "No plaintext staging. Warn if a partial file may remain."
+      ]
+    }
+  ]
+}

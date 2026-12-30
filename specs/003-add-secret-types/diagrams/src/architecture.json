@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Proposed layers for typed vault entries",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/architecture.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Entry screens",
+      "sublabel": "Desktop and Android"
+    },
+    {
+      "id": "safe",
+      "type": "backend",
+      "label": "Safekeeping",
+      "sublabel": "Edit, reveal and copy"
+    },
+    {
+      "id": "transfer",
+      "type": "backend",
+      "label": "Transfer",
+      "sublabel": "Upload and download"
+    },
+    {
+      "id": "clip",
+      "type": "external",
+      "label": "Clipboard",
+      "sublabel": "Owned text only"
+    },
+    {
+      "id": "domain",
+      "type": "security",
+      "label": "Vault domain",
+      "sublabel": "Kind and session gates"
+    },
+    {
+      "id": "repo",
+      "type": "security",
+      "label": "Vault repository",
+      "sublabel": "Sealed field access"
+    },
+    {
+      "id": "codec",
+      "type": "backend",
+      "label": "Codec and cryptobox",
+      "sublabel": "Versioned envelope"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Vault storage",
+      "sublabel": "Atomic save and backup"
+    },
+    {
+      "id": "files",
+      "type": "backend",
+      "label": "Local file adapter",
+      "sublabel": "Bounded and exclusive"
+    },
+    {
+      "id": "device",
+      "type": "external",
+      "label": "Device files",
+      "sublabel": "Source or new copy"
+    }
+  ],
+  "connections": [
+    {
+      "from": "ui",
+      "to": "safe",
+      "label": "Entry action",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ui",
+      "to": "transfer",
+      "label": "File action"
+    },
+    {
+      "from": "safe",
+      "to": "clip",
+      "label": "Allowed fields",
+      "variant": "security"
+    },
+    {
+      "from": "safe",
+      "to": "domain",
+      "label": "Read or edit",
+      "variant": "emphasis"
+    },
+    {
+      "from": "transfer",
+      "to": "domain",
+      "label": "Request ID"
+    },
+    {
+      "from": "domain",
+      "to": "repo",
+      "label": "Authorized operation",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repo",
+      "to": "codec",
+      "label": "v1 or v2",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repo",
+      "to": "store",
+      "label": "Ciphertext",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repo",
+      "to": "files",
+      "label": "Bound request",
+      "variant": "security"
+    },
+    {
+      "from": "files",
+      "to": "device",
+      "label": "Read or create",
+      "variant": "security"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+# Validate typed entries
+
+[Requirements](spec.md) · [UI contract](contracts/ui.md) · [Operations](contracts/operations.md) · [Format](contracts/vault-format.md)
+
+Run from the repository root. The v1 baseline works now. The remaining
+scenarios are acceptance tests for the implemented feature. Use synthetic
+data, an isolated desktop profile and a dedicated Android test device.
+Never use a live vault, real credentials or an actual private key.
+
+## 1. Prepare the baseline
+
+Install the [desktop toolchain](../../docs/system/build.md) with Go 1.27.5,
+Fyne build prerequisites and the project lint tools. For the Android pass,
+follow [Android setup](../../docs/system/android.md) with a matching emulator
+or phone. Cache dependencies before going offline. Keep a previous-release
+Sandi build for compatibility checks. Do not regenerate the v1 fixture.
+
+```sh
+go version
+go mod verify
+go test -count=1 -run '^TestFixture_V1Opens$|^TestUsecasesAreBusinessCases$' ./internal/domain/vault/repository/vault_repository ./internal/usecase
+git diff --exit-code HEAD -- testdata/vault-v1.sandi
+```
+
+Both packages pass. The v1 fixture is unchanged. Create disposable inputs
+using Python 3 in a new directory on a test workstation.
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+from tempfile import mkdtemp
+from shutil import copyfile
+folder = Path(mkdtemp(prefix="sandi-003-"))
+copyfile("testdata/vault-v1.sandi", folder / "legacy.sandi")
+for n in (0, 1, 262144, 262145):
+    (folder / f"sample-{n}.bin").write_bytes((bytes(range(256)) * 1025)[:n])
+for n in (1, 1024, 1025, 4096, 65536, 65537):
+    end = "\t演示\n\n  sample  \n".encode() if n > 1 else b""
+    (folder / f"text-{n}.txt").write_bytes(b"x" * (n-len(end)) + end)
+print(folder)
+PY
+```
+
+Use the printed folder. Copy only samples and encrypted test vaults between
+devices. Keep a separate folder for downloads. Use a plain-text editor with
+automatic formatting and newline insertion disabled. Compare two files with
+`cmp` on macOS/Linux or `fc.exe /b` on Windows. Exit code 0 means exact equality.
+
+## 2. Run the implementation checks
+
+Write failing version, compatibility and boundary tests before the corresponding
+codec and crypto changes. Confirm each targeted test actually ran. Then run
+the normal gates, with fuzzing and crash tests on a supported desktop host.
+
+```sh
+make test
+make test-crypto
+make test-threats
+make test-crash
+go test -race ./...
+make lint nonet licenses-check notices-check
+make bench
+make run
+```
+
+Run the [CI vulnerability check](../../.github/workflows/ci.yml) and
+verify the leak tests and plaintext logging scan before merge. Run the
+desktop scenarios on macOS, Windows and Linux. For an arm64 test device
+with USB debugging enabled, build and install the debug APK separately.
+Use the device's architecture for other targets.
+
+```sh
+make apk APK_ARCH=arm64
+make apk-check APK=Sandi.apk
+make apk-install
+```
+
+Verify that there is no internet permission, new exported picker component,
+persisted transfer grant or network traffic. Disable networking on the OS for
+the walkthrough. Exercise both the packaged accessibility configuration and
+the Fyne headless integration tests.
+
+## 3. Walk through each story
+
+| Scenario | Steps and acceptance |
+| --- | --- |
+| Login and upgrade · FR-001, 002, 005, 012 | Open the disposable v1 copy using the [documented fixture credential](../../docs/vault-format.md#compatibility) in the UI. Compare it with the original after opening. Edit a login without changing its password. Confirm a v1 app still opens the saved copy. Add Secret Text, decline upgrade and compare with the immediately preceding v1 file. Retry, approve and open a copy of the retained backup in the old app. Confirm it survives a second v2 save. |
+| Text · FR-003, 004, 005 | Paste each sample into Secret Text. Enter adds a line when typing. Accept through 65,536 bytes. Reject empty and 65,537 without truncation. Reopen, reveal, hide, copy from both list and details and compare exact pasted bytes. Repeat with spaces only, emoji, CRLF, tabs, long unbroken lines and a trailing newline. Test a title-only edit, invalid replacement, Cancel and a valid replacement. |
+| File · FR-006, 007, 009 | Upload each binary sample. Accept 1 and 262,144 bytes. Reject 0 and 262,145. Cancel a replacement and confirm the prior file remains. Rename the source away, reopen the vault, enter the master again and download to an unused name. Compare bytes. Repeat with an extensionless file and a different replacement. |
+| Portability · FR-008, 010 | Save a dated backup containing all three kinds. Open only a working copy offline on Android and back on desktop. Compare settings, titles, text and file bytes. Confirm safe name suggestions. Search for unique words confined to notes, text, passwords, file contents and filenames. Expect zero matches. Verify title, login username and website matching. Confirm delete and cancel delete independently. |
+| Protection · FR-004, 007, 011 | Try a wrong master, destination cancel, lock, stale result, duplicate callback and existing target. No unauthorized copy or overwrite. Lock during a picker, restart, inspect the list, system previews, settings, logs, crash output and temp directories for synthetic markers. Confirm no secret or name leaks. Test expiry, manual lock and replacing the clip with unrelated text. |
+| Layout · FR-001, 002, 008 | Use desktop split panes and narrow Android screens. Verify Title first, Login default, switch confirmation, title retention, adjacent Show and Generate, readable icon labels, row recycling and no file copy. Run the [UI checks](contracts/ui.md) with keyboard, IME and screen reader. |
+
+## 4. Exercise controlled failures
+
+Use table-driven fakes and temporary stores. Inject faults at named stages.
+The checks below require test harnesses, not edits to personal files.
+
+- v1 and v2 fixtures, unknown outer version, wrong password, corrupt header,
+  ciphertext or tag, mismatched inner version, unknown kind, invalid UTF-8,
+  impossible lengths, duplicate IDs and invalid padding. Reject with the
+  specified errors and no partially populated vault. Exercise fuzz targets
+  for both codecs. Verify ownership isolation and inaccessible bodies after lock.
+- Exactly 10,000 entries and one too many, exact padded capacity and one raw
+  byte beyond, plus a replacement freeing capacity. Verify both save paths and
+  SaveCopy. Simulate full storage, interrupted backup, unsupported rename,
+  interrupted journal and concurrent revisions before and after consent.
+  Verify all three conflict choices. Recover a complete previous or next vault.
+- Simulate inaccurate lengths, slow and short reads, mid-stream errors, stale
+  selectors, unsafe names, existing links, concurrent creation, Android
+  auto-renaming, failed sync/close and uncertain cleanup. Confirm no accidental
+  target writes, plaintext staging, unauthorized output or false success.
+- Test clipboard replacement before expiry and during backgrounding, after
+  30 seconds away, on return while locked and on quit. Record denied reads and
+  check actual system contents from a separate foreground test app. A missed
+  deadline or clearing someone else's content fails the corresponding gate.
+
+## 5. Record outcomes
+
+- **SC-001** Observe one first-time user per platform choosing and saving all
+  three kinds unaided. Capture only pass/fail and issues, never secret content.
+- **SC-002–003** Require byte equality on all valid round trips, zero lost or
+  partial entries on rejection and zero files for cancelled or unverified requests.
+- **SC-004** Check every released fixture and prior-version recovery. Extend
+  `BenchmarkSearch1000` with 800 logins, 150 short texts and 50 small files.
+  Measure 100 searches including no-match and multiword queries from query
+  change to visible results. Record maximum and p95. Each must finish under
+  100 ms on a typical laptop and mid-range Android device.
+- Measure ten unlocks from submit to ready on each representative device
+  with the mixed vault. Target 0.5–1 s on laptop and ≤2 s on phone. Record
+  median and maximum. Repeat save, unlock, backup and lock with a near-limit
+  vault, recording peak memory and responsiveness separately. Report device,
+  OS, build, counts and timings without filenames or secret data.

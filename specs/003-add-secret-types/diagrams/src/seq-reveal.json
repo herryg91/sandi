@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Reveal or copy a permitted text value",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/seq-reveal.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Usecase",
+      "sublabel": "Single action"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "State and kind"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "clip",
+      "type": "external",
+      "label": "Clipboard",
+      "sublabel": "OS adapter"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "ui",
+      "to": "uc",
+      "label": "Reveal or Copy",
+      "y": 180
+    },
+    {
+      "id": "m2",
+      "from": "uc",
+      "to": "v",
+      "label": "Check kind and field",
+      "y": 216
+    },
+    {
+      "id": "m3",
+      "from": "v",
+      "to": "uc",
+      "label": "Disallowed · stop",
+      "y": 252,
+      "variant": "security"
+    },
+    {
+      "id": "m4",
+      "from": "v",
+      "to": "repo",
+      "label": "Allowed · open field",
+      "y": 288
+    },
+    {
+      "id": "m5",
+      "from": "repo",
+      "to": "v",
+      "label": "Owner-bound bytes",
+      "y": 324,
+      "variant": "return"
+    },
+    {
+      "id": "m6",
+      "from": "v",
+      "to": "uc",
+      "label": "Short-lived buffer",
+      "y": 360,
+      "variant": "return"
+    },
+    {
+      "id": "m7",
+      "from": "uc",
+      "to": "ui",
+      "label": "Reveal only · render",
+      "y": 396,
+      "variant": "return"
+    },
+    {
+      "id": "m8",
+      "from": "uc",
+      "to": "clip",
+      "label": "Copy only · sensitive text",
+      "y": 432
+    },
+    {
+      "id": "m9",
+      "from": "clip",
+      "to": "uc",
+      "label": "Expiry or failure",
+      "y": 468,
+      "variant": "return"
+    },
+    {
+      "id": "m10",
+      "from": "uc",
+      "to": "ui",
+      "label": "Wipe and report",
+      "y": 504,
+      "variant": "return"
+    },
+    {
+      "id": "m11",
+      "from": "ui",
+      "to": "uc",
+      "label": "Lock",
+      "y": 540
+    },
+    {
+      "id": "m12",
+      "from": "uc",
+      "to": "v",
+      "label": "Lock destroys session",
+      "y": 576,
+      "variant": "security"
+    },
+    {
+      "id": "m13",
+      "from": "uc",
+      "to": "clip",
+      "label": "Lock · clear if owned",
+      "y": 612,
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Disclosure boundaries",
+      "items": [
+        "Leaving details hides text. Only lock ends the session.",
+        "The timer clears unchanged content. Retry an overdue check if Android denies access."
+      ]
+    }
+  ]
+}
