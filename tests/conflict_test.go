@@ -16,12 +16,12 @@ import (
 // changeOnOtherDevice adds an entry through a second, independent vault on the same file.
 func changeOnOtherDevice(t *testing.T, path, title string) {
 	t.Helper()
-	other := vault.New(vault_repository.New(filestore.Desktop{}))
+	other := vault.New(vault_repository.New(filestore.Desktop{}, filestore.Files{}))
 	ctx := context.Background()
 	if err := other.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(master)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := other.AddEntry(ctx, vault.EntryInput{Title: title, PasswordChanged: true, Password: []byte("fake-password-9")}); err != nil {
+	if _, err := other.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: title, PasswordChanged: true, Password: []byte("fake-password-9")}); err != nil {
 		t.Fatal(err)
 	}
 	other.Lock()

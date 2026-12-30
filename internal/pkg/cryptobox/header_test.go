@@ -18,7 +18,7 @@ var sealedOnce []byte
 func sealed(t *testing.T) []byte {
 	t.Helper()
 	if sealedOnce == nil {
-		f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster))
+		f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster), cryptobox.VersionLogin)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,9 +113,11 @@ func TestTamper_ParamBombRejectedFast(t *testing.T) {
 // T15 (header level): a newer format version is reported as such.
 func TestTamper_NewerVersionUntouched(t *testing.T) {
 	f := sealed(t)
-	binary.BigEndian.PutUint16(f[8:], 2)
-	if _, err := cryptobox.ReadHeader(f); !apperror.Is(err, apperror.VaultNewerVersion) {
-		t.Errorf("version 2: %v", err)
+	for _, v := range []uint16{3, 65535} {
+		binary.BigEndian.PutUint16(f[8:], v)
+		if _, err := cryptobox.ReadHeader(f); !apperror.Is(err, apperror.VaultNewerVersion) {
+			t.Errorf("version %d: %v", v, err)
+		}
 	}
 	binary.BigEndian.PutUint16(f[8:], 0)
 	if _, err := cryptobox.ReadHeader(f); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {

@@ -30,7 +30,7 @@ func newVault(t testing.TB) (vault.IRepositoryVault, vault.Location, string) {
 	t.Helper()
 	dir := t.TempDir()
 	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.sandi")))
-	repo := vault_repository.New(filestore.Desktop{})
+	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
@@ -40,10 +40,10 @@ func newVault(t testing.TB) (vault.IRepositoryVault, vault.Location, string) {
 	notes, _ := repo.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretNotes}, []byte(fixtureSecrets[4]))
 	now := time.Now().UTC()
 	v := vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{
-		ID: id, Title: fixtureSecrets[0], URL: fixtureSecrets[1], Username: fixtureSecrets[2],
+		ID: id, Kind: vault.KindLogin, Title: fixtureSecrets[0], URL: fixtureSecrets[1], Username: fixtureSecrets[2],
 		Password: pw, Notes: notes, CreatedAt: now, UpdatedAt: now,
 	}}}
-	if err := repo.Save(ctx, v); err != nil {
+	if err := save(repo, v); err != nil {
 		t.Fatal(err)
 	}
 	return repo, loc, dir
@@ -72,4 +72,62 @@ func readFile(t testing.TB, path string) []byte {
 		t.Fatal(err)
 	}
 	return b
+}
+
+func always() bool { return true }
+
+// save checks and writes v the way the domain does for an ordinary change.
+func save(repo vault.IRepositoryVault, v vault.Vault) error {
+	check, err := repo.CheckSave(ctx, v, false)
+	if err != nil {
+		return err
+	}
+	_, err = repo.Save(ctx, vault.SaveOperation{Vault: v, Check: check, Authorize: always})
+	return err
+}
+
+// saveOver is "Keep mine": the check looks at the file on disk, whoever wrote it.
+func saveOver(repo vault.IRepositoryVault, v vault.Vault) (vault.Location, error) {
+	check, err := repo.CheckSave(ctx, v, true)
+	if err != nil {
+		return "", err
+	}
+	return repo.Save(ctx, vault.SaveOperation{Vault: v, Check: check, Authorize: always})
+}
+
+// faultyStore is a real folder whose steps a test can make fail or interleave with another writer.
+type faultyStore struct {
+	filestore.Desktop
+	// before runs ahead of the named step and may fail it: "safe", "new" or "atomic".
+	before map[string]func(loc string) error
+	steps  []string
+}
+
+func (s *faultyStore) step(name, loc string) error {
+	s.steps = append(s.steps, name)
+	if f := s.before[name]; f != nil {
+		return f(loc)
+	}
+	return nil
+}
+
+func (s *faultyStore) CheckSafe(loc string) error {
+	if err := s.step("safe", loc); err != nil {
+		return err
+	}
+	return s.Desktop.CheckSafe(loc)
+}
+
+func (s *faultyStore) WriteNew(loc string, data []byte) error {
+	if err := s.step("new", loc); err != nil {
+		return err
+	}
+	return s.Desktop.WriteNew(loc, data)
+}
+
+func (s *faultyStore) WriteAtomic(loc string, data, backup []byte) error {
+	if err := s.step("atomic", loc); err != nil {
+		return err
+	}
+	return s.Desktop.WriteAtomic(loc, data, backup)
 }

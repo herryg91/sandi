@@ -3,6 +3,8 @@
 package filestore
 
 import (
+	"bytes"
+
 	"github.com/herryg91/sandi/internal/pkg/apperror"
 	"github.com/herryg91/sandi/internal/pkg/saf"
 )
@@ -19,19 +21,20 @@ type safFolder struct{ dir string }
 
 // Read finishes a save that stopped after step 3 of the journal, then reads the vault. A lost
 // folder grant reads as an unreadable vault, not as a save error.
-func (a Android) Read(loc string) ([]byte, error) {
-	data, err := Recover(safFolder{saf.Parent(loc)}, saf.Name(loc), a.Whole)
+func (a Android) Read(loc string, limit int) ([]byte, error) {
+	data, err := Recover(safFolder{saf.Parent(loc)}, saf.Name(loc), limit, a.Whole)
 	if apperror.Is(err, apperror.VaultNoWritePermission) {
 		return nil, apperror.New(apperror.VaultUnreadable, "")
 	}
 	return data, err
 }
 
-func (Android) WriteAtomic(loc string, data, backup []byte) error {
-	return Journal(safFolder{saf.Parent(loc)}, saf.Name(loc), data, backup)
+// WriteAtomic keeps the old vault itself as the .bak, so the backup bytes are not written again.
+func (Android) WriteAtomic(loc string, data, _ []byte) error {
+	return Journal(safFolder{saf.Parent(loc)}, saf.Name(loc), data)
 }
 
-func (Android) WriteNew(loc string, data []byte) error {
+func (a Android) WriteNew(loc string, data []byte) error {
 	f := safFolder{saf.Parent(loc)}
 	docs, err := f.List()
 	if err != nil {
@@ -42,7 +45,13 @@ func (Android) WriteNew(loc string, data []byte) error {
 			return apperror.New(apperror.VaultExists, "")
 		}
 	}
-	return Journal(f, saf.Name(loc), data, nil)
+	if err := Journal(f, saf.Name(loc), data); err != nil {
+		return err
+	}
+	if got, err := a.Read(loc, len(data)); err != nil || !bytes.Equal(got, data) {
+		return apperror.New(apperror.VaultSaveFailed, "")
+	}
+	return nil
 }
 
 func (Android) Exists(loc string) (bool, error) {
@@ -86,9 +95,7 @@ func (safFolder) Rename(d Doc, name string) (Doc, error) {
 
 func (safFolder) Delete(d Doc) error { return safErr(saf.Delete(d.Loc)) }
 
-func (safFolder) Read(d Doc) ([]byte, error) {
-	b, err := saf.Read(d.Loc)
+func (safFolder) Read(d Doc, limit int) ([]byte, error) {
+	b, err := saf.Read(d.Loc, limit)
 	return b, safErr(err)
 }
-
-func (safFolder) Rewrite(d Doc, data []byte) error { return safErr(saf.Rewrite(d.Loc, data)) }

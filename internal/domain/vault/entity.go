@@ -22,6 +22,18 @@ type SecretField string
 const (
 	SecretPassword SecretField = "password"
 	SecretNotes    SecretField = "notes"
+	SecretText     SecretField = "text"
+	SecretFilename SecretField = "filename"
+	SecretFile     SecretField = "file"
+)
+
+// EntryKind says which body an entry has; the numbers are the tags in the file (spec 003 vault-format.md).
+type EntryKind uint8
+
+const (
+	KindLogin EntryKind = 1
+	KindText  EntryKind = 2
+	KindFile  EntryKind = 3
 )
 
 // SecretOwner binds a Secret to one field of one entry (research R6).
@@ -40,6 +52,19 @@ const (
 	StateConflict State = "Conflict"
 )
 
+// Open reports whether the entries are in memory: unlocked, also while a change is written or held by a conflict.
+func (s State) Open() bool {
+	return s == StateUnlocked || s == StateSaving || s == StateConflict
+}
+
+// Format is the version of a vault file: the first holds logins only, the second every kind.
+type Format uint16
+
+const (
+	FormatLogin Format = 1
+	FormatTyped Format = 2
+)
+
 // Limits from data-model.md Entry and Vault: text in characters, secrets in bytes.
 const (
 	MaxEntries   = 10000
@@ -48,6 +73,8 @@ const (
 	MaxUsername  = 200
 	MaxPassword  = 1024
 	MaxNotes     = 10000
+	MaxText      = 65536
+	MaxFile      = 262144
 	MinGenLength = 8
 	MaxGenLength = 128
 	MinAutoLock  = time.Minute
@@ -62,33 +89,129 @@ type Vault struct {
 	Entries  []Entry
 }
 
-// Entry is one saved login (data-model.md Entry).
+// Entry is one saved login, secret text or secret file (spec 003 data-model.md Entry).
 type Entry struct {
 	ID        EntryID
+	Kind      EntryKind
 	Title     string
-	URL       string
-	Username  string
-	Password  Secret
 	Notes     Secret
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	// The body of a login.
+	URL      string
+	Username string
+	Password Secret
+	// The body of a secret text.
+	Text Secret
+	// The body of a secret file.
+	FileName Secret
+	File     Secret
+	// FileSize counts the bytes of File; the file format does not repeat it.
+	FileSize int
+}
+
+// Summary is what the list, the search and the outcome of a save show of e.
+func (e Entry) Summary() EntrySummary {
+	return EntrySummary{
+		ID: e.ID, Kind: e.Kind, Title: e.Title, URL: e.URL, Username: e.Username,
+		HasSecret: e.Kind != KindLogin || len(e.Password) > 0,
+	}
+}
+
+// BodyMatchesKind reports whether e has a known kind and holds no field of another kind.
+func (e Entry) BodyMatchesKind() bool {
+	login := e.URL != "" || e.Username != "" || len(e.Password) != 0
+	text := len(e.Text) != 0
+	file := len(e.FileName) != 0 || len(e.File) != 0
+	switch e.Kind {
+	case KindLogin:
+		return !text && !file
+	case KindText:
+		return !login && !file
+	case KindFile:
+		return !login && !text
+	}
+	return false
 }
 
 // EntrySummary is what the list and search see: never a secret.
 type EntrySummary struct {
-	ID       EntryID
-	Title    string
-	URL      string
-	Username string
+	ID    EntryID
+	Kind  EntryKind
+	Title string
+	// HasSecret is false only for a login without a password; it says whether there is something to copy.
+	HasSecret bool
+	URL       string
+	Username  string
 }
 
-// EntryInput is a new or edited entry as the user typed it.
+// EntryInput is a new or edited entry as the user typed it; the caller zeroes its bytes after the call.
 type EntryInput struct {
-	Title, URL, Username string
-	Password             []byte
-	// PasswordChanged false keeps the stored password without revealing it.
+	Kind  EntryKind
+	Title string
+	Notes []byte
+	// Login only. PasswordChanged false keeps the stored password without revealing it.
+	URL, Username   string
+	Password        []byte
 	PasswordChanged bool
-	Notes           []byte
+	// Secret text only. Empty on an edit keeps the stored text.
+	Text []byte
+	// Secret file only: the accepted selection to store; zero on an edit keeps the stored file.
+	FileDraft uint64
+}
+
+// UploadRequest is an open file selection; Editor stays the same for every selection of one form.
+type UploadRequest struct {
+	ID, Editor uint64
+}
+
+// FileDraft is a file accepted for a form, ready to be saved with it.
+type FileDraft struct {
+	ID   uint64
+	Name string
+	Size int
+}
+
+// StagedFile is a file read whole and sealed for one entry.
+type StagedFile struct {
+	Name       string
+	Size       int
+	SealedName Secret
+	SealedFile Secret
+}
+
+// DownloadRequest allows one download; Name is empty when the stored name cannot be used for a new file.
+type DownloadRequest struct {
+	ID   uint64
+	Name string
+}
+
+// UpgradeReason says which decision a held save needs.
+type UpgradeReason string
+
+const (
+	// ReasonFormat: the change needs the typed format, which older apps cannot open.
+	ReasonFormat UpgradeReason = "format"
+	// ReasonStorage: the vault's folder cannot replace it safely, so only a copy elsewhere can be written.
+	ReasonStorage UpgradeReason = "storage"
+)
+
+// UpgradeRequest is a save that waits for the user; its ID works once.
+type UpgradeRequest struct {
+	ID       uint64
+	Reason   UpgradeReason
+	From, To Format
+}
+
+// SaveOutcome is what a save did: with Upgrade set nothing was written.
+type SaveOutcome struct {
+	Entry   EntrySummary
+	Upgrade *UpgradeRequest
+	// Retained comes with an error: the write failed and the change lives in memory until the vault locks.
+	Retained bool
+	// Kept is the separate copy of the old vault an upgrade leaves; Moved is set when a copy became the open vault.
+	Kept  Location
+	Moved Location
 }
 
 type GeneratorSettings struct {
@@ -110,8 +233,18 @@ var DefaultSettings = Settings{
 	Generator:      GeneratorSettings{Length: 20, Upper: true, Lower: true, Digits: true, Symbols: true},
 }
 
-// validate checks data-model.md Entry.Title, Entry.URL, Entry.Username, Entry.Password and Entry.Notes.
+// validate checks spec 003 data-model.md: the limits, and that in fills only the fields of its kind.
 func (in EntryInput) validate() error {
+	login := in.URL != "" || in.Username != "" || len(in.Password) != 0 || in.PasswordChanged
+	text := len(in.Text) != 0
+	file := in.FileDraft != 0
+	switch {
+	case in.Kind == KindLogin && !text && !file:
+	case in.Kind == KindText && !login && !file:
+	case in.Kind == KindFile && !login && !text:
+	default:
+		return apperror.New(apperror.EntryKindInvalid, "")
+	}
 	if strings.TrimSpace(in.Title) == "" {
 		return apperror.New(apperror.EntryTitleRequired, "")
 	}
@@ -129,6 +262,13 @@ func (in EntryInput) validate() error {
 		if f.n > f.max {
 			return apperror.New(apperror.EntryFieldTooLong, f.name+" can be at most "+strconv.Itoa(f.max)+" characters")
 		}
+	}
+	if len(in.Text) > MaxText {
+		return apperror.New(apperror.EntrySecretTooLarge, "Secret text can be at most 64 KB")
+	}
+	// The file format holds these as UTF-8: a vault with other bytes in them would not open again.
+	if !utf8.ValidString(in.Title) || !utf8.ValidString(in.URL) || !utf8.ValidString(in.Username) || !utf8.Valid(in.Notes) || !utf8.Valid(in.Text) {
+		return apperror.New(apperror.EntryKindInvalid, "Only text can be saved here")
 	}
 	return nil
 }

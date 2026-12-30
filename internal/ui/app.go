@@ -16,6 +16,7 @@ import (
 	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/usecase/transfer"
 )
 
 // Cases is what main.go hands the UI.
@@ -24,6 +25,8 @@ type Cases struct {
 	Safekeeping         safekeeping.IUsecase
 	Setting             setting.IUsecase
 	Backup              backup.IUsecase
+	Transfer            transfer.IUsecase
+	Picker              Picker // nil is the system's own
 	Watcher             syslock.Watcher
 	CleanupBackupShares func()
 	Version             string // the app's version, such as "0.2.2", shown on Welcome and Unlock
@@ -35,7 +38,8 @@ type App struct {
 	cases              Cases
 	ctx                context.Context
 	cancelBackupScreen context.CancelFunc
-	closeBackupPicker  func()
+	closePicker        func()
+	picker             Picker
 	mobile             bool
 
 	loc  vault.Location
@@ -45,9 +49,9 @@ type App struct {
 	// It lives in memory only: the preferences hold the vault location and nothing else (T32).
 	lastFolder fyne.ListableURI
 
-	// secrets are the password and notes fields on screen, and generated the generator's last
+	// secrets are the fields and revealed texts on screen, and generated the generator's last
 	// password (S4); wipe clears them when the screen goes.
-	secrets   []*Entry
+	secrets   []wiper
 	generated []byte
 	dialog    *Modal
 	toast     *ClipboardToast
@@ -57,23 +61,48 @@ type App struct {
 	// discarded: either was lost to a lock, and the user is told after the next unlock (FR-022).
 	dirty, unsaved, discarded bool
 
+	// saves counts the saves still running; interrupted: a lock came during one, so nobody knows here if it was written.
+	// screen changes when a screen is left and session when the vault locks, so a late result knows it is late.
+	saves, screen, session int
+	interrupted            bool
+
+	// fileForm is the open form of a secret file and download the approved download, both by their transfer IDs.
+	fileForm, download uint64
+	// uncertain: a download may have left a file, which the user must be told once the app is in front; away: it is not.
+	uncertain, away bool
+
 	entries []vault.EntrySummary
 	shown   *vault.EntryID // the entry in the pane, highlighted in the list
 	list    *widget.List
+	rows    []*EntryRow // every row the list made, in use or not
 	search  *Entry
 	pane    *fyne.Container
 	lock    *Button // the top bar's Lock, which counts down to the idle lock
+
+	// spoken is what assistive tools were last told is on screen.
+	spoken []Spoken
+	bridge bridge
 }
+
+// wiper is something on screen that holds a secret.
+type wiper interface{ Wipe() }
 
 // New builds the window and hooks the app's lifecycle; Start shows the first screen.
 func New(fa fyne.App, cases Cases) *App {
 	fa.Settings().SetTheme(Theme{})
 	a := &App{cases: cases, ctx: context.Background(), mobile: fyne.CurrentDevice().IsMobile(), toast: NewClipboardToast()}
 	a.Win = fa.NewWindow("Sandi")
+	a.picker = cases.Picker
+	if a.picker == nil {
+		a.picker = a.systemPicker()
+	}
 	a.Win.SetPadded(false) // the screens pad themselves by the spacing tokens
 	a.Win.Resize(fyne.NewSize(960, 640))
 	if a.mobile {
-		fa.Lifecycle().SetOnExitedForeground(func() { a.cases.Access.Background(a.ctx) })
+		fa.Lifecycle().SetOnExitedForeground(func() {
+			a.away = true
+			a.cases.Access.Background(a.ctx)
+		})
 		fa.Lifecycle().SetOnEnteredForeground(func() {
 			go secureWindow()
 			if a.cases.CleanupBackupShares != nil {
@@ -82,6 +111,8 @@ func New(fa fyne.App, cases Cases) *App {
 			if locked, err := a.cases.Access.Foreground(a.ctx); err == nil && locked && a.lock != nil {
 				a.locked()
 			}
+			a.away = false
+			a.remind()
 		})
 	}
 	fa.Lifecycle().SetOnStopped(func() { _ = a.cases.Access.Lock(a.ctx, access.LockReasonQuit) })
@@ -126,10 +157,12 @@ func (a *App) Tick() {
 	}
 	if locked, err := a.cases.Access.CheckIdle(a.ctx, ev); err == nil && locked {
 		a.locked()
+		a.describe()
 		return
 	}
 	a.countdown()
 	a.toast.Tick()
+	a.describe()
 }
 
 // LockNow is the lock button, on every unlocked screen.

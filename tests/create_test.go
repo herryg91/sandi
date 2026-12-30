@@ -62,9 +62,13 @@ func TestStory1_TitleRequired(t *testing.T) {
 	h := start(t)
 	h.create()
 	h.tap("Add entry")
-	h.tap("Save")
-	if !h.shows("Title is required") {
-		t.Error("an entry without a title was accepted")
+	test.Type(h.entries()[1], "   ")
+	if !h.button("Save").Disabled() {
+		t.Error("an entry without a title can be saved")
+	}
+	test.Type(h.entries()[1], "GitHub")
+	if h.button("Save").Disabled() {
+		t.Error("a login with only a title cannot be saved")
 	}
 }
 

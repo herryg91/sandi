@@ -19,6 +19,8 @@ func newStore() filestore.Store {
 	}}
 }
 
+func newFiles() filestore.Transfer { return filestore.AndroidFiles{} }
+
 func newClipboard(fyne.App) clipboard.Clipboard { return clipboard.NewAndroid() }
 
 func cleanupBackupShares() { filestore.CleanupShares() }

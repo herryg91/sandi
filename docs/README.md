@@ -7,7 +7,7 @@ are in [specs/](../specs/).
 
 - [Create a vault](features/create-vault.md)
 - [Open a vault](features/open-vault.md)
-- [Entries: add, view, reveal, edit, delete](features/entries.md)
+- [Entries: logins, secret texts and secret files](features/entries.md)
 - [Search and copy](features/search-and-copy.md)
 - [Password generator](features/generator.md)
 - [Locking](features/locking.md)
@@ -25,6 +25,8 @@ are in [specs/](../specs/).
 - [Clipboard](howitwork/clipboard.md)
 - [Auto-lock](howitwork/auto-lock.md)
 - [Where the file picker opens](howitwork/file-picker.md)
+- [Files in and out of the vault](howitwork/file-transfer.md)
+- [Screen readers](howitwork/screen-readers.md)
 
 ## System
 

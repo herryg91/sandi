@@ -2,8 +2,9 @@
 
 **Why**: [plan.md, spike results](../../specs/001-vault-basics/plan.md) · [research R8, R12](../../specs/001-vault-basics/research.md) · spec FR-002a, FR-003a, FR-016, FR-027
 
-The Android app is the same Go program as the desktop app, built with the fyne tool. Four things
-differ: where the vault can live, how it is saved, the clipboard, and the secure window. The rest
+The Android app is the same Go program as the desktop app, built with the fyne tool. Six things
+differ: where the vault can live, how it is saved, the clipboard, the secure window, the keyboard, and how
+files and screen readers are reached. The rest
 (encryption, sealing, screens, usecases) is shared.
 
 ## Where the vault lives
@@ -37,6 +38,20 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
   the `ANativeActivity` read from `NativeActivity.mNativeHandle`, and set again every time the app
   returns to the foreground, because Android makes a new window after a rotation.
 
+## Java classes
+
+The fyne tool compiles no Java, so `scripts/apk-relink.sh` adds the classes in `scripts/android`:
+
+| Class | What it does |
+|---|---|
+| `BackupProvider` | Serves one encrypted snapshot to the app chosen in Share |
+| `SecureInput` | The hidden field that the keyboard types into: exact text, password mode, no learning, nothing for accessibility services ([sealing](../howitwork/sealing.md#copies-outside-sandis-control)) |
+| `TransferPicker` | A private activity that opens the system's file or folder picker and holds its one-time access ([files in and out](../howitwork/file-transfer.md)) |
+| `ScreenReader` | One empty view over each thing on screen, for TalkBack ([screen readers](../howitwork/screen-readers.md)) |
+
+The fyne tool also refuses a manifest with a second activity. `TransferPicker`'s entry is in
+`scripts/android/activity.xml` and goes into the manifest at the relink.
+
 ## Packages
 
 | Package | What it does |
@@ -63,7 +78,7 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 - **Relink.** The fyne tool builds the code (`classes.dex`, `lib/`) but writes target SDK 29 and
   its own resource table, which launchers on recent Android cannot read: the app showed Android's
   robot icon and the name `org.golang.app.GoNativeActivity`. `scripts/apk-relink.sh` keeps only the
-  code, compiles the BackupProvider with javac and merges it with SDK d8. It links the repository's `AndroidManifest.xml`, the app icon (`@mipmap/icon`) and the target SDK with `aapt2`. The fyne tool refuses `android:icon` and
+  code, compiles the Java classes with javac and merges them with SDK d8. It links the repository's `AndroidManifest.xml`, the app icon (`@mipmap/icon`) and the target SDK with `aapt2`. The fyne tool refuses `android:icon` and
   `uses-sdk` in the manifest, so the script adds the icon and `aapt2` the SDK versions.
 - **App icon.** Android 8 and later use the adaptive icon in `scripts/android/res`: a dark
   background that fills the launcher's shape, and the shield inside the 66 dp safe zone so that no
@@ -101,6 +116,8 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 
 - Tested on the Android 15 emulator only. A test on a physical phone, and the unlock time on a
   mid-range phone (SC-003), are still to do.
+- **Copy of a secret text is off on Android.** On Android 15 the clipboard could not be proven to clear on
+  time while another app is in front ([clipboard](../howitwork/clipboard.md)).
 - `mNativeHandle` is a non-SDK field. Android 15 allows it at target SDK 35 (the window has
   `FLAG_SECURE` on the emulator); check it on every new Android release and every new target SDK.
 - Target SDK 35 was tested on the Android 15 emulator: icon and name in the launcher, the screens

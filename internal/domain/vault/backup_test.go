@@ -48,14 +48,14 @@ func TestBackupUnsaved(t *testing.T) {
 		t.Fatalf("draft: %v", err)
 	}
 	repo.saveErr = apperror.New(apperror.VaultSaveFailed, "")
-	if err := v.UpdateSettings(ctx, vault.DefaultSettings); err == nil {
+	if _, err := v.UpdateSettings(ctx, vault.DefaultSettings); err == nil {
 		t.Fatal("expected failed save")
 	}
 	if _, err := v.BeginBackup(ctx, false, false); !apperror.Is(err, apperror.BackupUnsaved) {
 		t.Fatalf("retained edit: %v", err)
 	}
 	repo.saveErr = nil
-	if err := v.UpdateSettings(ctx, vault.DefaultSettings); err != nil {
+	if _, err := v.UpdateSettings(ctx, vault.DefaultSettings); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := v.BeginBackup(ctx, false, false); err != nil {
@@ -88,7 +88,7 @@ func TestBackupConflictedAndLocked(t *testing.T) {
 	ctx := context.Background()
 	v, repo := unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
-	if err := v.UpdateSettings(ctx, vault.DefaultSettings); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+	if _, err := v.UpdateSettings(ctx, vault.DefaultSettings); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Fatalf("conflict fixture: %v", err)
 	}
 	if _, err := v.BeginBackup(ctx, false, true); !apperror.Is(err, apperror.BackupConflict) {

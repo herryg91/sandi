@@ -152,7 +152,8 @@ account recovery, Sandi is not the right tool yet.
 
 - Create a vault file in any folder, locked with a master password. There is no recovery if you forget it.
 - Open a vault from any folder, and unlock it.
-- Add, view, edit and delete logins: title, URL, username, password, notes.
+- Add, view, edit and delete three types of entries: logins, secret texts (up to 64 KB) and secret files
+  (up to 256 KB). Texts and files are not in version 0.2.3 yet: [build from source](#build-and-run) to try them.
 - Search as you type; copy a username or password, and the clipboard clears itself after 10–30 seconds.
 - Generate strong random passwords.
 - Lock with one button, and automatically when idle, asleep or when the screen locks.

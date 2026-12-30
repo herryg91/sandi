@@ -22,7 +22,19 @@ and the unlock screen comes back. The file on disk is not touched.
 A form you were filling in when the vault locked is discarded. After the next unlock, Sandi
 says so: "The vault locked before your last change was saved, so that change was discarded."
 
+If a change was being written at that moment, nobody can say whether it arrived, and Sandi says "Check
+your last change" instead.
+
+## Files on their way
+
+- A lock closes the file or folder picker's question: an answer that comes later is dropped.
+- A download stops at a lock. Nothing is made if it had not started, and a copy that is not complete is
+  removed. If Sandi cannot remove it, it asks you to check the folder.
+- An uploaded file that was not saved with its entry is gone, and the original on disk is untouched.
+
 ## Limits
 
 - Activity means using Sandi: choosing, searching, copying, typing in a form. Moving the mouse
   alone does not keep the vault open.
+- On the phone, choosing a file or a folder counts as time in the background. After 30 seconds in the
+  picker the vault locks.

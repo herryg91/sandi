@@ -19,9 +19,16 @@ step 2 is worked out from that location, so nothing new is written to disk.
 Fyne's picker also writes a `fyne:fileDialogLastFolder` key of its own to the preferences when it
 opens or changes folder. Sandi does not read that key.
 
+## Secret files
+
+**Upload file** and **Download** use a picker of their own (`ui.Picker`). On desktop it always opens
+in the home folder, and where a secret file came from or went to is neither remembered nor mixed up
+with the folders above. What happens to the file: [files in and out](file-transfer.md).
+
 ## On Android
 
-Android's own picker is used and keeps its own place; Sandi does not set where it opens.
+Android's own picker is used and keeps its own place; Sandi does not set where it opens. For a secret
+file Sandi asks for internal storage as the starting point.
 
 ## In the code
 

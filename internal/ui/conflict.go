@@ -1,19 +1,18 @@
 package ui
 
 import (
-	"net/url"
-	"path"
 	"strings"
 
 	"fyne.io/fyne/v2/container"
 
+	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 )
 
 // Conflict is the ConflictDialog: the file changed on another device since it was opened (Story 6).
-// It names the change being held and offers three equal choices; it never merges.
-func (a *App) Conflict() {
-	errL := NewText(TextError, "").Wrap()
+// It names the change being held and offers three equal choices; it never merges. failure says why
+// the last choice did not work, if one did not.
+func (a *App) Conflict(failure string) {
 	change := "Your change has not been saved."
 	if p := a.cases.Safekeeping.PendingChange(); p != "" {
 		change = "Your change: " + strings.ToLower(p[:1]) + p[1:] + ". Nothing has been saved yet."
@@ -23,8 +22,9 @@ func (a *App) Conflict() {
 		NewText(TextDialogTitle, "This vault was changed on another device").Wrap(),
 		NewText(TextMuted, change).Wrap(),
 		choices,
-		errL,
+		NewText(TextError, failure).Wrap(),
 	)
+	var buttons []*Button
 	for _, c := range []struct {
 		label, sub string
 		choice     safekeeping.ConflictChoice
@@ -33,32 +33,26 @@ func (a *App) Conflict() {
 		{"Keep mine", "Theirs becomes the backup", safekeeping.ConflictKeepMine},
 		{"Save mine as a copy", "The original file is untouched", safekeeping.ConflictSaveCopy},
 	} {
-		b := NewButton(c.label, ButtonChoice, func() {
-			r, err := a.cases.Safekeeping.ResolveConflict(a.ctx, c.choice)
-			if err != nil {
-				errL.SetText(message(err))
-				return
-			}
-			a.unsaved = false
-			m.Close()
-			a.dialog = nil
-			if r.Copy != nil {
-				a.loc = *r.Copy
-				if u, err := url.Parse(string(*r.Copy)); err == nil {
-					a.name = path.Base(u.Path)
-				}
-			}
-			a.Main()
-			switch {
-			case r.Dropped != "":
-				a.notify("Their version loaded", "Your change was discarded: "+r.Dropped)
-			case r.Copy != nil:
-				a.notify("Saved as a copy", "Your version is now "+a.name+". The other file is unchanged.")
-			}
-		})
+		b := NewButton(c.label, ButtonChoice, nil)
 		b.Sub = c.sub
+		b.OnTapped = func() {
+			for _, other := range buttons {
+				other.Disable()
+			}
+			var dropped string
+			a.save(b, func() (vault.SaveOutcome, error) {
+				r, err := a.cases.Safekeeping.ResolveConflict(a.ctx, c.choice)
+				dropped = r.Dropped
+				return r.SaveOutcome, err
+			}, func(vault.SaveOutcome) {
+				a.Main()
+				if dropped != "" {
+					a.notify("Their version loaded", "Your change was discarded: "+dropped)
+				}
+			}, a.Conflict)
+		}
+		buttons = append(buttons, b)
 		choices.Add(b)
 	}
-	a.dialog = m
-	m.Open()
+	a.open(m)
 }

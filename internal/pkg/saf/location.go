@@ -48,6 +48,34 @@ func Parse(loc string) (Place, bool) {
 	return p, true
 }
 
+// ParseDocument returns the document id of a single picked document on the device's own storage. A
+// document inside a granted folder is not one: it belongs to that folder's access.
+func ParseDocument(loc string) (string, bool) {
+	u, err := url.Parse(loc)
+	if err != nil || u.Scheme != "content" || u.Host != LocalAuthority || u.RawQuery != "" || u.Fragment != "" {
+		return "", false
+	}
+	id, found := strings.CutPrefix(u.EscapedPath(), "/document/")
+	if !found || strings.Contains(id, "/") {
+		return "", false
+	}
+	id, err = url.PathUnescape(id)
+	return id, err == nil && strings.Contains(id, ":") && !strings.HasSuffix(id, ":")
+}
+
+// PickedFolder reports whether loc is a folder on the device's own storage, as the folder picker returns it.
+func PickedFolder(loc string) bool {
+	p, ok := Parse(loc)
+	return ok && p.Authority == LocalAuthority && p.Doc == ""
+}
+
+// SameDocument reports whether two locations in one granted folder name the same document.
+func SameDocument(a, b string) bool {
+	p, ok := Parse(a)
+	q, also := Parse(b)
+	return ok && also && p == q && p.Doc != ""
+}
+
 // String writes the URI the way Android's DocumentsContract builds it.
 func (p Place) String() string {
 	s := "content://" + p.Authority + "/tree/" + encode(p.Tree)

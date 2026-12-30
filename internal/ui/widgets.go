@@ -2,13 +2,12 @@ package ui
 
 import (
 	"image/color"
-	"strings"
-	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/driver/desktop"
+	"fyne.io/fyne/v2/driver/mobile"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -21,6 +20,11 @@ type Entry struct {
 	widget.Entry
 	frame *Input
 	inner *container.Scroll // Fyne's scroll inside the entry, which a Page hands the wheel to
+	// guarded keeps copy and cut off the clipboard, shown or not: only Sandi's Copy clears it again.
+	guarded bool
+	// masked: dots, or the cover for a long text, stand in for the text until Show.
+	masked bool
+	cover  *Text // what a field of many lines shows in place of a long masked text
 }
 
 func NewEntry(placeholder string) *Entry {
@@ -35,7 +39,7 @@ func NewEntry(placeholder string) *Entry {
 func NewPasswordEntry(placeholder string) *Entry {
 	e := &Entry{}
 	e.PlaceHolder = placeholder
-	e.Password = true
+	e.Password, e.guarded, e.masked = true, true, true
 	e.ActionItem = canvas.NewRectangle(color.Transparent)
 	e.ExtendBaseWidget(e)
 	return e
@@ -60,8 +64,42 @@ func (e *Entry) CreateRenderer() fyne.WidgetRenderer {
 	return r
 }
 
+// Keyboard keeps the password keyboard for a guarded field while its text is shown, too.
+func (e *Entry) Keyboard() mobile.KeyboardType {
+	if e.guarded {
+		return mobile.PasswordKeyboard
+	}
+	return e.Entry.Keyboard()
+}
+
+func (e *Entry) TypedShortcut(s fyne.Shortcut) {
+	if p, paste := s.(*fyne.ShortcutPaste); paste {
+		e.insert(exactClipboard(p.Clipboard).Content())
+		return
+	}
+	if _, cut := s.(*fyne.ShortcutCut); e.guarded && cut {
+		return
+	}
+	if _, copied := s.(*fyne.ShortcutCopy); e.guarded && copied {
+		return
+	}
+	e.Entry.TypedShortcut(s)
+}
+
+// TappedSecondary opens the field's menu; Fyne leaves Cut and Copy out of it for a field that shows dots.
+func (e *Entry) TappedSecondary(ev *fyne.PointEvent) {
+	shown := e.guarded && !e.Password
+	e.Password = e.Password || e.guarded
+	e.Entry.TappedSecondary(ev)
+	if shown {
+		e.Password = false
+		e.Refresh()
+	}
+}
+
 func (e *Entry) FocusGained() {
 	e.Entry.FocusGained()
+	keyboardFor(e)
 	if e.frame != nil {
 		e.frame.focused = true
 		e.frame.Refresh()
@@ -76,12 +114,81 @@ func (e *Entry) FocusLost() {
 	}
 }
 
+// Edit applies what a keyboard did in one step: deletes characters before the cursor, then puts text there.
+func (e *Entry) Edit(deletes int, text []byte) {
+	for range deletes {
+		e.TypedKey(&fyne.KeyEvent{Name: fyne.KeyBackspace})
+	}
+	if len(text) > 0 {
+		// S3
+		e.insert(string(text))
+	}
+}
+
+// insert puts text at the cursor. Fyne's paste is the one way in that keeps every character.
+func (e *Entry) insert(text string) {
+	if len(e.Text)+len(text) > maskedMax {
+		e.remask(len(e.Text) + len(text))
+	}
+	e.Entry.TypedShortcut(&fyne.ShortcutPaste{Clipboard: typedText(text)})
+	e.remask(len(e.Text))
+}
+
+func (e *Entry) TypedRune(r rune) {
+	e.Entry.TypedRune(r)
+	e.remask(len(e.Text))
+}
+
+func (e *Entry) TypedKey(k *fyne.KeyEvent) {
+	e.Entry.TypedKey(k)
+	e.remask(len(e.Text))
+}
+
+func (e *Entry) SetText(text string) {
+	if len(text) > maskedMax {
+		e.remask(len(text))
+	}
+	e.Entry.SetText(text)
+	e.remask(len(text))
+}
+
+// typedText is a clipboard that holds one edit.
+type typedText string
+
+func (t typedText) Content() string { return string(t) }
+func (typedText) SetContent(string) {}
+
+// Wipe empties the field; Fyne drops its undo steps with the text.
+func (e *Entry) Wipe() {
+	e.SetText("")
+	forgetKeyboard()
+}
+
+// NewShowButton shows what is typed in a password field until Hide; a form is rebuilt when it
+// is left, so its fields always come back as dots.
+func NewShowButton(e *Entry) *Button {
+	b := NewIconButton(iconEye, "Show", nil)
+	b.OnTapped = func() {
+		e.masked = !e.masked
+		e.remask(len(e.Text))
+		b.SetIcon(iconEye, "Show")
+		if !e.masked {
+			b.SetIcon(iconHide, "Hide")
+		}
+		if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil && e.Visible() {
+			c.Focus(e)
+		}
+	}
+	return b
+}
+
 // Input is the op-input frame around an Entry: sunken, line-strong border, key border and the
 // focus ring while typing. lead (an icon) and trail (a unit or a text button) sit inside it.
 type Input struct {
 	widget.BaseWidget
 	entry       *Entry
 	lead, trail fyne.CanvasObject
+	label       string // the name NewField gives it
 	focused     bool
 }
 
@@ -94,7 +201,7 @@ func NewInput(e *Entry, lead, trail fyne.CanvasObject) *Input {
 
 // Tapped on the frame, outside the text, puts the cursor in the field.
 func (in *Input) Tapped(*fyne.PointEvent) {
-	if c := fyne.CurrentApp().Driver().CanvasForObject(in); c != nil {
+	if c := fyne.CurrentApp().Driver().CanvasForObject(in); c != nil && in.entry.Visible() {
 		c.Focus(in.entry)
 	}
 }
@@ -122,6 +229,9 @@ type inputRenderer struct {
 
 func (r *inputRenderer) Objects() []fyne.CanvasObject {
 	objs := []fyne.CanvasObject{r.ring, r.frame, r.field}
+	if r.in.entry.cover != nil {
+		objs = append(objs, r.in.entry.cover)
+	}
 	if r.in.lead != nil {
 		objs = append(objs, r.in.lead)
 	}
@@ -161,7 +271,11 @@ func (r *inputRenderer) Layout(size fyne.Size) {
 	if t := r.in.trail; t != nil {
 		m := t.MinSize()
 		right = size.Width - space2 - m.Width
-		t.Move(fyne.NewPos(right, (size.Height-m.Height)/2))
+		y := (size.Height - m.Height) / 2
+		if r.in.entry.MultiLine {
+			y = 0
+		}
+		t.Move(fyne.NewPos(right, y))
 		t.Resize(m)
 	}
 	h := r.field.MinSize().Height
@@ -170,6 +284,10 @@ func (r *inputRenderer) Layout(size fyne.Size) {
 	}
 	r.field.Move(fyne.NewPos(x, (size.Height-h)/2))
 	r.field.Resize(fyne.NewSize(right-x, h))
+	if c := r.in.entry.cover; c != nil {
+		c.Move(fyne.NewPos(space3, space3))
+		c.Resize(fyne.NewSize(right-2*space3, h-2*space3))
+	}
 }
 
 func (r *inputRenderer) Refresh() {
@@ -192,7 +310,11 @@ func NewIcon(res fyne.Resource, c fyne.ThemeColorName) *canvas.Image {
 
 // NewField is a label over its control, 8 px apart (op-field).
 func NewField(label string, control fyne.CanvasObject, below ...fyne.CanvasObject) *fyne.Container {
-	return container.New(column{gap: space2}, append([]fyne.CanvasObject{NewText(TextLabel, label), control}, below...)...)
+	name := NewText(TextLabel, label)
+	if in, ok := control.(*Input); ok {
+		in.label, name.said = label, silent
+	}
+	return container.New(column{gap: space2}, append([]fyne.CanvasObject{name, control}, below...)...)
 }
 
 // surface is a filled, bordered, rounded box with padding: a card, a well, a dialog.
@@ -244,73 +366,91 @@ func NewGround(c color.Color, content fyne.CanvasObject) fyne.CanvasObject {
 	return container.NewStack(canvas.NewRectangle(c), content)
 }
 
-// Monogram is the tile an entry gets instead of a favicon: its first letter in mono.
-// Selected, and on the details header, it is key with on-key.
-type Monogram struct {
+// kindStyle is how an entry type looks and reads.
+type kindStyle struct {
+	kind vault.EntryKind
+	name string
+	icon fyne.Resource
+}
+
+// kindStyles are the entry types in the order the form offers them.
+var kindStyles = []kindStyle{
+	{vault.KindLogin, "Login", iconKey},
+	{vault.KindText, "Secret Text", iconLines},
+	{vault.KindFile, "Secret File", iconFile},
+}
+
+// styleOf is the style of kind, which every entry in an open vault has.
+func styleOf(kind vault.EntryKind) kindStyle {
+	for _, k := range kindStyles {
+		if k.kind == kind {
+			return k
+		}
+	}
+	return kindStyle{}
+}
+
+// KindTile is the icon of an entry's type on a small square. Selected, and on the details header, it is key.
+type KindTile struct {
 	widget.BaseWidget
-	letter          string
+	kind            vault.EntryKind
 	large, selected bool
 }
 
-func NewMonogram(title string, large bool) *Monogram {
-	m := &Monogram{large: large}
-	m.ExtendBaseWidget(m)
-	m.Set(title, false)
-	return m
+func NewKindTile(kind vault.EntryKind, large bool) *KindTile {
+	k := &KindTile{kind: kind, large: large}
+	k.ExtendBaseWidget(k)
+	return k
 }
 
-func (m *Monogram) Set(title string, selected bool) {
-	m.letter, m.selected = "?", selected
-	if r, _ := utf8.DecodeRuneInString(title); r != utf8.RuneError {
-		m.letter = strings.ToUpper(string(r))
-	}
-	m.Refresh()
+func (k *KindTile) Set(kind vault.EntryKind, selected bool) {
+	k.kind, k.selected = kind, selected
+	k.Refresh()
 }
 
-func (m *Monogram) CreateRenderer() fyne.WidgetRenderer {
-	bg := canvas.NewRectangle(tok.hover)
-	bg.CornerRadius = radiusSM
-	t := canvas.NewText("", tok.ink)
-	t.TextStyle = fyne.TextStyle{Monospace: true, Bold: true}
-	t.Alignment = fyne.TextAlignCenter
-	r := &monogramRenderer{m: m, bg: bg, letter: t}
+func (k *KindTile) CreateRenderer() fyne.WidgetRenderer {
+	r := &kindTileRenderer{k: k, bg: canvas.NewRectangle(tok.hover), icon: canvas.NewImageFromResource(nil)}
+	r.bg.CornerRadius = radiusSM
+	r.icon.FillMode = canvas.ImageFillContain
 	r.Refresh()
 	return r
 }
 
-type monogramRenderer struct {
-	m      *Monogram
-	bg     *canvas.Rectangle
-	letter *canvas.Text
+type kindTileRenderer struct {
+	k    *KindTile
+	bg   *canvas.Rectangle
+	icon *canvas.Image
 }
 
-func (r *monogramRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{r.bg, r.letter} }
-func (r *monogramRenderer) Destroy()                     {}
+func (r *kindTileRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{r.bg, r.icon} }
+func (r *kindTileRenderer) Destroy()                     {}
 
-func (r *monogramRenderer) MinSize() fyne.Size {
-	if r.m.large {
+func (r *kindTileRenderer) MinSize() fyne.Size {
+	if r.k.large {
 		return fyne.NewSquareSize(controlH)
 	}
 	return fyne.NewSquareSize(monogramSize)
 }
 
-func (r *monogramRenderer) Layout(size fyne.Size) {
+func (r *kindTileRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
-	r.letter.Resize(size)
+	side := size.Width * 0.55
+	r.icon.Resize(fyne.NewSquareSize(side))
+	r.icon.Move(fyne.NewPos((size.Width-side)/2, (size.Height-side)/2))
 }
 
-func (r *monogramRenderer) Refresh() {
-	r.letter.Text = r.m.letter
-	r.letter.TextSize = 15
-	r.bg.FillColor, r.letter.Color = tok.hover, tok.ink
-	if r.m.large {
-		r.letter.TextSize = 18
+func (r *kindTileRenderer) Refresh() {
+	fill, ink := color.Color(tok.hover), fyne.ThemeColorName(theme.ColorNameForeground)
+	if r.k.large || r.k.selected {
+		fill, ink = tok.key, colorOnKey
 	}
-	if r.m.large || r.m.selected {
-		r.bg.FillColor, r.letter.Color = tok.key, tok.onKey
+	r.bg.FillColor = fill
+	r.icon.Resource = nil
+	if icon := styleOf(r.k.kind).icon; icon != nil {
+		r.icon.Resource = theme.NewColoredResource(icon, ink)
 	}
 	r.bg.Refresh()
-	r.letter.Refresh()
+	r.icon.Refresh()
 }
 
 // StrengthMeter is four bars, a hint on the left and the level on the right (op-meter, op-strength).
@@ -371,52 +511,65 @@ func (m *StrengthMeter) Set(r strength.Result, empty bool) {
 	m.level.SetSpans(Span{Text: word, Style: TextCaptionStrong, Color: c})
 }
 
-// EntryRow is one entry in the list (op-entry): monogram, title and username, and Copy, which
-// copies the password without opening the entry.
+// EntryRow is one entry in the list (op-entry): the icon of its type, its title, and Copy for a
+// secret that can be copied without opening the entry. The type is not written out: the
+// accessible name says it (spec 003 FR-008).
 type EntryRow struct {
 	widget.BaseWidget
-	tile        *Monogram
-	title, user *Text
-	copy        *Button
+	tile  *KindTile
+	title *Text
+	copy  *Button
+	name  string
+	open  func()
 }
 
 func NewEntryRow() *EntryRow {
 	r := &EntryRow{
-		tile:  NewMonogram("", false),
+		tile:  NewKindTile(vault.KindLogin, false),
 		title: NewText(TextStrong, " ").Truncate(),
-		user:  NewText(TextLabel, " ").Truncate(),
-		copy:  NewButton("Copy", ButtonText, nil),
+		copy:  NewIconButton(iconCopy, "Copy", nil),
 	}
 	r.ExtendBaseWidget(r)
 	return r
 }
 
-func (r *EntryRow) Set(e vault.EntrySummary, selected bool, copyPassword func()) {
-	r.tile.Set(e.Title, selected)
+// Set binds a recycled row to e: open shows its details, and copySecret nil means the row has no Copy.
+func (r *EntryRow) Set(e vault.EntrySummary, selected bool, open, copySecret func()) {
+	r.open = open
+	r.name = e.Title + ", " + styleOf(e.Kind).name
+	r.tile.Set(e.Kind, selected)
 	r.title.SetText(e.Title)
-	sub := e.Username
-	if sub == "" {
-		sub = e.URL
+	r.copy.OnTapped = copySecret
+	r.copy.hovered, r.copy.focused = false, false
+	label := "Copy password"
+	if e.Kind == vault.KindText {
+		label = "Copy secret text"
 	}
-	r.user.SetText(sub)
-	r.copy.OnTapped = copyPassword
+	r.copy.said = label + " of " + e.Title
+	r.copy.SetIcon(iconCopy, label)
+	r.copy.Hidden = copySecret == nil
+	r.Refresh()
 }
 
+// AccessibilityLabel is the row's title and type.
+func (r *EntryRow) AccessibilityLabel() string { return r.name }
+
 func (r *EntryRow) CreateRenderer() fyne.WidgetRenderer {
-	text := container.New(column{}, r.title, r.user)
-	line := container.New(row{gap: space3, grow: text}, r.tile, text, r.copy)
+	line := container.New(row{gap: space3, grow: r.title}, r.tile, r.title, r.copy)
 	return widget.NewSimpleRenderer(container.New(sized{height: rowH}, container.New(inset{0, space2, 0, space3}, line)))
 }
 
 // Modal is a dialog over a scrim (op-dialog). It swallows taps and hovers outside its panel.
 type Modal struct {
 	widget.BaseWidget
-	win   fyne.Window
-	panel fyne.CanvasObject
+	win  fyne.Window
+	body fyne.CanvasObject // the scrim and the panel in its place
 }
 
 func NewModal(win fyne.Window, content ...fyne.CanvasObject) *Modal {
-	m := &Modal{win: win, panel: dialogSurface.around(container.New(column{gap: space3}, content...))}
+	panel := dialogSurface.around(container.New(column{gap: space3}, content...))
+	m := &Modal{win: win, body: container.NewStack(canvas.NewRectangle(tok.scrim),
+		container.New(capped{width: dialogWidth + 2*space4, middle: true}, container.New(inset{space4, space4, space4, space4}, panel)))}
 	m.ExtendBaseWidget(m)
 	return m
 }
@@ -437,7 +590,7 @@ func (m *Modal) MouseMoved(*desktop.MouseEvent) {}
 func (m *Modal) MouseOut()                      {}
 func (m *Modal) Cursor() desktop.Cursor         { return desktop.DefaultCursor }
 func (m *Modal) CreateRenderer() fyne.WidgetRenderer {
-	return widget.NewSimpleRenderer(container.NewStack(canvas.NewRectangle(tok.scrim), container.New(capped{width: dialogWidth + 2*space4, middle: true}, container.New(inset{space4, space4, space4, space4}, m.panel))))
+	return widget.NewSimpleRenderer(m.body)
 }
 
 // NewNotice is a modal with a message and one OK button, for what the user must read.

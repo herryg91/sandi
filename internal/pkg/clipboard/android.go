@@ -24,6 +24,9 @@ func NewAndroid() *Android {
 	return &Android{}
 }
 
+// Guarded is false: an app that is not in front cannot read the clipboard since Android 10.
+func (c *Android) Guarded() bool { return false }
+
 // Copy puts value on the clipboard marked sensitive (FR-016), so the system's clipboard preview
 // shows dots, and sets the alarm and the timer that clear it.
 func (c *Android) Copy(value []byte, clearAfter time.Duration) (time.Time, error) {

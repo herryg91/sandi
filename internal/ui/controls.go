@@ -19,6 +19,7 @@ const (
 	ButtonText                       // key-text label, no frame: Copy, Reveal, Settings
 	ButtonDanger                     // a destructive confirmation
 	ButtonChoice                     // op-choice: a two-line choice in the conflict dialog
+	ButtonType                       // an entry type in the form: its icon over its name
 )
 
 // Button is the design system's Button. It shows the hand cursor, a hover colour, and the focus
@@ -30,8 +31,35 @@ type Button struct {
 	Icon     fyne.Resource // drawn before the text, in the text's colour; alone, a square icon button
 	Style    ButtonStyle
 	OnTapped func()
+	// Label names an icon button for assistive tools and shows beside it on hover and focus.
+	Label string
+	// Selected marks the chosen one of a group, such as the entry type.
+	Selected bool
 
+	said             string // what assistive tools are told in place of a text that keeps changing
 	hovered, focused bool
+}
+
+// NewIconButton is a square button with only an icon; label says what it does.
+func NewIconButton(icon fyne.Resource, label string, tapped func()) *Button {
+	b := NewButton("", ButtonText, tapped)
+	b.Icon, b.Label = icon, label
+	b.Refresh()
+	return b
+}
+
+// SetIcon changes what an icon button shows and does, such as Show to Hide.
+func (b *Button) SetIcon(icon fyne.Resource, label string) {
+	b.Icon, b.Label = icon, label
+	b.Refresh()
+}
+
+// AccessibilityLabel is the button's name. A Button is not a fyne.Accessible: describe lists it.
+func (b *Button) AccessibilityLabel() string {
+	if b.Label != "" {
+		return b.Label
+	}
+	return b.Text
 }
 
 func NewButton(text string, style ButtonStyle, tapped func()) *Button {
@@ -97,7 +125,12 @@ func (b *Button) CreateRenderer() fyne.WidgetRenderer {
 		icon:  canvas.NewImageFromResource(nil),
 		label: canvas.NewText("", tok.ink),
 		sub:   canvas.NewText("", tok.inkMuted),
+		hint:  canvas.NewText("", tok.ink),
+		tip:   canvas.NewRectangle(tok.raised),
 	}
+	r.hint.TextSize = 12
+	r.hint.Alignment = fyne.TextAlignCenter
+	r.tip.StrokeColor, r.tip.StrokeWidth, r.tip.CornerRadius = tok.lineStrong, 1, radiusSM
 	r.bg.StrokeWidth = 1
 	r.ring.StrokeWidth = 2
 	r.ring.StrokeColor = tok.focus
@@ -114,12 +147,14 @@ type buttonRenderer struct {
 	bg, ring       *canvas.Rectangle
 	icon           *canvas.Image
 	label, sub     *canvas.Text
+	hint           *canvas.Text
+	tip            *canvas.Rectangle
 	labelW, subW   float32
 	iconW, padding float32
 }
 
 func (r *buttonRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.ring, r.bg, r.icon, r.label, r.sub}
+	return []fyne.CanvasObject{r.ring, r.bg, r.icon, r.label, r.sub, r.tip, r.hint}
 }
 
 func (r *buttonRenderer) Destroy() {}
@@ -127,6 +162,9 @@ func (r *buttonRenderer) Destroy() {}
 func (r *buttonRenderer) MinSize() fyne.Size {
 	if r.b.Style == ButtonChoice {
 		return fyne.NewSize(2*space4+max(r.labelW, r.subW), 2*space3+22+2+18)
+	}
+	if r.b.Style == ButtonType {
+		return fyne.NewSize(2*space2+r.labelW, 64)
 	}
 	w := 2*r.padding + r.iconW + r.labelW
 	if r.iconW > 0 && r.labelW > 0 {
@@ -146,6 +184,20 @@ func (r *buttonRenderer) Layout(size fyne.Size) {
 		r.sub.Resize(fyne.NewSize(size.Width-2*space4, 18))
 		return
 	}
+	if r.b.Style == ButtonType {
+		r.icon.Move(fyne.NewPos((size.Width-20)/2, space3))
+		r.icon.Resize(fyne.NewSquareSize(20))
+		r.label.Move(fyne.NewPos((size.Width-r.labelW)/2, 36))
+		r.label.Resize(fyne.NewSize(r.labelW, 18))
+		return
+	}
+	// The hint sits left of the button, over what comes before it, so nothing after it hides it.
+	hint := fyne.NewSize(fyne.MeasureText(r.hint.Text, r.hint.TextSize, r.hint.TextStyle).Width+2*space2, 24)
+	at := fyne.NewPos(-hint.Width-space1, (size.Height-hint.Height)/2)
+	r.tip.Move(at)
+	r.tip.Resize(hint)
+	r.hint.Move(at)
+	r.hint.Resize(hint)
 	content := r.iconW + r.labelW
 	if r.iconW > 0 && r.labelW > 0 {
 		content += space2
@@ -190,6 +242,9 @@ func (r *buttonRenderer) Refresh() {
 			fill = tok.hover
 		}
 	}
+	if b.Selected {
+		fill, stroke, fg, fgName = tok.keySoft, tok.key, tok.keyText, colorKeyText
+	}
 	if b.Disabled() {
 		fill, stroke, fg, fgName = tok.raised, tok.line, tok.inkFaint, colorInkFaint
 		if b.Style == ButtonText {
@@ -200,7 +255,14 @@ func (r *buttonRenderer) Refresh() {
 	r.bg.CornerRadius = radiusMD
 	r.ring.CornerRadius = radiusMD + 4
 	r.ring.Hidden = !b.focused
+	r.hint.Text = b.Label
+	r.hint.Hidden = b.Label == "" || !b.focused && !b.hovered
+	r.tip.Hidden = r.hint.Hidden
 	r.label.Text, r.label.Color = b.Text, fg
+	r.label.TextSize = 15
+	if b.Style == ButtonType {
+		r.label.TextSize = 13
+	}
 	r.labelW = 0
 	if b.Text != "" {
 		r.labelW = fyne.MeasureText(b.Text, r.label.TextSize, r.label.TextStyle).Width

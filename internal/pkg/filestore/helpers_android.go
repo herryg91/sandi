@@ -17,3 +17,20 @@ func safErr(err error) error {
 	}
 	return err
 }
+
+// removeDocument deletes a document in a picked folder and checks that it is gone.
+func removeDocument(folder, loc string) error {
+	if err := saf.Delete(loc); err != nil {
+		return err
+	}
+	docs, err := saf.List(folder)
+	if err != nil {
+		return err
+	}
+	for _, d := range docs {
+		if saf.SameDocument(d.Loc, loc) {
+			return errLost
+		}
+	}
+	return nil
+}

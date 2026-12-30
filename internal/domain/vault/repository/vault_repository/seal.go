@@ -49,5 +49,6 @@ func (r *repository) Close() {
 	r.box = nil
 	r.master = nil
 	r.loc = ""
+	r.format = 0
 	r.fingerprint = [32]byte{}
 }

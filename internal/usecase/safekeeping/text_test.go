@@ -1,0 +1,87 @@
+package safekeeping_test
+
+import (
+	"bytes"
+	"testing"
+	"time"
+
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/usecase/safekeeping"
+)
+
+// Every pair of kind and field that is not listed is refused before the clipboard is touched.
+func TestText_CopyAllowlist(t *testing.T) {
+	kinds := map[vault.EntryKind]vault.Entry{
+		vault.KindLogin: {ID: entry.ID, Kind: vault.KindLogin, Username: "sam", Password: vault.Secret("sealed")},
+		vault.KindText:  {ID: entry.ID, Kind: vault.KindText, Text: vault.Secret("sealed")},
+		vault.KindFile:  {ID: entry.ID, Kind: vault.KindFile, File: vault.Secret("sealed"), FileName: vault.Secret("sealed")},
+	}
+	allowed := map[vault.EntryKind]map[safekeeping.CopyField]string{
+		vault.KindLogin: {safekeeping.CopyFieldUsername: "Username", safekeeping.CopyFieldPassword: "Password"},
+		vault.KindText:  {safekeeping.CopyFieldText: "Secret text"},
+	}
+	for kind, e := range kinds {
+		for _, field := range []safekeeping.CopyField{safekeeping.CopyFieldUsername, safekeeping.CopyFieldPassword, safekeeping.CopyFieldText, "file", "filename", "notes", ""} {
+			fv, clip := &fakeVault{clipClear: 10 * time.Second, other: &e}, &fakeClip{}
+			n, err := safekeeping.New(fv, &fakePref{}, clip).Copy(ctx, entry.ID, field)
+			if want := allowed[kind][field]; want != "" {
+				if err != nil || n.What != want || len(clip.value) == 0 || time.Until(n.ClearsAt) > 10*time.Second {
+					t.Errorf("kind %d, %q: %+v %v", kind, field, n, err)
+				}
+				continue
+			}
+			if !apperror.Is(err, apperror.EntryKindInvalid) || clip.value != nil || len(fv.revealed) != 0 {
+				t.Errorf("kind %d, %q: %v, clipboard %q, %d fields opened", kind, field, err, clip.value, len(fv.revealed))
+			}
+		}
+	}
+}
+
+func TestText_CopyFailures(t *testing.T) {
+	text := vault.Entry{ID: entry.ID, Kind: vault.KindText, Text: vault.Secret("sealed")}
+	denied := apperror.New(apperror.ClipboardUnavailable, "")
+	fv := &fakeVault{other: &text}
+	u := safekeeping.New(fv, &fakePref{}, &fakeClip{err: denied})
+	if n, err := u.Copy(ctx, entry.ID, safekeeping.CopyFieldText); !apperror.Is(err, apperror.ClipboardUnavailable) || !n.ClearsAt.IsZero() {
+		t.Errorf("a refused clipboard: %+v %v", n, err)
+	}
+	if !bytes.Equal(fv.revealed[0], make([]byte, len(fv.revealed[0]))) {
+		t.Error("the opened text was not zeroed after a failed copy")
+	}
+	// Where a copy cannot be cleared safely, text is not copied and the views offer no Copy.
+	fv, clip := &fakeVault{other: &text}, &fakeClip{unguarded: true}
+	u = safekeeping.New(fv, &fakePref{}, clip)
+	if _, err := u.Copy(ctx, entry.ID, safekeeping.CopyFieldText); !apperror.Is(err, apperror.ClipboardUnavailable) || clip.value != nil || len(fv.revealed) != 0 {
+		t.Errorf("text copied to an unguarded clipboard: %v", err)
+	}
+	if v, err := u.Entry(ctx, entry.ID); err != nil || v.CanCopy || !v.CanReveal || u.CanCopyText() {
+		t.Errorf("view on an unguarded clipboard: %+v %v", v, err)
+	}
+}
+
+// Each view offers the actions of its kind; a file shows its name and size and nothing of its bytes.
+func TestText_ViewActions(t *testing.T) {
+	for name, c := range map[string]struct {
+		e                        vault.Entry
+		reveal, copyIt, download bool
+		file                     string
+	}{
+		"login":              {vault.Entry{Kind: vault.KindLogin, Password: vault.Secret("sealed")}, true, true, false, ""},
+		"login, no password": {vault.Entry{Kind: vault.KindLogin}, false, false, false, ""},
+		"text":               {vault.Entry{Kind: vault.KindText, Text: vault.Secret("sealed")}, true, true, false, ""},
+		"file":               {vault.Entry{Kind: vault.KindFile, FileName: vault.Secret("sealed"), File: vault.Secret("sealed"), FileSize: 7}, false, false, true, "fake-filename"},
+	} {
+		c.e.ID = entry.ID
+		fv := &fakeVault{other: &c.e}
+		v, err := safekeeping.New(fv, &fakePref{}, &fakeClip{}).Entry(ctx, entry.ID)
+		if err != nil || v.CanReveal != c.reveal || v.CanCopy != c.copyIt || v.CanDownload != c.download || v.FileName != c.file || v.FileSize != c.e.FileSize {
+			t.Errorf("%s: %+v %v", name, v, err)
+		}
+		for _, b := range fv.revealed {
+			if string(b) == "fake-file" {
+				t.Errorf("%s: the view opened the file's bytes", name)
+			}
+		}
+	}
+}

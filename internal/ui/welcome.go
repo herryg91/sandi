@@ -24,7 +24,9 @@ func (a *App) Welcome(errText string) {
 	})
 	a.blink.Curve = fyne.AnimationLinear
 	a.blink.RepeatCount = fyne.AnimationRepeatForever
-	mark := fieldmarkSurface.around(container.New(row{gap: 6}, NewText(TextMask, maskDots), cursor))
+	dots := NewText(TextMask, maskDots)
+	dots.said = silent
+	mark := fieldmarkSurface.around(container.New(row{gap: 6}, dots, cursor))
 	create := NewButton("Create new vault", ButtonKey, a.Create)
 	open := NewButton("Open vault", ButtonDefault, a.OpenPicker)
 	col := container.New(column{gap: space3},

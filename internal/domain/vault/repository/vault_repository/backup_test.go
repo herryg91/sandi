@@ -5,6 +5,7 @@ package vault_repository_test
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -15,18 +16,19 @@ import (
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
 	"github.com/herryg91/sandi/internal/pkg/apperror"
+	"github.com/herryg91/sandi/internal/pkg/cryptobox"
 	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
 func TestBackupSavedCiphertext(t *testing.T) {
 	repo, loc, dir := newVault(t)
 	store := filestore.Desktop{}
-	old, err := store.Read(string(loc))
+	old, err := store.Read(string(loc), cryptobox.MaxFileSize)
 	if err != nil {
 		t.Fatal(err)
 	}
 	sibling := store.Sibling(string(loc), "pwd.sandi.bak")
-	previous, err := store.Read(sibling)
+	previous, err := store.Read(sibling, cryptobox.MaxFileSize)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,12 +43,12 @@ func TestBackupSavedCiphertext(t *testing.T) {
 		t.Fatal(err)
 	}
 	for loc, want := range map[string][]byte{string(loc): old, string(target): old, sibling: previous} {
-		got, err := store.Read(loc)
+		got, err := store.Read(loc, cryptobox.MaxFileSize)
 		if err != nil || !bytes.Equal(got, want) {
 			t.Fatalf("file mismatch: %s %v", loc, err)
 		}
 	}
-	copyRepo := vault_repository.New(store)
+	copyRepo := vault_repository.New(store, filestore.Files{})
 	t.Cleanup(copyRepo.Close)
 	copyVault, err := copyRepo.Open(ctx, target, []byte(master))
 	if err != nil || len(copyVault.Entries) != 1 || copyVault.Entries[0].Title != fixtureSecrets[0] {
@@ -79,7 +81,7 @@ func (s stalledBackupStore) ReadBackupSource(ctx context.Context, loc string, ma
 func TestBackupLockWhileReading(t *testing.T) {
 	_, source, _ := newVault(t)
 	store := stalledBackupStore{started: make(chan struct{}), resume: make(chan struct{})}
-	v := vault.New(vault_repository.New(store))
+	v := vault.New(vault_repository.New(store, filestore.Files{}))
 	if err := v.Open(ctx, source, []byte(master)); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +123,7 @@ func BenchmarkBackup(b *testing.B) {
 			store := filestore.Desktop{}
 			file := filepath.Join(dir, "source.sandi")
 			source := vault.Location(filestore.FileURI(file))
-			repo := vault_repository.New(store)
+			repo := vault_repository.New(store, filestore.Files{})
 			b.Cleanup(repo.Close)
 			data := vault.Vault{Settings: vault.DefaultSettings}
 			if err := repo.Create(ctx, source, []byte(master), data); err != nil {
@@ -139,11 +141,11 @@ func BenchmarkBackup(b *testing.B) {
 					b.Fatal(err)
 				}
 				data.Entries = append(data.Entries, vault.Entry{
-					ID: id, Title: fmt.Sprintf("Synthetic entry %d", i), Username: "test",
+					ID: id, Kind: vault.KindLogin, Title: fmt.Sprintf("Synthetic entry %d", i), Username: "test",
 					Notes: notes, CreatedAt: stamp, UpdatedAt: stamp,
 				})
 			}
-			if err := repo.Save(ctx, data); err != nil {
+			if err := save(repo, data); err != nil {
 				b.Fatal(err)
 			}
 			info, err := os.Stat(file)
@@ -169,6 +171,90 @@ func BenchmarkBackup(b *testing.B) {
 				b.StartTimer()
 			}
 			b.ReportMetric(float64(info.Size()), "fixture-B")
+		})
+	}
+}
+
+// A dated backup is the saved file byte for byte in either version, and a change in it stays there.
+func TestBackupKeepsVersion(t *testing.T) {
+	store := filestore.Desktop{}
+	open := func(t *testing.T, loc vault.Location) (vault.IRepositoryVault, vault.Vault) {
+		t.Helper()
+		repo := vault_repository.New(store, filestore.Files{})
+		t.Cleanup(repo.Close)
+		v, err := repo.Open(ctx, loc, []byte(master))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return repo, v
+	}
+	cases := map[string]struct {
+		version uint16
+		file    func(t *testing.T) []byte
+	}{
+		"version 1": {cryptobox.VersionLogin, func(t *testing.T) []byte { return readFile(t, fixturePath) }},
+		"all types": {cryptobox.VersionTyped, func(t *testing.T) []byte {
+			repo, _, dir := newVault(t)
+			v := vault.Vault{Settings: vault.Settings{AutoLock: 10 * time.Minute, ClipboardClear: 20 * time.Second, Generator: vault.DefaultSettings.Generator}}
+			now := time.Now().UTC()
+			for _, kind := range []vault.EntryKind{vault.KindLogin, vault.KindText, vault.KindFile} {
+				id, _ := repo.NewEntryID()
+				seal := func(field vault.SecretField, plain string) vault.Secret {
+					s, err := repo.Seal(vault.SecretOwner{Entry: id, Field: field}, []byte(plain))
+					if err != nil {
+						t.Fatal(err)
+					}
+					return s
+				}
+				e := vault.Entry{ID: id, Kind: kind, Title: "Fake", CreatedAt: now, UpdatedAt: now}
+				switch kind {
+				case vault.KindText:
+					e.Text = seal(vault.SecretText, "fake\ttext\n")
+				case vault.KindFile:
+					e.FileSize, e.FileName, e.File = 9, seal(vault.SecretFilename, "fake.key"), seal(vault.SecretFile, "fake\x00file")
+				}
+				v.Entries = append(v.Entries, e)
+			}
+			if err := save(repo, v); err != nil {
+				t.Fatal(err)
+			}
+			return readFile(t, filepath.Join(dir, "pwd.sandi"))
+		}},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			saved := c.file(t)
+			path := filepath.Join(t.TempDir(), "source.sandi")
+			if err := os.WriteFile(path, saved, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			source := vault.Location(filestore.FileURI(path))
+			repo, want := open(t, source)
+			target, err := repo.Backup(ctx, vault.BackupOperation{
+				Source: source, Folder: vault.Location(filestore.FileURI(t.TempDir())), Name: "Sandi-2026-12-30-1200.sandi", Authorize: always,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			copied, err := store.Read(string(target), cryptobox.MaxFileSize)
+			if err != nil || !bytes.Equal(copied, saved) || binary.BigEndian.Uint16(copied[8:]) != c.version {
+				t.Fatalf("the backup is not the saved file: %v", err)
+			}
+			other, got := open(t, target)
+			if got.Settings != want.Settings || len(got.Entries) != len(want.Entries) {
+				t.Fatalf("the backup holds %+v and %d entries", got.Settings, len(got.Entries))
+			}
+			got.Entries = got.Entries[1:]
+			if err := save(other, got); err != nil {
+				t.Fatal(err)
+			}
+			changed, err := store.Read(string(target), cryptobox.MaxFileSize)
+			if err != nil || binary.BigEndian.Uint16(changed[8:]) != c.version {
+				t.Errorf("the changed copy has another version: %v", err)
+			}
+			if !bytes.Equal(readFile(t, path), saved) {
+				t.Error("a change in the copy reached the original")
+			}
 		})
 	}
 }

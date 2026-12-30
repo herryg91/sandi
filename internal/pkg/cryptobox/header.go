@@ -10,12 +10,19 @@ import (
 const (
 	HeaderSize  = 80
 	MaxFileSize = 64 << 20
+	// MaxPayload is the longest plaintext whose file still fits MaxFileSize.
+	MaxPayload  = MaxFileSize - HeaderSize - tagSize
 	saltSize    = 32
 	tagSize     = 16
 	minPayload  = 1024
-	version     = 1
 	kdfArgon2id = 1
 	xchacha     = 1
+)
+
+// The vault format versions: 1 holds logins only, 2 typed entries (spec 003 vault-format.md).
+const (
+	VersionLogin uint16 = 1
+	VersionTyped uint16 = 2
 )
 
 var magic = []byte("SANDI\x00\x00\x00")
@@ -48,7 +55,7 @@ func ReadHeader(file []byte) (Header, error) {
 		return Header{}, damaged
 	}
 	h := Header{Version: binary.BigEndian.Uint16(file[8:])}
-	if h.Version > version {
+	if h.Version > VersionTyped {
 		return Header{}, apperror.New(apperror.VaultNewerVersion, "")
 	}
 	if h.Version == 0 || len(file) < HeaderSize+tagSize+minPayload || len(file) > MaxFileSize {

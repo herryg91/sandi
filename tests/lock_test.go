@@ -1,9 +1,15 @@
 package tests
 
 import (
+	"strings"
 	"testing"
 
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/herryg91/sandi/internal/ui"
 )
 
 // Story 5: the lock button clears the screen and the clipboard (T36, TestSideLeak_ClipboardCleared).
@@ -23,6 +29,70 @@ func TestSideLeak_ClipboardCleared(t *testing.T) {
 	}
 	if len(h.entries()) != 1 {
 		t.Error("lock did not return to the unlock screen")
+	}
+}
+
+// A lock leaves no text or file name on screen, on the clipboard or in the widgets that showed them (spec 003 FR-011).
+func TestSideLeak_LockWithTypedEntries(t *testing.T) {
+	markers := []string{"fake-text-marker", "fake-file-name", "fake-draft-marker"}
+	held := func(objects []fyne.CanvasObject) (found []string) {
+		for _, o := range objects {
+			text := ""
+			switch v := o.(type) {
+			case *ui.Entry:
+				text = v.Text
+			case *widget.Label:
+				text = v.Text
+			case *canvas.Text:
+				text = v.Text
+			}
+			for _, m := range markers {
+				if strings.Contains(text, m) {
+					found = append(found, m)
+				}
+			}
+		}
+		return found
+	}
+	cases := map[string]struct {
+		show func(h *harness)
+		want string
+		// The widget lets go of it too.
+		old bool
+	}{
+		"revealed text": {func(h *harness) {
+			h.draftText("Codes", "fake-text-marker")
+			h.waitShows("Codes")
+			h.tap("Reveal")
+			test.Tap(h.button("Copy secret text"))
+		}, "fake-text-marker", true},
+		"file details": {func(h *harness) { h.addFile("Key", "fake-file-name", []byte("fake")) }, "fake-file-name", false},
+		"text in the form": {func(h *harness) {
+			h.tap("Add entry")
+			h.tap("Secret Text")
+			h.entries()[2].SetText("fake-draft-marker")
+		}, "fake-draft-marker", true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			h := start(t)
+			h.create()
+			c.show(h)
+			before := h.objects()
+			if got := held(before); len(got) == 0 || got[0] != c.want {
+				t.Fatalf("on screen before the lock: %v", got)
+			}
+			test.Tap(h.lockButton())
+			if got := held(h.objects()); len(got) != 0 {
+				t.Errorf("on screen after the lock: %v", got)
+			}
+			if got := held(before); c.old && len(got) != 0 {
+				t.Errorf("the old widgets still hold %v", got)
+			}
+			if got := h.fa.Clipboard().Content(); got != "" {
+				t.Errorf("the clipboard holds %d bytes", len(got))
+			}
+		})
 	}
 }
 

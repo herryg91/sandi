@@ -8,13 +8,20 @@ For independent dated copies, see [How vault backup works](backup.md).
 
 ## Steps
 
-1. **Check the file is still ours**: the file on disk is read and its SHA-256 compared with the
+Encryption takes about a second, so a save runs off the window's thread: its button reads
+"Saving…" and takes no second tap, and one save runs at a time.
+
+1. **Plan**: pick the [format version](../vault-format.md), check that the vault fits in 64 MiB, and
+   check that the folder can replace the vault safely. Nothing is written yet. A change that needs a
+   newer version stops here and [asks](#upgrading-a-version-1-vault).
+2. **Check the file is still ours**: the file on disk is read and its SHA-256 compared with the
    fingerprint taken at the last open or save. If it differs, or the file is gone, the save stops
-   with "This vault was changed on another device" and the conflict dialog opens.
-2. **Encode** the payload into locked memory, opening one secret at a time, and pad it with zeros
+   with "This vault was changed on another device" and the conflict dialog opens. The same check
+   runs again right before the file is replaced.
+3. **Encode** the payload into locked memory, opening one secret at a time, and pad it with zeros
    to the next multiple of 1,024 bytes.
-3. **Encrypt** with a fresh salt and nonce ([encryption](encryption.md)).
-4. **Write atomically** (desktop):
+4. **Encrypt** with a fresh salt and nonce ([encryption](encryption.md)).
+5. **Write atomically** (desktop):
    1. write `.<name>.tmp-<random>` in the same folder and `fsync` it;
    2. write the current file's bytes to `<name>.sandi.bak` through a temporary file and a rename;
    3. rename the temporary file over the vault, then `fsync` the folder.
@@ -26,18 +33,54 @@ For independent dated copies, see [How vault backup works](backup.md).
    4. rename `<name>.tmp` to the vault.
 
    Android gives a taken name another one ("x (1).sandi"), so the name is checked after every
-   step; a different name fails the save. A folder that cannot rename gets the fallback: the
-   `.bak` is written in full first, then the vault is rewritten in place.
-5. **Keep the new fingerprint.**
+   step; a different name fails the save and puts the old names back. A vault is never rewritten in
+   place: a folder that cannot rename stops the save before anything changes
+   ([below](#when-the-folder-cannot-replace-a-vault-safely)).
+6. **Keep the new fingerprint and version.**
 
 A crash at any point leaves either the old vault or the new one, plus a good `.bak`. The test
 `TestCrash_InterruptedSaves` kills a saving process 100 times at random moments and opens the
-vault after each kill.
+vault after each kill. `TestCrash_InterruptedUpgrades` does the same to 60 upgrades.
 
 On Android, a crash after step 3 leaves no vault and a whole `.tmp`. Opening the vault finishes
 the rename first, when the `.tmp` has a vault header; a cut-short `.tmp` is never used.
 `TestJournal_CrashAfterEachStep` stops the journal after each step against a fake folder and
 checks that the vault opens with the old or the new version.
+
+## Upgrading a version 1 vault
+
+A vault made by an older Sandi stays version 1 while it holds logins only. The first secret text or
+secret file needs version 2, which older versions cannot open:
+
+1. The change waits in memory and the dialog **Upgrade this vault?** says so. **Cancel** writes
+   nothing and goes back to the form with everything still in it.
+2. **Upgrade and save** first writes a separate copy of the old file next to the vault,
+   `<name>.pre-v2-<date>-<time>.bak`, and reads it back. No later save touches that copy, unlike the
+   ordinary `.bak`. It is still encrypted with the master password, and the older Sandi opens it
+   once it is renamed to end in `.sandi`.
+3. Only then is the vault replaced, as in the steps above. If the copy cannot be written, the
+   vault is not touched.
+
+The answer counts once, and only for the vault as it was when the question came up: a lock, another
+change or a changed file on disk drops it. A crash while the copy is being written can leave an
+empty file with its name; the vault is still the old one then, and the next upgrade uses a new name.
+
+## When the folder cannot replace a vault safely
+
+Some Android folders cannot rename files, and a vault on a desktop may be something other than an
+ordinary file. Sandi does not rewrite a vault in place, because a crash halfway would destroy it.
+The dialog **Unable to save this vault** (or **Unable to upgrade this vault**) offers **Save as a
+copy**: choose another folder and a new name. Sandi writes the vault there with the change in it,
+reads it back, and only then opens the copy and remembers it as the last vault. The original stays
+as it was. **Cancel** or a failure goes back to the form.
+
+## A lock during a save
+
+A lock wins over a save that has not started to replace the file: the save stops, and the file
+stays as it was. When the replacement has already begun it finishes, so the file is whole either
+way, but the vault stays locked. Sandi cannot tell on the locked screen which of the two happened.
+After the next unlock it says "The vault locked while a change was being saved. Check whether it is
+there."
 
 ## When a save fails
 
@@ -45,6 +88,8 @@ checks that the vault opens with the old or the new version.
 |---|---|
 | Changed on another device | The change waits in memory; the conflict dialog offers three choices ([conflicts](../features/conflicts.md)) |
 | No permission, disk full, other write errors | "Could not save the vault. Your change is kept until the vault locks." The change stays in memory and is shown; if the vault locks first, it is lost and the user is told after the next unlock |
+| The folder cannot replace the vault safely | Nothing is written; Sandi offers [Save as a copy](#when-the-folder-cannot-replace-a-vault-safely) |
+| The vault would pass 64 MiB | "The vault would be larger than 64 MB"; the form stays open |
 | Nothing was written, such as a file that could not be read before the write | The message for that error. The change is dropped and the form stays open, so saving again applies it once, not twice |
 
 An edit dates the entry with this device's clock, but never before the entry's creation time:
@@ -59,4 +104,7 @@ entry updated before it was created.
 | Keep mine | This device's version, over theirs. Their bytes go to `.bak` |
 | Save mine as a copy | A new file `<name> (conflict YYYY-MM-DD HHMM).sandi` next to theirs, keeping the vault's own extension (or none) (with ` 2`, ` 3`… if taken). The copy becomes the open vault and the device's last vault. Their file is untouched |
 
-There is no automatic merge.
+There is no automatic merge. **Keep mine** and **Save mine as a copy** follow the same version
+rules: Keep mine over a version 1 file asks before it writes version 2 and keeps their file as a
+`.pre-v2-` copy as well. Saying no returns to the three choices. A copy of a version 1 vault that
+holds only logins stays version 1.

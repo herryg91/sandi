@@ -16,47 +16,47 @@ import (
 // T20: a file changed on disk since it was read blocks the save, and nothing is overwritten.
 func TestReplace_ChangedOnDiskBlocksSave(t *testing.T) {
 	mine, loc, dir := newVault(t)
-	theirs := vault_repository.New(filestore.Desktop{})
+	theirs := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer theirs.Close()
 	v, err := theirs.Open(ctx, loc, []byte(master))
 	if err != nil {
 		t.Fatal(err)
 	}
 	v.Entries = nil
-	if err := theirs.Save(ctx, v); err != nil {
+	if err := save(theirs, v); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "pwd.sandi")
 	onDisk := readFile(t, path)
-	if err := mine.Save(ctx, vault.Vault{Settings: vault.DefaultSettings}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+	if err := save(mine, vault.Vault{Settings: vault.DefaultSettings}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Fatalf("save over a changed file: %v", err)
 	}
 	if !bytes.Equal(readFile(t, path), onDisk) {
 		t.Error("the changed file was overwritten")
 	}
 	_ = os.Remove(path)
-	if err := mine.Save(ctx, vault.Vault{Settings: vault.DefaultSettings}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+	if err := save(mine, vault.Vault{Settings: vault.DefaultSettings}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Errorf("save over a missing file: %v", err)
 	}
 }
 
 func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 	mine, loc, dir := newVault(t)
-	theirs := vault_repository.New(filestore.Desktop{})
+	theirs := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer theirs.Close()
 	tv, _ := theirs.Open(ctx, loc, []byte(master))
 	tv.Entries = nil
-	_ = theirs.Save(ctx, tv)
+	_ = save(theirs, tv)
 	path := filepath.Join(dir, "pwd.sandi")
 
 	reloaded, err := mine.Reload(ctx)
 	if err != nil || len(reloaded.Entries) != 0 {
 		t.Fatalf("reload: %d entries, %v", len(reloaded.Entries), err)
 	}
-	_ = theirs.Save(ctx, tv)
+	_ = save(theirs, tv)
 	theirFile := readFile(t, path)
 
-	if err := mine.SaveOver(ctx, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
+	if _, err := saveOver(mine, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(readFile(t, filepath.Join(dir, "pwd.sandi.bak")), theirFile) {
@@ -66,13 +66,13 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 	original := readFile(t, path)
 	var names []string
 	for range 2 {
-		r := vault_repository.New(filestore.Desktop{})
+		r := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 		defer r.Close()
 		rv, err := r.Open(ctx, loc, []byte(master))
 		if err != nil {
 			t.Fatal(err)
 		}
-		c, err := r.SaveCopy(ctx, rv)
+		c, err := r.SaveCopy(ctx, vault.SaveOperation{Vault: rv, Check: vault.SaveCheck{Target: vault.FormatTyped}, Authorize: always})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +90,7 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 func TestLeak_NoPlaintextInSiblings(t *testing.T) {
 	repo, _, dir := newVault(t)
 	v, _ := repo.Reload(ctx)
-	if _, err := repo.SaveCopy(ctx, v); err != nil {
+	if _, err := repo.SaveCopy(ctx, vault.SaveOperation{Vault: v, Check: vault.SaveCheck{Target: vault.FormatTyped}, Authorize: always}); err != nil {
 		t.Fatal(err)
 	}
 	names, _ := filepath.Glob(filepath.Join(dir, "*"))
@@ -108,11 +108,11 @@ func TestConflict_CopyKeepsExtension(t *testing.T) {
 	cases := map[string]string{"pwd.sandi": ").sandi", "pwd.vault": ").vault", "pwd": ")"}
 	for file, suffix := range cases {
 		loc := vault.Location(filestore.FileURI(filepath.Join(t.TempDir(), file)))
-		repo := vault_repository.New(filestore.Desktop{})
+		repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 		if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 			t.Fatal(err)
 		}
-		c, err := repo.SaveCopy(ctx, vault.Vault{Settings: vault.DefaultSettings})
+		c, err := repo.SaveCopy(ctx, vault.SaveOperation{Vault: vault.Vault{Settings: vault.DefaultSettings}, Check: vault.SaveCheck{Target: vault.FormatTyped}, Authorize: always})
 		repo.Close()
 		if err != nil {
 			t.Fatal(err)

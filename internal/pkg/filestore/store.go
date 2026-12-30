@@ -5,10 +5,13 @@ import "context"
 
 // Store is the file access the vault repository needs. A location is a URI: file:// on desktop, content:// on Android.
 type Store interface {
-	Read(loc string) ([]byte, error)
+	// Read returns at most limit+1 bytes: a longer result means the file is over the limit.
+	Read(loc string, limit int) ([]byte, error)
+	// CheckSafe fails with VAULT_UNSAFE_STORAGE when the file could only be rewritten in place; it changes nothing.
+	CheckSafe(loc string) error
 	// WriteAtomic replaces the file with data in one step; a non-nil backup is written to <name>.bak first.
 	WriteAtomic(loc string, data, backup []byte) error
-	// WriteNew creates the file and fails with VAULT_EXISTS if it is already there.
+	// WriteNew creates the file, reads it back and compares; it fails with VAULT_EXISTS if the name is taken.
 	WriteNew(loc string, data []byte) error
 	Exists(loc string) (bool, error)
 	// Sibling is the location of another file in the same folder.
@@ -25,9 +28,8 @@ type Folder interface {
 	Create(name string, data []byte) (Doc, error)
 	Rename(d Doc, name string) (Doc, error)
 	Delete(d Doc) error
-	Read(d Doc) ([]byte, error)
-	// Rewrite replaces a document's bytes in place and syncs them.
-	Rewrite(d Doc, data []byte) error
+	// Read returns at most limit+1 bytes.
+	Read(d Doc, limit int) ([]byte, error)
 }
 
 // Doc is a document in a Folder.

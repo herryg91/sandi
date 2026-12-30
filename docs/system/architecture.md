@@ -16,7 +16,7 @@ Dependencies point inward. `main.go` builds every layer, in this order:
 2. `hardening.Apply()`: no core dumps; on Linux and Android, not dumpable; on Windows, a process DACL.
 3. Repositories: `vault_repository` over `filestore.Desktop`, `preference_repository` over Fyne's preferences.
 4. Domains: `vault`, `preference`.
-5. Usecases: `access`, `safekeeping`, `setting`, with the desktop clipboard.
+5. Usecases: `access`, `safekeeping`, `setting`, `backup` and `transfer`, with the platform's clipboard and file transfer.
 6. `ui.Run`, with `syslock.New()` for sleep and screen-lock signals.
 
 ## Packages
@@ -27,13 +27,15 @@ Dependencies point inward. `main.go` builds every layer, in this order:
 | `internal/usecase/access` | usecase | Getting in and out: start, create, open, unlock, lock, auto-lock |
 | `internal/usecase/safekeeping` | usecase | Everyday use: list, view, reveal, copy, add, edit, delete, generate, settle a conflict |
 | `internal/usecase/setting` | usecase | Auto-lock, clipboard and generator settings |
+| `internal/usecase/transfer` | usecase | Files in and out: upload into a form, download after the master password |
 | `internal/domain/vault` | domain | The vault's rules and states (NoVault, Locked, Unlocked, Saving, Conflict) |
 | `internal/domain/vault/repository/vault_repository` | repository | The encrypted file: create, inspect, open, save, conflict, and the payload codec |
 | `internal/domain/preference` | domain | The last vault opened on this device |
 | `internal/domain/preference/repository/preference_repository` | repository | Fyne's device preferences |
 | `internal/pkg/cryptobox` | pkg | The file encryption: header, Argon2id, XChaCha20-Poly1305 |
 | `internal/pkg/memseal` | pkg | Secrets sealed in memory under a session key in locked pages |
-| `internal/pkg/filestore` | pkg | Reading and atomically writing the vault file |
+| `internal/pkg/filestore` | pkg | Reading and atomically writing the vault file (`Store`), and reading and making the user's own files (`Transfer`) |
+| `internal/pkg/a11y` | pkg | Hands the list of what is on screen to the system's screen reader ([screen readers](../howitwork/screen-readers.md)) |
 | `internal/pkg/clipboard` | pkg | Copy with a timed clear |
 | `internal/pkg/syslock` | pkg | Sleep and screen-lock signals |
 | `internal/pkg/hardening` | pkg | Process hardening at start |
@@ -65,6 +67,7 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 | `access` | `vault`, `preference` |
 | `safekeeping` | `vault`, `preference` (for "Save mine as a copy", which becomes the last vault) |
 | `setting` | `vault` |
+| `transfer` | `vault` |
 | `backup` | `vault` (version checks and a separate storage operation) |
 
 ## The UI and threads
@@ -92,11 +95,13 @@ entry, the list, the slider and the scroll. Everything else is drawn by `interna
 | `layout.go` | Layouts on the spacing tokens: `column`, `row`, `inset`, `capped` (a centred max-width panel), `sized` |
 | `text.go` | `Text`: a line or paragraph in one of the type styles, each line as tall as the style's line height. A wrapping `Text` breaks at spaces; a word wider than the box (a file path, a URL) breaks after `/`, `\` or `-`, and between characters if a piece is still too wide, so it never runs past its box. `NewSecretText` colours digits and symbols |
 | `controls.go` | `Button` (default, key, text, danger and choice styles), `Chip`, `Acknowledge` (the "I understand" box) |
-| `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `Monogram`, `StrengthMeter`, `EntryRow`, `Modal` and `NewNotice` |
+| `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `KindTile` (the icon of an entry's type), `StrengthMeter`, `EntryRow`, `Modal` and `NewNotice` |
+| `secret_text.go` | `NewSecretEditor` (a masked field of many lines) and `SecretLines` (a revealed text) |
+| `accessibility.go` | The list of what is on screen, for screen readers |
 | `toast.go` | `ClipboardToast`: the countdown ring and "… copied. Clears in N s" |
 | `page.go` | `Page`: the vertical scroll of a screen or of the pane, which the wheel scrolls even over a field |
 
-Three things in Fyne decide how the kit is built:
+Four things in Fyne decide how the kit is built:
 
 - Fyne's `widget.Button` shows the arrow cursor on purpose. The kit's `Button`, `Chip` and
   `Acknowledge` return the hand cursor.
@@ -118,6 +123,8 @@ Three things in Fyne decide how the kit is built:
 | `memseal` allocator | `alloc_darwin.go` | `alloc_windows.go` | `alloc_linux.go` | `alloc_linux.go` |
 | `syslock` | `darwin.go` (cgo) | `windows.go` | `linux.go` (D-Bus) | `android.go` |
 | `filestore`, `clipboard` | `desktop.go` | `desktop.go` | `desktop.go` | `android.go` |
-| `ui` | `platform_desktop.go` | `platform_desktop.go` | `platform_desktop.go` | `platform_android.go` |
+| `filestore` transfers | `transfer_desktop.go` | `transfer_desktop.go` | `transfer_desktop.go` | `transfer_android.go` |
+| `a11y` | `a11y_darwin.go`, `.m` | none: Fyne's bridge | `a11y_linux.go` (D-Bus) | `a11y_android.go` |
+| `ui` | `platform_desktop.go`, `transfer_desktop.go` | the same, and `accessibility_windows.go` | as macOS | `platform_android.go`, `transfer_android.go` |
 | `main` | `platform_desktop.go` | `platform_desktop.go` | `platform_desktop.go` | `platform_android.go` |
 | `androidx`, `saf` | none | none | none | the JNI bridge, the secure window, folder access ([Android](android.md)) |

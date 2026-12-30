@@ -35,6 +35,6 @@ func (a *App) pickBackupFolder(name string, done func(vault.Location, error)) {
 		d.SetLocation(folder)
 	}
 	d.Resize(fyne.NewSize(760, 520))
-	a.closeBackupPicker = d.Hide
+	a.closePicker = d.Hide
 	d.Show()
 }

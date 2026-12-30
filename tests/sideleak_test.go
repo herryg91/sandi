@@ -11,7 +11,10 @@ import (
 )
 
 // fixtureSecrets are the values a session types; none may leave through logs or the title.
-var fixtureSecrets = []string{"GitHub", "sam@example.com", "fake-password-1", "fake recovery note", master}
+var fixtureSecrets = []string{
+	"GitHub", "sam@example.com", "fake-password-1", "fake recovery note", master,
+	"fake-text-marker", "fake-file-name", "fake-file-body",
+}
 
 // session walks through create, add, reveal, copy, edit, generate, settings, lock and unlock,
 // calling check after every step.
@@ -37,6 +40,19 @@ func session(h *harness, check func(step string)) {
 	h.tap("Use password")
 	h.tap("Cancel")
 	check("generate")
+	h.draftText("Codes", "fake-text-marker\n")
+	h.waitShows("Codes")
+	h.tap("Reveal")
+	check("secret text")
+	h.addFile("Key", "fake-file-name.key", []byte("fake-file-body"))
+	check("secret file")
+	out := h.t.TempDir()
+	h.tap("Download")
+	h.approve(out)
+	h.tap("Download")
+	h.waitShows("File downloaded")
+	h.tap("OK")
+	check("download")
 	h.tap("Settings")
 	h.tap("Cancel")
 	check("settings")
@@ -87,4 +103,24 @@ func TestSideLeak_WindowTitle(t *testing.T) {
 			t.Errorf("after %s the window title is %q", step, got)
 		}
 	})
+}
+
+// Nothing a session handles is on disk in the clear, but for the copy that the user asked for.
+func TestSideLeak_Disk(t *testing.T) {
+	h := start(t)
+	clean := func(step string) {
+		_ = filepath.WalkDir(h.home, func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			data := readFile(t, p)
+			for _, s := range fixtureSecrets {
+				if bytes.Contains(data, []byte(s)) {
+					t.Errorf("%s: %s holds %q", step, filepath.Base(p), s)
+				}
+			}
+			return nil
+		})
+	}
+	session(h, clean)
 }

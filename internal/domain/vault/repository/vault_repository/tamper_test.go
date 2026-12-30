@@ -24,7 +24,7 @@ func openFile(t *testing.T, data []byte, pw string) (vault.Vault, error) {
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	repo := vault_repository.New(filestore.Desktop{})
+	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer repo.Close()
 	return repo.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(pw))
 }
@@ -87,7 +87,7 @@ func TestTamper_NewerVersionUntouched(t *testing.T) {
 	repo, loc, dir := newVault(t)
 	path := filepath.Join(dir, "pwd.sandi")
 	f := readFile(t, path)
-	binary.BigEndian.PutUint16(f[8:], 2)
+	binary.BigEndian.PutUint16(f[8:], 3)
 	if err := os.WriteFile(path, f, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestTamper_SameErrorSameTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	open := func(path, pw string) error {
-		repo := vault_repository.New(filestore.Desktop{})
+		repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 		defer repo.Close()
 		_, err := repo.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(pw))
 		return err
@@ -185,12 +185,12 @@ func median(xs []float64) float64 {
 func TestReplace_ForeignVault(t *testing.T) {
 	dir := t.TempDir()
 	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.sandi")))
-	attacker := vault_repository.New(filestore.Desktop{})
+	attacker := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	if err := attacker.Create(ctx, loc, []byte("attacker-test-only-password"), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
 	attacker.Close()
-	repo := vault_repository.New(filestore.Desktop{})
+	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	if _, err := repo.Open(ctx, loc, []byte(master)); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
 		t.Errorf("foreign vault: %v", err)
 	}
@@ -201,7 +201,7 @@ func TestReplace_RollbackKnownLimit(t *testing.T) {
 	repo, loc, dir := newVault(t)
 	path := filepath.Join(dir, "pwd.sandi")
 	old := readFile(t, path)
-	if err := repo.Save(ctx, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
+	if err := save(repo, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, old, 0o600); err != nil {

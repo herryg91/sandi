@@ -100,3 +100,10 @@ func (a *App) pickVault(open func(vault.Location)) {
 
 // secureWindow does nothing on desktop: screenshots are not blocked there (threat model).
 func secureWindow() {}
+
+// keyboardFor, forgetKeyboard and exactClipboard work around Fyne's Android keyboard; the desktop needs none of it.
+func keyboardFor(*Entry) {}
+
+func forgetKeyboard() {}
+
+func exactClipboard(c fyne.Clipboard) fyne.Clipboard { return c }

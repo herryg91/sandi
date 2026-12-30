@@ -136,14 +136,15 @@ func Delete(loc string) error {
 	}))
 }
 
-func Read(loc string) ([]byte, error) {
+// Read returns at most limit+1 bytes of a document.
+func Read(loc string, limit int) ([]byte, error) {
 	var out []byte
 	err := androidx.Run(func(j *androidx.J) error {
 		u := j.Static("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;", j.Str([]byte(loc)))
 		cr := j.Call(j.App(), "getContentResolver", resolver)
 		in := j.Call(cr, "openInputStream", "(Landroid/net/Uri;)Ljava/io/InputStream;", u)
 		buf := j.Bytes(make([]byte, 64<<10))
-		for j.Err() == nil {
+		for j.Err() == nil && len(out) <= limit {
 			n := j.Int(in, "read", "([B)I", buf)
 			if n < 0 {
 				break
@@ -153,22 +154,5 @@ func Read(loc string) ([]byte, error) {
 		j.Void(in, "close", "()V")
 		return nil
 	})
-	return out, mapErr(err)
-}
-
-// Rewrite replaces a document's bytes in place ("wt") and syncs them: the save fallback for a
-// provider that cannot rename (research R8).
-func Rewrite(loc string, data []byte) error {
-	return mapErr(androidx.Run(func(j *androidx.J) error {
-		u := j.Static("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;", j.Str([]byte(loc)))
-		cr := j.Call(j.App(), "getContentResolver", resolver)
-		pfd := j.Call(cr, "openFileDescriptor", "(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;", u, j.Str([]byte("wt")))
-		fd := j.Call(pfd, "getFileDescriptor", "()Ljava/io/FileDescriptor;")
-		out := j.New("java/io/FileOutputStream", "(Ljava/io/FileDescriptor;)V", fd)
-		j.Void(out, "write", "([B)V", j.Bytes(data))
-		j.Void(fd, "sync", "()V")
-		j.Void(out, "close", "()V")
-		j.Void(pfd, "close", "()V")
-		return nil
-	}))
+	return out[:min(len(out), limit+1)], mapErr(err)
 }
