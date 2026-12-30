@@ -1,0 +1,173 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Keep three kinds of secrets in one vault",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/user-flows.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "text",
+      "label": "1 · Secret Text"
+    },
+    {
+      "id": "file",
+      "label": "2 · Secret File"
+    },
+    {
+      "id": "login",
+      "label": "3 · Login"
+    },
+    {
+      "id": "EX",
+      "label": "No change",
+      "variant": "exception"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "paste",
+      "lane": "text",
+      "label": "Type or paste",
+      "sublabel": "Enter adds a line",
+      "type": "frontend"
+    },
+    {
+      "id": "mask",
+      "lane": "text",
+      "label": "Masked text",
+      "sublabel": "Up to 64 KB",
+      "type": "security"
+    },
+    {
+      "id": "copy",
+      "lane": "text",
+      "label": "Copy all lines",
+      "sublabel": "Spacing preserved",
+      "type": "frontend"
+    },
+    {
+      "id": "select",
+      "lane": "file",
+      "label": "Upload file",
+      "sublabel": "Local source",
+      "type": "external"
+    },
+    {
+      "id": "stored",
+      "lane": "file",
+      "label": "Encrypted copy",
+      "sublabel": "Inside the vault",
+      "type": "security"
+    },
+    {
+      "id": "warn",
+      "lane": "file",
+      "label": "Review warning",
+      "sublabel": "Re-enter password",
+      "type": "security"
+    },
+    {
+      "id": "download",
+      "lane": "file",
+      "label": "Download a copy",
+      "sublabel": "Outside the vault",
+      "type": "external"
+    },
+    {
+      "id": "open",
+      "lane": "login",
+      "label": "Open older vault",
+      "sublabel": "Unlock offline",
+      "type": "frontend"
+    },
+    {
+      "id": "old",
+      "lane": "login",
+      "label": "Existing logins",
+      "sublabel": "Even blank usernames",
+      "type": "frontend"
+    },
+    {
+      "id": "edit",
+      "lane": "login",
+      "label": "Edit login",
+      "sublabel": "Keep saved password",
+      "type": "frontend"
+    },
+    {
+      "id": "reject",
+      "lane": "EX",
+      "label": "Upload blocked",
+      "sublabel": "Empty or over 256 KB",
+      "type": "security"
+    },
+    {
+      "id": "stop",
+      "lane": "EX",
+      "label": "No download",
+      "sublabel": "No copy written",
+      "type": "security"
+    }
+  ],
+  "edges": [
+    {
+      "from": "paste",
+      "to": "mask",
+      "label": "Save"
+    },
+    {
+      "from": "mask",
+      "to": "copy",
+      "label": "Reopen"
+    },
+    {
+      "from": "select",
+      "to": "stored",
+      "label": "Fits · save"
+    },
+    {
+      "from": "select",
+      "to": "reject",
+      "label": "Invalid size",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "stored",
+      "to": "warn",
+      "label": "Download"
+    },
+    {
+      "from": "warn",
+      "to": "download",
+      "label": "Verified"
+    },
+    {
+      "from": "warn",
+      "to": "stop",
+      "label": "Wrong password",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "open",
+      "to": "old",
+      "label": "Read"
+    },
+    {
+      "from": "old",
+      "to": "edit",
+      "label": "Rename"
+    }
+  ]
+}

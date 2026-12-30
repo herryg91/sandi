@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entry types · Sandi</title>
+<link rel="stylesheet" href="../../../design-system/project/tokens.css">
+<style>
+@font-face{font-family:"IBM Plex Sans";src:url(../../../internal/ui/fonts/IBMPlexSans-Regular.ttf)}
+@font-face{font-family:"IBM Plex Sans";font-weight:600 900;src:url(../../../internal/ui/fonts/IBMPlexSans-SemiBold.ttf)}
+@font-face{font-family:"IBM Plex Mono";src:url(../../../internal/ui/fonts/IBMPlexMono-Regular.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:#132329;font:15px/1.45 var(--font-sans)}
+header{background:white;border-bottom:1px solid #ccd6d6}
+.wrap{max-width:1250px;margin:auto;padding:18px 24px}
+.row,nav,header .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between,header .wrap{justify-content:space-between}
+a{color:#07644e;font-weight:600;text-underline-offset:4px}
+nav{gap:20px}h1,h2,h3,p,figure{margin:0}h1{font-size:26px;letter-spacing:-.6px}h2{font-size:21px}
+header img{border-radius:9px}button{cursor:pointer;color:inherit;background:none;border:1px solid #b8c7c9;border-radius:9px;font:600 14px var(--font-sans);padding:8px 13px;min-height:44px}
+button:hover{border-color:currentColor}button:focus-visible{outline:3px solid #37af92;outline-offset:2px}
+button[aria-pressed=true]{background:#163631;color:white;border-color:#163631}
+.controls{margin:4px 0 20px}.controls b{margin-right:7px}
+#story{border-left:3px solid #148566;padding:1px 16px;margin-bottom:24px;max-width:920px}
+#story p{margin-top:4px;color:#405259}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:32px;align-items:start}
+figure{min-width:0}figcaption{margin:0 0 12px;font-weight:600;color:#485960;font-size:14px}
+.frame{background:var(--ground);color:var(--ink);border-radius:16px;box-shadow:0 12px 28px #0b202220;overflow:hidden}
+.phone .frame{border:6px solid #222a35;border-radius:32px}
+.phone .frame:after{content:'';display:block;width:96px;height:4px;border-radius:5px;background:#acb5c0;margin:10px auto}
+.bar{padding:8px 18px;border-bottom:1px solid var(--line);min-height:60px}
+.bar strong{font-size:17px}.layout{display:grid;grid-template-columns:clamp(244px,36%,295px) minmax(0,1fr);min-height:502px}
+.phone .layout{display:block;min-height:530px}
+aside{padding:16px 12px}article{padding:22px;background:var(--raised);min-width:0}.phone article{padding:16px;min-height:530px}
+.frame button,.box{border-color:var(--line-strong);border-radius:var(--radius-md)}
+.frame button:hover{color:var(--key-text);border-color:var(--key)}
+.frame .action,.frame .action:hover{background:var(--key);color:var(--on-key);border-color:var(--key)}
+.frame .link{border:0;padding:4px;color:var(--key-text)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.frame button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.frame .icon{background:transparent;border:0;color:var(--ink-muted);width:44px;flex:none;position:relative;padding:0}
+.frame .icon:hover,.frame .icon:focus-visible{background:var(--hover);color:var(--key-text)}
+.icon:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;bottom:calc(100% + 4px);right:0;z-index:1;white-space:nowrap;font-size:13px;color:var(--ground);background:var(--ink);padding:5px 9px;border-radius:6px;box-shadow:0 2px 8px #0004;pointer-events:none}
+.entry{display:flex;align-items:center;min-height:56px;border-radius:10px;margin:3px 0}
+.entry:hover{background:var(--hover)}
+.entry.active{background:var(--key-soft);color:var(--key-text)}
+.entry .open{flex:1;min-width:0;border:none;padding:6px 0 6px 8px;text-align:left;justify-content:flex-start;gap:10px;font-weight:500;font-size:15px}
+.entry .name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.glyph{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;color:var(--key);background:#18342f}
+.glyph.kind1{background:#202d43;color:#a9caff}
+.glyph.kind2{background:#362c22;color:#ffca94}
+.types{display:flex;gap:4px;border-radius:11px;background:var(--ground);padding:4px}
+.types button{flex:1 1 auto;padding:5px 7px;border-color:transparent;color:var(--ink-muted);border-radius:8px}
+.types [aria-pressed=true]{background:var(--key-soft);color:var(--key-text);border-color:#357e69}
+.types svg,.bar svg,.action svg,aside .box svg{width:17px;height:17px}
+.phone .types svg{display:none}
+@media(max-width:1150px){.types svg{display:none}}
+@media(max-width:370px){.types button{font-size:13px;padding:4px}}
+.secret-field{display:flex;align-items:center}
+.secret-field .mono{flex:1;min-width:0}
+.secret-field.tall{align-items:flex-start}
+.secret-field.tall .mono{padding:10px 0}
+.frame .box.secret-field{padding:0 2px 0 12px}
+.frame .label{font-size:14px;color:#c8d2dc;margin:14px 0 6px}
+.frame .box+.hint{margin-top:6px}
+.login-fields .hint{font-size:inherit}
+.frame input{width:100%;font:inherit;color:inherit;outline:none}
+.frame input:focus{border-color:var(--key)}
+.frame input::placeholder{color:var(--ink-muted)}
+.frame aside .box{display:flex;gap:8px;align-items:center;padding:8px 10px}
+.login-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.phone .login-fields{display:block}
+@media(max-width:1100px){.login-fields{display:block}}
+.frame .type-name{display:flex;gap:8px;align-items:center;color:var(--ink-muted);font-size:14px;margin-bottom:8px}
+small,.hint{display:block;font-size:13px;color:var(--ink-muted);font-weight:400}
+.label{display:block;color:var(--ink-muted);margin:14px 0 5px}
+.box{min-height:44px;border:1px solid var(--line-strong);background:var(--ground);padding:10px 12px;overflow-wrap:anywhere}
+.box.row{padding:0 10px}aside .box{margin:12px 0;font-size:13px;color:var(--ink-muted)}
+.mono{font:15px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.tall{min-height:116px}.buttons{margin-top:20px;justify-content:flex-end}
+.warn{color:var(--warn);margin:16px 0}.error{background:var(--danger-soft);color:#ffbabc;border-radius:8px;padding:12px;margin:14px 0}
+.notes{margin-top:26px;border-top:1px solid #c4d2d2;padding:16px 0;color:#47565c}
+.feedback{padding:12px 18px;color:var(--key-text)}
+@media(max-width:1020px){.stage{grid-template-columns:1fr}.phone{width:min(100%,360px);justify-self:center}}
+@media(max-width:650px){.wrap{padding:16px 12px}.desktop{display:none}.controls{gap:5px}.controls b{width:100%}nav{gap:12px}h1{font-size:22px}}
+</style>
+<header><div class="wrap"><div class="row"><img width="38" height="38" src="../../../Icon.png" alt=""><h1>Sandi / Entry types</h1></div>
+<nav><a href="../diagrams/user-flows.html">User flows</a><a href="../diagrams/screen-flow.html">Screen flow</a><a href="../spec.md">Specification</a></nav></div></header>
+<main class="wrap">
+<div class="row controls" id="scenes"></div>
+<section id="story" aria-live="polite"></section>
+<div class="stage">
+<figure class="desktop"><figcaption>Desktop · List and details</figcaption><div id="desktop" class="frame"></div></figure>
+<figure class="phone"><figcaption>Android · One screen at a time</figcaption><div id="phone" class="frame"></div></figure>
+</div>
+<p class="notes">Interactive screen examples with fictional data. Choose a type or switch scenes to compare both devices.
+No real files, passwords or clipboard access. All changes are simulated.</p>
+</main>
+<script>
+const types=['Login','Secret Text','Secret File'], titles=['Demo portal','Demo codes','Demo key file']
+const kinds=['key','lines','file']
+const icons={
+ key:'<circle cx="16" cy="8" r="5.5"/><path d="m12 12-9 9v-5l2-2h3v-3l3-3M17.5 6.5h.01"/>',
+ lines:'<path d="M4 5h16M4 10h12M4 15h16M4 20h9"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/>',
+ eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+ hide:'<path d="M3 3l18 18M9 5.5a10 10 0 0 1 3-.5c6.5 0 10 7 10 7a21 21 0 0 1-3 4M6 7Q3 9 2 12s3.5 7 10 7q2 0 4-1M10 10a3 3 0 0 0 4 4"/>',
+ wand:'<path d="m3 18 12-12 3 3L6 21zM12 9l3 3M6 3v5M3.5 5.5h5M20 14v5M17.5 16.5h5M19 2v3M17.5 3.5h3"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>',
+ search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>',
+ upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+ download:'<path d="M12 3v13m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>'
+}
+const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24">${icons[name]}</svg>`
+const action=(name,label,go)=>`<button class="icon" data-go="${go}" aria-label="${label}">${icon(name)}</button>`
+const stories=[
+ ['3 · Save a login for an app or website','Enter a title and choose Login. Leave Website blank for an app. Older entries still open as logins, even without a username.'],
+ ['1 · Preserve every line','Enter adds a line. After Save, reopen the entry and copy all lines, including indentation, blank lines and the final line break. The maximum is 64 KB.'],
+ ['2 · Carry a file offline','Upload one local file up to 256 KB. Move the vault to another device and confirm the master password to download an identical copy.']
+]
+let type=0,scene='Add',shown=false,notice='',draftTitle='',generated=false,uploaded=false
+const button=(label,go,cls='',pressed)=>`<button class="${cls}" data-go="${go}" ${pressed===undefined?'':'aria-pressed="'+pressed+'"'}>${label}</button>`
+const field=(name,value)=>`<div class="label">${name}</div><div class="box">${value}</div>`
+const buttons=html=>`<div class="row buttons">${html}</div>`
+const link=(text,action)=>button(text,action,'link')
+const primary=(text,action)=>button(text,action,'action')
+const file='demo-key.bin · 24 KB'
+function list(){
+ return `<aside><div class="row between"><h3>Entries</h3>${primary(icon('plus')+'Add entry','New')}</div><div class="box">${icon('search')}Search entries</div>`+
+ types.map((t,i)=>`<div class="entry ${i===type&&['Details','Edit','Delete','Download','Location'].includes(scene)?'active':''}">
+   <button class="open" data-go="view${i}" aria-label="${titles[i]}, ${t}" title="${t}">
+     <span class="glyph kind${i}">${icon(kinds[i])}</span><span class="name">${titles[i]}</span>
+   </button>
+   ${i===2?'':action('copy','Copy '+titles[i],'copy'+i)}
+ </div>`).join('')+'</aside>'
+}
+function content(){
+ const edit=scene==='Edit',details=scene==='Details',error=scene==='Too large'
+ const mask='••••••••••••',value=type===0?(generated?'Demo-Generated-456':'Demo-Only-123'):'DEMO-01\n\n  DEMO-02\n',secret=shown?value:mask
+ if(scene==='Locked')return '<h2>Vault locked</h2><p class="warn">Revealed text and pending changes are cleared.</p>'+primary('Unlock demo','List')
+ if(scene==='Upgrade')return '<h2>Upgrade this vault?</h2><p class="warn">Older versions of Sandi cannot open the upgraded vault.</p><p>We’ll keep an encrypted backup that opens in your previous version.</p>'+buttons(button('Cancel','Edit')+primary('Upgrade and save','Details'))
+ if(scene==='Download')return '<h2>Download file?</h2><p class="warn">Anyone with access to this copy can read it without your vault password.</p><p>'+file+'</p>'+field('Re-enter master password','••••••••••••')+buttons(button('Cancel','Details')+primary('Choose location','Location'))
+ if(scene==='Location')return '<h2>Download a copy</h2>'+field('New local file','demo-key.bin')+'<p class="hint">Choose an unused name. Existing files stay intact.</p>'+buttons(button('Cancel','Details')+primary('Download','Done'))
+ if(details)return `<div class="type-name">${icon(kinds[type])}${types[type]}</div><h2>${titles[type]}</h2>`+
+ (type===0?field('Username / ID','demo-user')+field('Website','https://demo.invalid'):'')+
+ (type===2?field('Stored file',file)+buttons(primary(icon('download')+'Download','Download')):`<div class="label">${type?'Secret text':'Password'}</div><div class="box mono">${secret}</div>`+buttons(link(shown?'Hide':'Reveal','Show')+link('Copy','copy'+type)))+
+ buttons(button('Delete','Delete')+button('Edit','Edit'))
+ if(scene==='Delete')return '<h2>Delete “'+titles[type]+'”?</h2><p class="warn">This cannot be undone.</p>'+buttons(button('Cancel','Details')+primary('Delete entry','Deleted'))
+ let html='<h2>'+(edit?'Edit entry':'Add entry')+'</h2>'
+ html+=edit?field('Title (required)',titles[type]):'<label><span class="label">Title (required)</span><input class="box" maxlength="200" autocomplete="off" placeholder="Give this entry a name"></label>'
+ html+='<div class="label">Type</div>'+(edit?types[type]:'<div class="types">'+types.map((t,i)=>button(icon(kinds[i])+t,'type'+i,'',type===i)).join('')+'</div>')
+ if(type===0)html+='<div class="login-fields"><div>'+field('Website','<span class="hint">Optional</span>')+'</div><div>'+field('Username / ID','demo-user')+'</div></div>'
+ if(type===2){
+   html+='<div class="label">File · 1 byte to 256 KB</div>'
+   if(error)html+='<div class="error">This file exceeds 256 KB. Choose a smaller file.</div>'
+   const selected=edit||uploaded
+   html+='<div class="box row between">'+(selected?file:'No file selected')+link(icon('upload')+(selected?'Upload new file':'Upload file'),'File')+'</div><p class="hint">Save stores a copy in this vault. The original stays on your device.</p>'
+ }else{
+   const empty=edit&&!generated
+   html+=`<div class="label">${type?'Secret text':'Password'}</div>
+   <div class="box secret-field ${type?'tall':''}"><div class="mono">${empty?'':secret}</div>
+   ${empty?'':action(shown?'hide':'eye',shown?'Hide':'Show','Show')}
+   ${type?'':action('wand','Generate','Generate')}</div>`
+   if(empty||type)html+='<small class="hint">'+(empty?'Leave empty to keep the current value.':'Enter adds a line · 64 KB maximum')+'</small>'
+ }
+ return html+field('Notes','')+buttons(button('Cancel',edit?'Details':'List')+(type===2&&!edit&&!uploaded?'':primary('Save','Details')))
+}
+function render(){
+ document.getElementById('scenes').innerHTML='<b>Preview</b>'+['List','Add','Details','Edit','Too large','Download','Upgrade'].map(s=>button(s,s,'',s===scene)).join('')
+ document.getElementById('story').innerHTML='<h2>'+stories[type][0]+'</h2><p>'+stories[type][1]+'</p>'
+ for(const device of ['desktop','phone']){
+   const locked=scene==='Locked',phone=device==='phone'
+   document.getElementById(device).innerHTML='<div class="bar row between">'+(phone&&!locked&&scene!=='List'?link('‹ Entries','List'):'<strong>Sandi</strong>')+(locked?'':button(icon('lock')+'Lock · 4:59','Locked'))+'</div>'+
+   '<div class="layout">'+(locked?'':!phone||scene==='List'?list():'')+(scene==='List'?(phone?'':'<article><h2>Select an entry</h2></article>'):'<article'+(locked?' style="grid-column:1/-1"':'')+'>'+content()+'</article>')+'</div>'+(notice?'<p role="status" class="feedback">'+notice+'</p>':'')
+ }
+ document.querySelectorAll('input').forEach(input=>input.value=draftTitle)
+}
+document.addEventListener('input',e=>{
+ if(!e.target.matches('input'))return
+ draftTitle=e.target.value
+ document.querySelectorAll('input').forEach(input=>{if(input!==e.target)input.value=draftTitle})
+})
+document.addEventListener('click',e=>{
+ const go=e.target.closest('button')?.dataset.go
+ if(!go)return
+ notice=''
+ if(go==='Show')shown=!shown
+ else if(go.startsWith('copy'))notice=(go==='copy1'?'Secret text':'Password')+' copied. Clears in 30 s.'
+ else if(go==='Generate'){generated=true;notice='Sample password generated.'}
+ else{
+   shown=false
+   generated=false
+   if(!go.startsWith('type')&&go!=='File')draftTitle=''
+   uploaded=go==='File'
+   if(go.startsWith('type')||go.startsWith('view')){type=Number(go.slice(-1));scene=go.startsWith('view')?'Details':'Add'}
+   else if(go==='New'){type=0;scene='Add'}
+   else if(go==='Done'){scene='Details';notice='File downloaded to this device.'}
+   else if(go==='Deleted'){scene='List';notice='Deletion preview complete. Demo entries restored.'}
+   else if(go==='File'){scene=scene==='Edit'?'Edit':'Add';notice='Sample file selected. Save to add it to the vault.'}
+   else{scene=go;if(['Too large','Download'].includes(go))type=2;if(go==='Upgrade')type=0}
+ }
+ const target=e.target.closest('.frame, #scenes')
+ render()
+ target?.querySelector('[data-go="'+go+'"]')?.focus({preventScroll:true})
+})
+render()
+</script>
+</html>
