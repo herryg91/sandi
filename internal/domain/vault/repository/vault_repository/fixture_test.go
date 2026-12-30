@@ -1,8 +1,8 @@
 package vault_repository_test
 
 import (
-	"flag"
-	"os"
+	"crypto/sha256"
+	"encoding/hex"
 	"path/filepath"
 	"testing"
 	"time"
@@ -12,9 +12,11 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/filestore"
 )
 
-var update = flag.Bool("update", false, "write testdata/vault-v1.sandi again (only when the format version changes)")
-
-const fixturePath = "../../../../../testdata/vault-v1.sandi"
+const (
+	fixturePath = "../../../../../testdata/vault-v1.sandi"
+	// The released v1 file is frozen: no writer in this repository makes it again (spec 003, T002).
+	fixtureSHA256 = "74d58e8b258b988cb33c9555bda3dcf2cb1e60d12d160519d1387e8419ddaed9"
+)
 
 var fixtureSettings = vault.Settings{
 	AutoLock: 10 * time.Minute, ClipboardClear: 20 * time.Second,
@@ -26,32 +28,18 @@ var fixtureEntries = []struct{ title, url, username, password, notes string }{
 	{"Example Bank ✓", "", "sam", "fake-pw-2-not-real", ""},
 }
 
-// TestFixture_V1Opens: every released format keeps opening (Principle V). Regenerate with -update only on purpose.
+func TestFixture_V1Frozen(t *testing.T) {
+	sum := sha256.Sum256(readFile(t, fixturePath))
+	if got := hex.EncodeToString(sum[:]); got != fixtureSHA256 {
+		t.Fatalf("testdata/vault-v1.sandi changed: sha256 %s", got)
+	}
+}
+
+// TestFixture_V1Opens: every released format keeps opening (Principle V).
 func TestFixture_V1Opens(t *testing.T) {
 	path, _ := filepath.Abs(fixturePath)
 	loc := vault.Location(filestore.FileURI(path))
-	if *update {
-		_ = os.Remove(path)
-		repo := vault_repository.New(filestore.Desktop{})
-		if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: fixtureSettings}); err != nil {
-			t.Fatal(err)
-		}
-		v := vault.Vault{Settings: fixtureSettings}
-		for i, f := range fixtureEntries {
-			id := vault.EntryID{byte(i + 1)}
-			pw, _ := repo.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretPassword}, []byte(f.password))
-			notes, _ := repo.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretNotes}, []byte(f.notes))
-			at := time.Date(2026, 12, 15, 12, i, 0, 0, time.UTC)
-			v.Entries = append(v.Entries, vault.Entry{ID: id, Title: f.title, URL: f.url, Username: f.username, Password: pw, Notes: notes, CreatedAt: at, UpdatedAt: at})
-		}
-		if err := repo.Save(ctx, v); err != nil {
-			t.Fatal(err)
-		}
-		repo.Close()
-		_ = os.Remove(path + ".bak")
-	}
-
-	repo := vault_repository.New(filestore.Desktop{})
+	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer repo.Close()
 	v, err := repo.Open(ctx, loc, []byte(master))
 	if err != nil {

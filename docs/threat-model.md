@@ -15,7 +15,7 @@ Test vaults hold fake entries only, with the master password `test-only-not-a-re
 
 | They learn | They do not learn |
 |---|---|
-| It is a Sandi vault, format version 1 | Any title, site, username, password or note |
+| It is a Sandi vault, and its format version: 2 means that it can hold texts and files, not that it does | Any title, type, site, username, password, note, text, file or file name |
 | The KDF settings (64 MiB, 3 iterations) and this save's salt and nonce | How many entries there are, to within the 1 KiB padding |
 | The file size, rounded to 1 KiB | When entries were made or changed (timestamps are inside the ciphertext) |
 
@@ -56,7 +56,7 @@ has already leaked, and that feature is a follow-up anyway.
 | T12 | Bytes appended | `TestTamper_Append` | macOS, Linux |
 | T13 | KDF settings lowered in the header | `TestTamper_DowngradeRejectedFast` | macOS, Linux |
 | T14 | KDF settings raised to 4 GiB / 2³² iterations | `TestTamper_ParamBombRejectedFast` | macOS, Linux |
-| T15 | Version set to 2: "needs a newer version", file unchanged | `TestTamper_NewerVersionUntouched` | macOS, Linux |
+| T15 | Version set above 2: "needs a newer version", file unchanged. Versions 1 and 2 swapped: refused like any other change | `TestTamper_NewerVersionUntouched`, `TestTamper_VersionSwapped` | macOS, Linux |
 | T16 | Header from one vault, ciphertext from another | `TestTamper_Splice` | macOS, Linux |
 | T17 | Wrong password and tampered file: same code, same message, times within 10% | `TestTamper_SameErrorSameTime` | macOS, Linux |
 | T18 | Random bytes into the header and payload decoders | `FuzzDecodeHeader`, `FuzzDecodePayload` | macOS (10 s each in `make test-crypto`) |
@@ -73,8 +73,9 @@ A shared CI runner that slows down for a while then slows a whole round alike, a
 unlucky run does not decide the result. A run's place in its round changes its time by a few
 percent, so the order turns every round and each case runs as often in each place; each run
 starts with the freed memory handed back to the system, so none reuses the pages the previous
-Argon2 run left mapped. The thresholds stay as the
-[threat scenarios](../specs/001-vault-basics/threat-scenarios.md) set them.
+Argon2 run left mapped. What is measured is the processor time of the process, because other
+packages' tests run on the same machine and stretch the clock's time by chance. The thresholds
+stay as the [threat scenarios](../specs/001-vault-basics/threat-scenarios.md) set them.
 
 ## C. Replaced file: never overwrite silently
 
@@ -96,6 +97,8 @@ Argon2 run left mapped. The thresholds stay as the
 | T34 | No fixture password or note in the running app's memory after unlock, after a reveal and after lock | `TestSideLeak_ProcessMemory` | Linux |
 | T35 | No core dumps; on Linux and Android, not dumpable | `TestSideLeak_NoCoreDump`, `TestSideLeak_NoCoreDumpNotDumpable` | macOS, Linux |
 | T36 | The clipboard is cleared after the timeout, on lock and on quit (desktop) | `TestDesktop_ClearsAfterTimeout`, `TestSideLeak_ClipboardCleared`, `TestSideLeak_ClipboardClearedOnQuit` | macOS, Linux |
+| T36a | What a session types, texts and files included, is in no file but the copy that was asked for | `TestSideLeak_Disk` | macOS |
+| T36b | A screen reader, or an app posing as one, is told a secret, or anything of the vault after a lock | `TestSideLeak_Accessibility` | macOS, Linux |
 | T37 | The window title is only "Sandi" or "Sandi — *the vault's file name*", on every screen | `TestSideLeak_WindowTitle` | macOS, Linux |
 | T38 | Android: screenshots, recent apps, backup | `make apk-check` + manual | Android 15 emulator: no permissions; the window has `FLAG_SECURE` (screenshots black), also after a rotation, checked again at target SDK 35; `allowBackup="false"`. Not yet on a physical phone |
 
@@ -146,8 +149,9 @@ would measure an admin, not another process of the same user.
 How the in-memory protection works: [sealing](howitwork/sealing.md).
 
 **T34, as built**: the scan reads every anonymous mapping of a child process (heap, stacks, locked
-pages) that opens the v1 fixture through the real domain and repository. Passwords and notes are
-never found. Entry **titles** are still found after lock: they are ordinary Go strings while the
+pages) that opens the v1 fixture, and then a vault with a text and a file, through the real domain and
+repository. It reveals and downloads everything. Passwords, notes, texts and file contents are never found.
+A file's **name** is not found until the download asks for it, and is a string from then on. Entry **titles** are still found after lock: they are ordinary Go strings while the
 vault is unlocked, and Go does not clear memory when it frees it. They stay until the memory is
 reused. The test reports this rather than failing.
 
@@ -159,11 +163,33 @@ Individual copies can be compared for byte equality. On Android, the grant
 exposes only one cache snapshot. A selected receiver can retain its own copy.
 External upload and retention depend on that receiver. See [the backup mechanism](howitwork/backup.md).
 
+## Files in and out of the vault
+
+A secret file is as protected as every other secret while it is in the vault. The master password
+does **not** protect the original that was uploaded or a copy that was downloaded: both are ordinary
+files, and whoever can read that folder, its backups or its sync account can read them. Sandi
+therefore asks for the master password before each download, says so in the dialog, never writes a
+file on its own, and never leaves a plaintext temporary file.
+
+| Scenario | Test |
+|---|---|
+| The file or its name appears in the vault file, the clipboard, the list or the window title | `TestSideLeak_SecretFile` |
+| Someone at an unlocked app downloads without the master password | `TestSecretFile_DownloadStops`, `TestDownload_OneApprovalOneFile` |
+| A lock during a download leaves a readable file | `TestTransfer_LockDuringDownload`, `TestFilesDiscard_RemovesOnlyItsOwnFile` |
+| A download replaces a file, follows a link or hits the vault itself | `TestFilesCreateOutput`, `TestTransfer_NeverTouchesTheVault` |
+| A stored name leads out of the chosen folder or names a device | `TestSafeName`, `TestTransfer_OwnersAreDistinct` |
+| An answer of a picker arrives after a lock | `TestUpload_LateAnswers`, `TestSecretFile_LockDropsEverything` |
+
+How it works: [files in and out](howitwork/file-transfer.md).
+
 ## Not covered
 
+- A downloaded copy, the original of an uploaded file, and what sync or backup tools keep of them.
 - **Rollback**: someone with write access to the vault's folder can put back an older genuine
   copy. It opens without a warning, and changes made since then are lost ([research R20](../specs/001-vault-basics/research.md), T22).
   Users should protect their cloud account with a strong password and two-factor login.
+- An app that the user allowed to read the screen as an accessibility tool sees titles, websites,
+  usernames and file names on screen while the vault is open. It is not told passwords, notes, texts or file contents.
 - Malware running as admin or root, a kernel driver, or a rooted phone: it can read the
   temporary key or record the master password as it is typed ([research R21](../specs/001-vault-basics/research.md)).
 - On Windows, malware written to target Sandi can change the process DACL back and read its

@@ -63,6 +63,7 @@ type fakeClip struct{ clears int }
 
 func (c *fakeClip) Copy([]byte, time.Duration) (time.Time, error) { return time.Now(), nil }
 func (c *fakeClip) Clear()                                        { c.clears++ }
+func (c *fakeClip) Guarded() bool                                 { return true }
 
 func TestStart(t *testing.T) {
 	u := access.New(&fakeVault{}, &fakePref{}, &fakeClip{})
@@ -114,6 +115,7 @@ func TestLockAndAutoLock(t *testing.T) {
 		{"sleep", vault.StateUnlocked, 0, syslock.Sleep, true},
 		{"screen locked", vault.StateUnlocked, 0, syslock.ScreenLocked, true},
 		{"conflict, idle", vault.StateConflict, 6 * time.Minute, syslock.None, true},
+		{"saving, screen locked", vault.StateSaving, 0, syslock.ScreenLocked, true},
 		{"already locked", vault.StateLocked, time.Hour, syslock.Sleep, false},
 	}
 	for _, c := range cases {

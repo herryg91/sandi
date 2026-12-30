@@ -48,7 +48,8 @@ or is missing from the map below.
 | Case | Business case | Way in (screens) | Domains |
 |---|---|---|---|
 | `access` | getting into a vault and out of it: create, open, unlock, lock, auto-lock | Welcome, Create, Unlock, the lock button, timers, system events | vault, preference |
-| `safekeeping` | everyday use of saved logins: find, view, copy, add, edit, delete, generate, settle a conflict | Entry list, Entry details, Entry form + generator, Changed-elsewhere dialog | vault, preference |
+| `safekeeping` | everyday use of saved entries: find, view, copy, add, edit, delete, generate, agree to a format upgrade, settle a conflict | Entry list, Entry details, Entry form + generator, Upgrade and Changed-elsewhere dialogs | vault, preference |
+| `transfer` | bringing a file into a secret file entry, and taking a plaintext copy of it out again | Entry form, Entry details + Download dialog | vault |
 | `backup` | keeping or sharing a saved encrypted copy | Settings | vault |
 | `setting` | shaping how the vault behaves | Settings | vault |
 
@@ -133,9 +134,8 @@ usecase/access/
 - A function that **returns** a secret passes ownership: the caller zeroes it with `clear(b)`
   after use. A function that **takes** one does not keep it and zeroes nothing the caller owns.
 - Comparisons of secrets or MACs use `crypto/subtle.ConstantTimeCompare`.
-- The only places a secret becomes a `string` are S1–S6 in
-  [specs/001-vault-basics/contracts/usecases.md](../specs/001-vault-basics/contracts/usecases.md).
-  A new one is added to that list in the same change.
+- The only places a secret becomes a `string` are S1–S7, listed in
+  [howitwork/sealing.md](howitwork/sealing.md#copies-outside-sandis-control). A new one is added to that list in the same change.
 - No `fmt.Print*` or `log.*` outside `main.go` (forbidigo). Error messages never hold a path, a
   title or a secret.
 

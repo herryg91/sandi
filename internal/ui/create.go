@@ -7,6 +7,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 
+	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/usecase/access"
 )
 
@@ -47,71 +48,11 @@ func (a *App) Create() {
 		create.Disable()
 	})
 	change.OnTapped = func() {
-		// The folder and the file name, in a dialog of their own.
-		at := NewText(TextPath, " ").Wrap()
-		if folder != nil {
-			at.SetText(shortPath(location(folder)))
-		}
-		picked := folder
-		file := NewEntry("Passwords.sandi")
-		file.SetText(name)
-		bad := NewText(TextError, "").Wrap()
-		choose := NewButton("Choose folder", ButtonText, func() {
-			d := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
-				if err == nil && u == nil {
-					return
-				}
-				// On Android the picker answers off the UI thread, and taking the folder calls Java.
-				err = takeFolder(u, err)
-				fyne.Do(func() {
-					if err != nil {
-						bad.SetText(message(err))
-						return
-					}
-					bad.SetText("")
-					picked = u
-					a.lastFolder = u
-					at.SetText(shortPath(location(u)))
-				})
-			}, a.Win)
-			// On desktop the picker opens where the last one did; on Android, in the folder chosen.
-			if start := a.pickerStart(); start != nil {
-				d.SetLocation(start)
-			} else if picked != nil {
-				d.SetLocation(picked)
-			}
-			d.Resize(fyne.NewSize(760, 520))
-			d.Show()
-		})
-		use := NewButton("Use this file", ButtonKey, nil)
-		cancel := NewButton("Cancel", ButtonDefault, nil)
-		m := NewModal(a.Win,
-			NewText(TextDialogTitle, "Vault file"),
-			NewField("Folder", NewWell(at, choose)),
-			NewField("File name", NewInput(file, nil, nil)),
-			bad,
-			container.New(inset{top: space1}, container.New(row{gap: space3}, use, cancel)),
-		)
-		cancel.OnTapped = m.Close
-		use.OnTapped = func() {
-			n := strings.TrimSpace(file.Text)
-			if picked == nil || n == "" {
-				return
-			}
-			if !strings.Contains(n, ".") {
-				n += ".sandi"
-			}
-			loc, err := childLocation(picked, n)
-			if err != nil {
-				bad.SetText(message(err))
-				return
-			}
+		a.VaultFile("Vault file", "Use this file", folder, name, func(_ *Button, picked fyne.ListableURI, n string, loc vault.Location) {
 			folder, name = picked, n
 			where.SetText(shortPath(loc))
-			m.Close()
-		}
-		a.dialog = m
-		m.Open()
+			a.closeDialog()
+		}, func() {})
 	}
 	create.OnTapped = func() {
 		if folder == nil {
@@ -157,4 +98,77 @@ func (a *App) Create() {
 	page := container.New(column{gap: space2}, container.New(row{}, back), card)
 	a.show(tok.vault, NewPage(container.New(capped{width: 440, middle: true}, page)))
 	a.Win.Canvas().Focus(master)
+}
+
+// VaultFile asks for a folder and a file name in a dialog of its own, for a vault that does not
+// exist yet: a new one, or a copy elsewhere. It stays open after use, which closes it.
+func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name string,
+	use func(b *Button, folder fyne.ListableURI, name string, loc vault.Location), cancelled func(),
+) {
+	at := NewText(TextPath, "No folder chosen").Wrap()
+	if folder != nil {
+		at.SetText(shortPath(location(folder)))
+	}
+	file := NewEntry("Passwords.sandi")
+	file.SetText(name)
+	bad := NewText(TextError, "").Wrap()
+	choose := NewButton("Choose folder", ButtonText, func() {
+		d := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
+			if err == nil && u == nil {
+				return
+			}
+			// On Android the picker answers off the UI thread, and taking the folder calls Java.
+			err = takeFolder(u, err)
+			fyne.Do(func() {
+				if err != nil {
+					bad.SetText(message(err))
+					return
+				}
+				bad.SetText("")
+				folder = u
+				a.lastFolder = u
+				at.SetText(shortPath(location(u)))
+			})
+		}, a.Win)
+		// On desktop the picker opens where the last one did; on Android, in the folder chosen.
+		if start := a.pickerStart(); start != nil {
+			d.SetLocation(start)
+		} else if folder != nil {
+			d.SetLocation(folder)
+		}
+		d.Resize(fyne.NewSize(760, 520))
+		a.closePicker = d.Hide
+		d.Show()
+	})
+	cancel := NewButton("Cancel", ButtonDefault, func() {
+		a.closeDialog()
+		cancelled()
+	})
+	ok := NewButton(action, ButtonKey, nil)
+	ok.OnTapped = func() {
+		n := strings.TrimSpace(file.Text)
+		if folder == nil || n == "" {
+			bad.SetText("Choose a folder and a file name")
+			return
+		}
+		if !strings.Contains(n, ".") {
+			n += ".sandi"
+		}
+		loc, err := childLocation(folder, n)
+		if err != nil {
+			bad.SetText(message(err))
+			return
+		}
+		// use may write the file, and nothing here can stop that.
+		cancel.Disable()
+		choose.Disable()
+		use(ok, folder, n, loc)
+	}
+	a.open(NewModal(a.Win,
+		NewText(TextDialogTitle, title),
+		NewField("Folder", NewWell(at, choose)),
+		NewField("File name", NewInput(file, nil, nil)),
+		bad,
+		container.New(inset{top: space1}, container.New(row{gap: space3}, ok, cancel)),
+	))
 }

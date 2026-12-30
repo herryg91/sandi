@@ -39,25 +39,26 @@ func (a *App) Settings() {
 			digits.On != s.Generator.Digits || symbols.On != s.Generator.Symbols
 	}
 	errL := NewText(TextError, "").Wrap()
-	save := NewButton("Save", ButtonKey, func() {
+	save := NewButton("Save", ButtonKey, nil)
+	save.OnTapped = func() {
+		errL.SetText("")
 		// A field that is not a number reads as 0, which the range check refuses with its message.
 		minutes, _ := strconv.Atoi(strings.TrimSpace(autoLock.Text))
 		seconds, _ := strconv.Atoi(strings.TrimSpace(clip.Text))
 		n, _ := strconv.Atoi(strings.TrimSpace(length.Text))
-		msg, kept := a.saved(a.cases.Setting.UpdateSettings(a.ctx, vault.Settings{
+		next := vault.Settings{
 			AutoLock:       time.Duration(minutes) * time.Minute,
 			ClipboardClear: time.Duration(seconds) * time.Second,
 			Generator:      vault.GeneratorSettings{Length: n, Upper: upper.On, Lower: lower.On, Digits: digits.On, Symbols: symbols.On},
-		}))
-		if !kept {
+		}
+		setEnabled(false, autoLock, clip, length)
+		a.save(save, func() (vault.SaveOutcome, error) {
+			return a.cases.Setting.UpdateSettings(a.ctx, next)
+		}, func(vault.SaveOutcome) { a.Main() }, func(msg string) {
+			setEnabled(true, autoLock, clip, length)
 			errL.SetText(msg)
-			return
-		}
-		a.Main()
-		if msg != "" {
-			a.notify("Not saved", msg)
-		}
-	})
+		})
+	}
 	var characters fyne.CanvasObject = container.New(row{gap: space2}, upper, lower, digits, symbols)
 	if a.mobile {
 		characters = container.NewGridWithColumns(2, upper, lower, digits, symbols)

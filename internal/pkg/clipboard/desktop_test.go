@@ -3,13 +3,35 @@
 package clipboard_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
 	"github.com/herryg91/sandi/internal/pkg/clipboard"
 )
+
+// systemClipboard is the toolkit's in-memory clipboard with a lock: the test app runs a due timer on the timer's goroutine.
+type systemClipboard struct {
+	mu  sync.Mutex
+	sys fyne.Clipboard
+}
+
+func newClipboard() *systemClipboard { return &systemClipboard{sys: test.NewClipboard()} }
+
+func (c *systemClipboard) Content() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.sys.Content()
+}
+
+func (c *systemClipboard) SetContent(s string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.sys.SetContent(s)
+}
 
 const short = 50 * time.Millisecond
 
@@ -17,7 +39,7 @@ func waitPast(d time.Duration) { time.Sleep(d + 100*time.Millisecond) }
 
 func TestDesktop_ClearsAfterTimeout(t *testing.T) {
 	test.NewTempApp(t)
-	sys := test.NewClipboard()
+	sys := newClipboard()
 	c := clipboard.NewDesktop(sys)
 	value := []byte("fake-password")
 	at, err := c.Copy(value, short)
@@ -33,7 +55,7 @@ func TestDesktop_ClearsAfterTimeout(t *testing.T) {
 
 func TestDesktop_LeavesOtherValueAlone(t *testing.T) {
 	test.NewTempApp(t)
-	sys := test.NewClipboard()
+	sys := newClipboard()
 	c := clipboard.NewDesktop(sys)
 	if _, err := c.Copy([]byte("fake-password"), short); err != nil {
 		t.Fatal(err)
@@ -47,7 +69,7 @@ func TestDesktop_LeavesOtherValueAlone(t *testing.T) {
 
 func TestDesktop_ClearOnDemand(t *testing.T) {
 	test.NewTempApp(t)
-	sys := test.NewClipboard()
+	sys := newClipboard()
 	c := clipboard.NewDesktop(sys)
 	if _, err := c.Copy([]byte("fake-password"), time.Hour); err != nil {
 		t.Fatal(err)
@@ -61,7 +83,7 @@ func TestDesktop_ClearOnDemand(t *testing.T) {
 
 func TestDesktop_NewCopyRestartsTimer(t *testing.T) {
 	test.NewTempApp(t)
-	sys := test.NewClipboard()
+	sys := newClipboard()
 	c := clipboard.NewDesktop(sys)
 	if _, err := c.Copy([]byte("first"), short); err != nil {
 		t.Fatal(err)

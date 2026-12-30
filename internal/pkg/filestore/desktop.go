@@ -3,9 +3,11 @@
 package filestore
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"io"
 	"io/fs"
 	"net/url"
 	"os"
@@ -27,16 +29,21 @@ func FileURI(path string) string {
 	return (&url.URL{Scheme: "file", Path: p}).String()
 }
 
-func (Desktop) Read(loc string) ([]byte, error) {
+func (Desktop) Read(loc string, limit int) ([]byte, error) {
 	p, err := path(loc)
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(p)
+	f, err := os.Open(p)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, apperror.New(apperror.VaultNotFound, "")
 	case err != nil:
+		return nil, apperror.New(apperror.VaultUnreadable, "")
+	}
+	defer func() { _ = f.Close() }()
+	data, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
+	if err != nil {
 		return nil, apperror.New(apperror.VaultUnreadable, "")
 	}
 	return data, nil
@@ -94,7 +101,7 @@ func (Desktop) WriteAtomic(loc string, data, backup []byte) error {
 	return nil
 }
 
-// WriteNew reserves the name with O_EXCL, then fills it through the atomic path.
+// WriteNew reserves the name with O_EXCL, fills it through the atomic path and reads it back.
 func (s Desktop) WriteNew(loc string, data []byte) error {
 	p, err := path(loc)
 	if err != nil {
@@ -111,6 +118,10 @@ func (s Desktop) WriteNew(loc string, data []byte) error {
 	if err := s.WriteAtomic(loc, data, nil); err != nil {
 		_ = os.Remove(p)
 		return err
+	}
+	if got, err := s.Read(loc, len(data)); err != nil || !bytes.Equal(got, data) {
+		_ = os.Remove(p)
+		return apperror.New(apperror.VaultSaveFailed, "")
 	}
 	return nil
 }

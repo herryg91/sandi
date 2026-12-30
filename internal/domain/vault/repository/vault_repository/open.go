@@ -14,7 +14,11 @@ import (
 func (r *repository) Open(_ context.Context, loc vault.Location, master []byte) (vault.Vault, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	file, err := r.store.Read(string(loc))
+	file, err := r.store.Read(string(loc), cryptobox.MaxFileSize)
+	if err != nil {
+		return vault.Vault{}, err
+	}
+	h, err := cryptobox.ReadHeader(file)
 	if err != nil {
 		return vault.Vault{}, err
 	}
@@ -28,7 +32,7 @@ func (r *repository) Open(_ context.Context, loc vault.Location, master []byte) 
 		if err != nil {
 			return err
 		}
-		v, err = decodePayload(p, box)
+		v, err = decodePayload(p, box, h.Version)
 		return err
 	})
 	var sealedMaster []byte
@@ -42,6 +46,6 @@ func (r *repository) Open(_ context.Context, loc vault.Location, master []byte) 
 	if r.box != nil {
 		r.box.Destroy()
 	}
-	r.loc, r.box, r.master, r.fingerprint = loc, box, sealedMaster, sha256.Sum256(file)
+	r.loc, r.format, r.box, r.master, r.fingerprint = loc, vault.Format(h.Version), box, sealedMaster, sha256.Sum256(file)
 	return v, nil
 }

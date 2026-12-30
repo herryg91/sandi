@@ -106,7 +106,7 @@ func (b *Box) Open(sealed, owner []byte) ([]byte, error) {
 	return plain, nil
 }
 
-// Use opens sealed into locked pages, runs fn, then zeroes and releases them; fn must not keep plain.
+// Use opens sealed into a WithLocked buffer and runs fn; fn must not keep plain.
 func (b *Box) Use(sealed, owner []byte, fn func(plain []byte) error) error {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
@@ -122,16 +122,13 @@ func (b *Box) Use(sealed, owner []byte, fn func(plain []byte) error) error {
 		return err
 	}
 	defer WipeAEAD(aead, key)
-	buf, err := alloc(len(sealed) - nonceSize - tagSize)
-	if err != nil {
-		return err
-	}
-	defer release(buf)
-	plain, err := aead.Open(buf[:0], sealed[:nonceSize], sealed[nonceSize:], owner)
-	if err != nil {
-		return ErrOpen
-	}
-	return fn(plain)
+	return WithLocked(len(sealed)-nonceSize-tagSize, func(buf []byte) error {
+		plain, err := aead.Open(buf[:0], sealed[:nonceSize], sealed[nonceSize:], owner)
+		if err != nil {
+			return ErrOpen
+		}
+		return fn(plain)
+	})
 }
 
 // Destroy zeroes the session key; nothing sealed by this box opens again.
@@ -148,7 +145,8 @@ func (b *Box) Destroy() {
 	b.page = nil
 }
 
-// WithLocked gives fn an n-byte buffer in locked pages when the OS allows it, else on the heap; it is zeroed after.
+// WithLocked gives fn an n-byte buffer in locked pages when the OS allows it, else on the heap; it is
+// zeroed after. Android lets an app lock 64 KB in all, less than one secret file.
 func WithLocked(n int, fn func(buf []byte) error) error {
 	buf, err := alloc(n)
 	if err != nil {
@@ -160,10 +158,17 @@ func WithLocked(n int, fn func(buf []byte) error) error {
 	return fn(buf[:n])
 }
 
-// WipeAEAD zeroes the key copy an x/crypto AEAD keeps on the heap; it reports false if that copy is not where expected.
+// WipeAEAD ends the use of an x/crypto AEAD: it zeroes the key copy that it keeps on the heap and the last of
+// the plaintext in the vector registers. It reports false if the key copy is not where expected.
 //
 //nolint:gosec
 func WipeAEAD(aead cipher.AEAD, key []byte) bool {
+	// The CPU's vector registers keep the last blocks, and the kernel copies registers to a stack at any later
+	// signal. Zeroes sealed under a key that means nothing take their place.
+	var zeroes [1024 + tagSize]byte
+	if other, err := chacha20poly1305.New(zeroes[:keySize]); err == nil {
+		other.Seal(zeroes[:0], make([]byte, chacha20poly1305.NonceSize), zeroes[:1024], nil)
+	}
 	if aead == nil || len(key) == 0 {
 		return false
 	}

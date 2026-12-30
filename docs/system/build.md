@@ -23,11 +23,12 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make test-crypto` | known-answer, header, codec and fixture tests, plus 10 s of each fuzz target |
 | `make test-threats` | every test named after a threat scenario (`TestLeak_*`, `TestTamper_*`, …) |
 | `make test-crash` | the interrupted-save loop (SC-006) |
-| `make lint` | golangci-lint (layer rules, network bans, gosec) and `go vet` |
+| `make lint` | golangci-lint (layer rules, network and printing bans, gosec) and `go vet` |
+| `make logscan` | fails if the Java or Objective-C code logs or prints |
 | `make nonet` | the import-edge check: no new path to a networking package (research R3) |
 | `make notices` | writes `THIRD_PARTY_NOTICES.txt` from the linked modules' license files ([licensing](licensing.md)) |
-| `make notices-check` | fails if `THIRD_PARTY_NOTICES.txt` is out of date |
-| `make bench` | `BenchmarkUnlock` and `BenchmarkSearch1000` |
+| `make notices-check` | fails if `THIRD_PARTY_NOTICES.txt` is out of date. Needs a Go from go.dev: Homebrew's has no `LICENSE` in its `GOROOT` |
+| `make bench` | `BenchmarkUnlock` (one login, and 1,000 entries of all types) and `BenchmarkSearch1000` |
 | `make build` | a reproducible desktop binary, `./sandi` (`-trimpath`, no build ID) |
 | `make run` | builds, then runs with a throwaway home folder, so no real preference is touched |
 | `make apk` | a test Android package `Sandi.apk` (app ID `io.github.herryg91.sandi`): the fyne tool builds the code, `scripts/apk-relink.sh` links the repository's `AndroidManifest.xml`, the icon and target SDK `TARGET_SDK` (default 35), then it is checked, aligned and signed with the debug key (`~/.android/debug.keystore`, made if missing; [android](android.md#build-and-permissions)). Only for arm64 by default (about 17 MB); `APK_ARCH=arm`, `amd64` or `386` picks another CPU type, `APK_ARCH=` puts all four in one APK |
@@ -38,13 +39,21 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make mac-sign SIGN_ID=…` | signs it with the hardened runtime and `build/darwin/entitlements.plist` (no entitlements) |
 | `make mac-check` | fails unless the entitlements file and the signed app have no `get-task-allow`, and the app has the hardened runtime |
 
+## Screen readers and the build tag
+
+Windows builds have the Go build tag `accessibility`, which turns on Fyne's bridge to Narrator. The
+Makefile adds it to `make build` and `make test` on Windows and to `make release-windows`. A plain
+`go build` on Windows makes an app that a screen reader cannot read. The other systems use Sandi's own
+bridges, need no tag and must not have it: Fyne's bridge would run beside them
+([screen readers](../howitwork/screen-readers.md)).
+
 ## Android checks in CI
 
 On pull requests and pushes to main, the Android job builds a test arm64 APK and
 runs `make apk-check` on the final signed file as well as the relinked package.
 The check fails if permission inspection fails or the APK requests any permission,
-including `android.permission.INTERNET`. The check also verifies provider flags and both the provider and Fyne activity
-in DEX. Relinking needs javac, d8 and dexdump. The job uses a debug key and needs no
+including `android.permission.INTERNET`. The check also verifies provider flags, that the file picker activity is private, and that Sandi's Java classes and Fyne's
+activity are in DEX. Relinking needs javac, d8 and dexdump. The job uses a debug key and needs no
 release credentials.
 
 ## Release builds
@@ -109,7 +118,7 @@ Linux is not in the release. iOS is not built: it needs an Apple Developer accou
 
 `.github/workflows/ci.yml` runs on every pull request, on Linux, macOS and Windows:
 
-- `go mod verify`, the tests above, and `make nonet`;
+- `go mod verify`, the tests above, `make nonet` and `make logscan`;
 - golangci-lint, `govulncheck`, `make licenses-check` for GPL-3.0-or-later compatibility,
   and `make notices-check` ([licensing](licensing.md)).
 
@@ -127,7 +136,7 @@ bans networking imports and calls in our code. Details: [threat model](../threat
 |---|---|---|
 | next to the code (`*_test.go`) | packages, domains with fakes, repositories on files in `t.TempDir()` | `go test` |
 | `tests/` | one file per user story, driving the real app through Fyne's test driver | `go test ./tests/` |
-| `testdata/vault-v1.sandi` | the v1 fixture that every release must keep opening | `TestFixture_V1Opens`; regenerate with `go test -run TestFixture ./internal/domain/vault/repository/vault_repository/ -args -update` |
+| `testdata/vault-v1.sandi` | the v1 fixture that every release must keep opening | `TestFixture_V1Opens` and `TestFixture_V1Frozen`. It is never written again |
 
 A test that relies on the home folder (Create saves there by default) points it at a temp dir by
 setting both `HOME` and `USERPROFILE`: Go reads the home folder from `USERPROFILE` on Windows.

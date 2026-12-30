@@ -105,3 +105,35 @@ func (a *App) pickVault(open func(vault.Location)) {
 
 // secureWindow blocks screenshots, screen recording and the recent-apps preview (FR-027).
 func secureWindow() { _ = androidx.SecureWindow() }
+
+// keyboardFor sets the keyboard up for e and takes its edits exactly as typed (spec 003 research R4).
+func keyboardFor(e *Entry) {
+	mode := androidx.InputPlain
+	switch {
+	case e.guarded && e.MultiLine:
+		mode = androidx.InputSecretLines
+	case e.guarded:
+		mode = androidx.InputSecret
+	}
+	_ = androidx.SetInput(mode, func(deletes int, text []byte) {
+		fyne.Do(func() {
+			// Fyne does not tell a field on a screen that was left that it lost the focus, so ask the window.
+			if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil && c.Focused() == e {
+				e.Edit(deletes, text)
+			}
+			clear(text)
+		})
+	})
+}
+
+// forgetKeyboard empties the hidden Android field that the keyboard typed into.
+func forgetKeyboard() { _ = androidx.SetInput(androidx.InputWipe, nil) }
+
+// exactClipboard reads the clipboard without Fyne, which breaks every character above U+FFFF.
+func exactClipboard(fyne.Clipboard) fyne.Clipboard { return androidClipboard{} }
+
+type androidClipboard struct{}
+
+func (androidClipboard) Content() string { return androidx.ClipboardText() }
+
+func (androidClipboard) SetContent(string) {}

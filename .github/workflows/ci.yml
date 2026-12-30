@@ -28,8 +28,11 @@ jobs:
       - name: Tests
         run: make test test-crypto test-threats test-crash
         shell: bash
-      - name: No new networking imports (T40)
-        run: make nonet
+      - name: Build as released, with the screen reader tag on Windows
+        run: make build
+        shell: bash
+      - name: No new networking imports (T40) and no logging in native code
+        run: make nonet logscan
         shell: bash
 
   android:

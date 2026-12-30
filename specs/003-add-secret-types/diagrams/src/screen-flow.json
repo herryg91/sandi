@@ -1,0 +1,236 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Entry screens on desktop and Android",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/screen-flow.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "create",
+      "label": "Create"
+    },
+    {
+      "id": "edit",
+      "label": "Update"
+    },
+    {
+      "id": "file",
+      "label": "Download"
+    },
+    {
+      "id": "copy",
+      "label": "Vault copy"
+    },
+    {
+      "id": "EX",
+      "label": "Exit",
+      "variant": "exception"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "list",
+      "lane": "create",
+      "label": "Entry list",
+      "sublabel": "Unlocked vault",
+      "type": "frontend"
+    },
+    {
+      "id": "add",
+      "lane": "create",
+      "label": "Add entry",
+      "sublabel": "Title, then type",
+      "type": "frontend"
+    },
+    {
+      "id": "save",
+      "lane": "create",
+      "label": "Entry details",
+      "sublabel": "Saved entry",
+      "type": "frontend"
+    },
+    {
+      "id": "details",
+      "lane": "edit",
+      "label": "Entry details",
+      "sublabel": "Any type",
+      "type": "frontend"
+    },
+    {
+      "id": "form",
+      "lane": "edit",
+      "label": "Edit entry",
+      "sublabel": "Same type",
+      "type": "frontend"
+    },
+    {
+      "id": "changed",
+      "lane": "edit",
+      "label": "Entry details",
+      "sublabel": "Updated entry",
+      "type": "frontend"
+    },
+    {
+      "id": "fileview",
+      "lane": "file",
+      "label": "Secret File details",
+      "sublabel": "Name and size",
+      "type": "frontend"
+    },
+    {
+      "id": "confirm",
+      "lane": "file",
+      "label": "Download warning",
+      "sublabel": "Master password",
+      "type": "security"
+    },
+    {
+      "id": "dest",
+      "lane": "file",
+      "label": "Download a copy",
+      "sublabel": "New destination",
+      "type": "external"
+    },
+    {
+      "id": "done",
+      "lane": "file",
+      "label": "Secret File details",
+      "sublabel": "Download confirmed",
+      "type": "frontend"
+    },
+    {
+      "id": "blocked",
+      "lane": "copy",
+      "label": "Save blocked",
+      "sublabel": "Unsafe storage",
+      "type": "security"
+    },
+    {
+      "id": "folder",
+      "lane": "copy",
+      "label": "Choose folder",
+      "sublabel": "New vault location",
+      "type": "external"
+    },
+    {
+      "id": "opened",
+      "lane": "copy",
+      "label": "Open verified copy",
+      "sublabel": "Original kept",
+      "type": "frontend"
+    },
+    {
+      "id": "resume",
+      "lane": "EX",
+      "label": "Return to draft",
+      "sublabel": "No location change",
+      "type": "frontend"
+    },
+    {
+      "id": "cancel",
+      "lane": "EX",
+      "label": "Entry list",
+      "sublabel": "Draft discarded",
+      "type": "frontend"
+    },
+    {
+      "id": "unchanged",
+      "lane": "EX",
+      "label": "Entry details",
+      "sublabel": "Original kept",
+      "type": "frontend"
+    },
+    {
+      "id": "wrong",
+      "lane": "EX",
+      "label": "Download blocked",
+      "sublabel": "No file created",
+      "type": "security"
+    }
+  ],
+  "edges": [
+    {
+      "from": "list",
+      "to": "add",
+      "label": "Add"
+    },
+    {
+      "from": "add",
+      "to": "save",
+      "label": "Save"
+    },
+    {
+      "from": "add",
+      "to": "cancel",
+      "label": "Cancel",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "details",
+      "to": "form",
+      "label": "Edit"
+    },
+    {
+      "from": "form",
+      "to": "changed",
+      "label": "Save"
+    },
+    {
+      "from": "form",
+      "to": "unchanged",
+      "label": "Cancel",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "fileview",
+      "to": "confirm",
+      "label": "Download"
+    },
+    {
+      "from": "confirm",
+      "to": "dest",
+      "label": "Verified"
+    },
+    {
+      "from": "dest",
+      "to": "done",
+      "label": "Saved"
+    },
+    {
+      "from": "confirm",
+      "to": "wrong",
+      "label": "Incorrect",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "blocked",
+      "to": "folder",
+      "label": "Save as a copy"
+    },
+    {
+      "from": "folder",
+      "to": "opened",
+      "label": "Verified"
+    },
+    {
+      "from": "folder",
+      "to": "resume",
+      "label": "Cancel or fail",
+      "role": "error",
+      "variant": "security"
+    }
+  ]
+}

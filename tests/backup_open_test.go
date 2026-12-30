@@ -41,7 +41,7 @@ func TestBackupOpenWorkingCopy(t *testing.T) {
 	h.app.LockNow()
 
 	pref := preference.New(preference_repository.New(h.fa.Preferences()))
-	v := vault.New(vault_repository.New(filestore.Desktop{}))
+	v := vault.New(vault_repository.New(filestore.Desktop{}, filestore.Files{}))
 	t.Cleanup(v.Lock)
 	opener := access.New(v, pref, clipboard.NewDesktop(h.fa.Clipboard()))
 	workingLoc := vault.Location(filestore.FileURI(working))
@@ -79,7 +79,7 @@ func TestBackupOpenWorkingCopy(t *testing.T) {
 	if err != nil || len(entries) != 1 || entries[0].Title != "Original snapshot entry" {
 		t.Fatalf("archive entries: %v %v", entries, err)
 	}
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "Working-only entry"}); err != nil {
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "Working-only entry"}); err != nil {
 		t.Fatal(err)
 	}
 	v.Lock()

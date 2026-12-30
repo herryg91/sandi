@@ -21,6 +21,7 @@ import (
 	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/usecase/transfer"
 )
 
 func main() {
@@ -33,7 +34,7 @@ func main() {
 
 	fa := app.NewWithID("io.github.herryg91.sandi")
 
-	vaultRepo := vault_repository.New(newStore())
+	vaultRepo := vault_repository.New(newStore(), newFiles())
 	prefRepo := preference_repository.New(fa.Preferences())
 
 	vaultDomain := vault.New(vaultRepo)
@@ -46,6 +47,7 @@ func main() {
 		Safekeeping:         safekeeping.New(vaultDomain, prefDomain, clip),
 		Setting:             setting.New(vaultDomain),
 		Backup:              backup.New(vaultDomain),
+		Transfer:            transfer.New(vaultDomain),
 		Watcher:             syslock.New(),
 		CleanupBackupShares: cleanupBackupShares,
 		Version:             appVersion(fyneApp),

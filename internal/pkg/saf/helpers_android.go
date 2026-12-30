@@ -32,3 +32,21 @@ func mapErr(err error) error {
 	}
 	return err
 }
+
+// createEmpty makes an empty document in the folder at the document-in-tree URI parent.
+func createEmpty(parent, name string) (Doc, error) {
+	var d Doc
+	err := androidx.Run(func(j *androidx.J) error {
+		dir := j.Static("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;", j.Str([]byte(parent)))
+		u := j.Static(dc, "createDocument",
+			"(Landroid/content/ContentResolver;Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;",
+			j.Call(j.App(), "getContentResolver", resolver), dir, j.Str([]byte("application/octet-stream")), j.Str([]byte(name)))
+		if j.Err() == nil && u == 0 {
+			return errors.New("saf: the provider did not create the document")
+		}
+		d.Loc = j.GoStr(j.Call(u, "toString", "()Ljava/lang/String;"))
+		d.Name, d.Flags = stat(j, u)
+		return nil
+	})
+	return d, mapErr(err)
+}

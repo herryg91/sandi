@@ -47,6 +47,7 @@ func NewClipboardToast() *ClipboardToast {
 
 func (t *ClipboardToast) Show(n safekeeping.ClipboardNotice) {
 	t.what, t.until = n.What, n.ClearsAt
+	t.label.said = n.What + " copied. The clipboard is cleared soon."
 	t.total = math.Ceil(time.Until(n.ClearsAt).Seconds())
 	t.Layer.Show()
 	t.Tick()

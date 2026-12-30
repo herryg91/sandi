@@ -35,6 +35,15 @@ Unlock with the master password from when the backup was made. The last file you
 successfully unlock is the one offered on the next launch. Edits apply to that
 working file. See [Back up a vault](backup.md).
 
+## Vaults from earlier versions
+
+A vault made by Sandi 0.2.3 or earlier opens as it is, and opening it changes nothing. It stays readable
+by those versions while it holds only logins. Adding the first secret text or secret file asks to upgrade
+it: see [Entries](entries.md) and [the file format](../vault-format.md).
+
+An older Sandi answers "This vault needs a newer version of Sandi" to an upgraded vault, and leaves the
+file alone.
+
 ## Messages
 
 | Case | Message |

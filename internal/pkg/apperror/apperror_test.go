@@ -36,8 +36,31 @@ func TestMessagesMatchContract(t *testing.T) {
 			}
 		}
 	}
+	// Spec 003 lists its codes with an outcome, not the exact words, and may put two in one row.
+	doc, err := os.ReadFile("../../../specs/003-add-secret-types/contracts/operations.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, table, found := strings.Cut(string(doc), "## Error contract")
+	if !found {
+		t.Fatal("operations.md has no error contract")
+	}
+	for line := range strings.SplitSeq(table, "\n") {
+		if !strings.HasPrefix(line, "| `") {
+			continue
+		}
+		cell := strings.Split(strings.Trim(line, "|"), "|")[0]
+		for name := range strings.SplitSeq(cell, "/") {
+			code := apperror.Code(strings.Trim(strings.TrimSpace(name), "`"))
+			if apperror.Messages[code] == "" {
+				t.Errorf("%s is in contracts/operations.md but has no message", code)
+				continue
+			}
+			rows++
+		}
+	}
 	if rows != len(apperror.Messages) {
-		t.Errorf("contract has %d codes, apperror has %d", rows, len(apperror.Messages))
+		t.Errorf("the contracts have %d codes, apperror has %d", rows, len(apperror.Messages))
 	}
 }
 

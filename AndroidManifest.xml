@@ -21,6 +21,7 @@
 		</intent-filter>
 	</activity>
 
+	<!-- scripts/apk-relink.sh adds scripts/android/activity.xml here: the fyne tool takes one activity only. -->
 	<provider android:name="io.github.herryg91.sandi.BackupProvider"
 		android:authorities="io.github.herryg91.sandi.backups"
 		android:exported="false"

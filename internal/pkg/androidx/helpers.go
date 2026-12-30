@@ -21,12 +21,12 @@ import (
 
 // invoke marshals the arguments (nil, Ref, int32, int64, bool), calls Java through sa_call and
 // records a Java exception as the J's error. mode 0 is an instance method of o, 1 a static method
-// of class, 2 a constructor of class.
+// of class, 2 a constructor of class, 3 a static method of the class o.
 func (j *J) invoke(mode C.int, o Ref, class, name, sig string, a []any) (Ref, int64) {
 	if j.err != nil {
 		return 0, 0
 	}
-	if mode == 0 && o == 0 {
+	if (mode == 0 || mode == 3) && o == 0 {
 		j.err = fmt.Errorf("androidx: %s on null", name)
 		return 0, 0
 	}

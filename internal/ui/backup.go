@@ -58,7 +58,7 @@ func (a *App) backupSection(surface backupSurface, draftChanged func() bool) fyn
 				}
 				answered = true
 				if ctx.Err() == nil {
-					a.closeBackupPicker = nil
+					a.closePicker = nil
 				}
 				if ctx.Err() != nil || folder == "" || err != nil {
 					a.cases.Backup.Cancel(req.ID)

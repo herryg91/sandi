@@ -20,16 +20,17 @@ func (u *usecase) ResolveConflict(ctx context.Context, choice ConflictChoice) (C
 		}
 		return ConflictResult{Dropped: dropped}, nil
 	case ConflictKeepMine:
-		return ConflictResult{}, u.vault.KeepMine(ctx)
+		out, err := u.vault.KeepMine(ctx)
+		return ConflictResult{SaveOutcome: out}, err
 	case ConflictSaveCopy:
-		loc, err := u.vault.SaveCopy(ctx)
-		if err != nil {
+		out, err := u.vault.SaveCopy(ctx)
+		if err != nil || out.Upgrade != nil {
+			return ConflictResult{SaveOutcome: out}, err
+		}
+		if err := u.pref.SetLastVault(string(out.Moved)); err != nil {
 			return ConflictResult{}, err
 		}
-		if err := u.pref.SetLastVault(string(loc)); err != nil {
-			return ConflictResult{}, err
-		}
-		return ConflictResult{Copy: &loc}, nil
+		return ConflictResult{SaveOutcome: out}, nil
 	}
 	return ConflictResult{}, apperror.New(apperror.VaultChangedOnDisk, "")
 }

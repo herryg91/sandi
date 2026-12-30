@@ -15,6 +15,14 @@ saved yet." It offers three choices, each with a line under it:
 | **Keep mine** | Theirs becomes the backup | Your version is saved over theirs. Their file is kept as `<name>.sandi.bak` |
 | **Save mine as a copy** | The original file is untouched | Your version is saved as `<name> (conflict YYYY-MM-DD HHMM).sandi` next to theirs (the copy keeps the vault's own extension, or none if it has none) and becomes the open vault |
 
+If your change is the vault's first secret text or secret file and their file is still in the older
+format, **Keep mine** first asks **Upgrade this vault?** and keeps their file in a separate copy too
+([save](../howitwork/save.md#upgrading-a-version-1-vault)). **Cancel** there brings the three
+choices back.
+
+If the file changes once more while you decide, Sandi asks again. If the folder cannot replace the
+vault safely, it offers to save your version in another folder.
+
 ## Limits
 
 - There is no automatic merge.

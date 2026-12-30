@@ -24,6 +24,7 @@ func (s *stubVault) Lock() { s.locked = true }
 type stubClip struct{ clears int }
 
 func (c *stubClip) Copy([]byte, time.Duration) (time.Time, error) { return time.Time{}, nil }
+func (c *stubClip) Guarded() bool                                 { return true }
 func (c *stubClip) Clear()                                        { c.clears++ }
 
 // Story 5 #3 and FR-021: back after more than 30 s in the background locks before anything is drawn.

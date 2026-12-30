@@ -59,12 +59,12 @@ func TestAddEntry_Rules(t *testing.T) {
 		in   vault.EntryInput
 		want apperror.Code
 	}{
-		{"empty title", vault.EntryInput{Title: "   "}, apperror.EntryTitleRequired},
-		{"title 201", vault.EntryInput{Title: strings.Repeat("é", 201)}, apperror.EntryFieldTooLong},
-		{"url 2049", vault.EntryInput{Title: "x", URL: strings.Repeat("u", 2049)}, apperror.EntryFieldTooLong},
-		{"username 201", vault.EntryInput{Title: "x", Username: strings.Repeat("u", 201)}, apperror.EntryFieldTooLong},
-		{"password 1025", vault.EntryInput{Title: "x", Password: make([]byte, 1025)}, apperror.EntryFieldTooLong},
-		{"notes 10001", vault.EntryInput{Title: "x", Notes: make([]byte, 10001)}, apperror.EntryFieldTooLong},
+		{"empty title", vault.EntryInput{Kind: vault.KindLogin, Title: "   "}, apperror.EntryTitleRequired},
+		{"title 201", vault.EntryInput{Kind: vault.KindLogin, Title: strings.Repeat("é", 201)}, apperror.EntryFieldTooLong},
+		{"url 2049", vault.EntryInput{Kind: vault.KindLogin, Title: "x", URL: strings.Repeat("u", 2049)}, apperror.EntryFieldTooLong},
+		{"username 201", vault.EntryInput{Kind: vault.KindLogin, Title: "x", Username: strings.Repeat("u", 201)}, apperror.EntryFieldTooLong},
+		{"password 1025", vault.EntryInput{Kind: vault.KindLogin, Title: "x", Password: make([]byte, 1025)}, apperror.EntryFieldTooLong},
+		{"notes 10001", vault.EntryInput{Kind: vault.KindLogin, Title: "x", Notes: make([]byte, 10001)}, apperror.EntryFieldTooLong},
 	}
 	for _, c := range cases {
 		v, repo := unlocked(t)
@@ -78,7 +78,8 @@ func TestAddEntry_Rules(t *testing.T) {
 
 	v, repo := unlocked(t)
 	before := time.Now().UTC()
-	s, err := v.AddEntry(ctx, vault.EntryInput{Title: "  GitHub ", Username: "sam@example.com", Password: []byte("fake-pw"), Notes: []byte("fake note")})
+	out, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "  GitHub ", Username: "sam@example.com", Password: []byte("fake-pw"), Notes: []byte("fake note")})
+	s := out.Entry
 	if err != nil || s.Title != "GitHub" {
 		t.Fatalf("add: %+v %v", s, err)
 	}
@@ -102,7 +103,7 @@ func TestAddEntry_Rules(t *testing.T) {
 func TestSave_FailureKeepsChangeConflictHoldsIt(t *testing.T) {
 	v, repo := unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultNoWritePermission, "")
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "A"}); !apperror.Is(err, apperror.VaultNoWritePermission) {
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "A"}); !apperror.Is(err, apperror.VaultNoWritePermission) {
 		t.Fatal(err)
 	}
 	if got, _ := v.Summaries(""); len(got) != 1 || v.State() != vault.StateUnlocked {
@@ -113,7 +114,7 @@ func TestSave_FailureKeepsChangeConflictHoldsIt(t *testing.T) {
 	// saving again does not add the entry twice.
 	v, repo = unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultUnreadable, "")
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "A"}); !apperror.Is(err, apperror.VaultUnreadable) {
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "A"}); !apperror.Is(err, apperror.VaultUnreadable) {
 		t.Fatal(err)
 	}
 	if got, _ := v.Summaries(""); len(got) != 0 || v.State() != vault.StateUnlocked {
@@ -122,20 +123,20 @@ func TestSave_FailureKeepsChangeConflictHoldsIt(t *testing.T) {
 
 	v, repo = unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "Mine"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "Mine"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Fatal(err)
 	}
 	if v.State() != vault.StateConflict {
 		t.Fatalf("state %s, want Conflict", v.State())
 	}
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "B"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "B"}); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Errorf("a change during a conflict: %v", err)
 	}
 	if got := v.PendingChange(); got != "Added Mine" {
 		t.Errorf("pending change %q", got)
 	}
 	repo.saveErr = nil
-	repo.disk = vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{ID: vault.EntryID{9}, Title: "Theirs"}}}
+	repo.disk = vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{Kind: vault.KindLogin, ID: vault.EntryID{9}, Title: "Theirs"}}}
 	dropped, err := v.ReloadTheirs(ctx)
 	if err != nil || dropped != "Added Mine" {
 		t.Errorf("reload: %q %v", dropped, err)
@@ -151,8 +152,9 @@ func TestSave_FailureKeepsChangeConflictHoldsIt(t *testing.T) {
 func TestConflict_KeepMineAndSaveCopy(t *testing.T) {
 	v, repo := unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
-	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "Mine"})
-	if err := v.KeepMine(ctx); err != nil {
+	_, _ = v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "Mine"})
+	repo.saveErr = nil
+	if _, err := v.KeepMine(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if len(repo.savedOver) != 1 || repo.savedOver[0].Entries[0].Title != "Mine" || v.State() != vault.StateUnlocked {
@@ -162,10 +164,10 @@ func TestConflict_KeepMineAndSaveCopy(t *testing.T) {
 	v, repo = unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
 	repo.copyLoc = "file:///tmp/pwd (conflict).sandi"
-	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "Mine"})
-	loc, err := v.SaveCopy(ctx)
-	if err != nil || loc != repo.copyLoc || v.Location() != loc {
-		t.Errorf("save copy: %q %v, location %q", loc, err, v.Location())
+	_, _ = v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "Mine"})
+	copied, err := v.SaveCopy(ctx)
+	if err != nil || copied.Moved != repo.copyLoc || v.Location() != copied.Moved {
+		t.Errorf("save copy: %q %v, location %q", copied.Moved, err, v.Location())
 	}
 	if _, err := v.ReloadTheirs(ctx); err == nil {
 		t.Error("ReloadTheirs outside a conflict")
@@ -175,10 +177,10 @@ func TestConflict_KeepMineAndSaveCopy(t *testing.T) {
 func TestSummaries_SearchRule(t *testing.T) {
 	v, _ := unlocked(t)
 	for _, in := range []vault.EntryInput{
-		{Title: "GitHub", URL: "https://github.com", Username: "sam@example.com", Password: []byte("needle")},
-		{Title: "github", Username: "alex@example.com"},
-		{Title: "Bank", URL: "https://bank.example", Username: "sam", Notes: []byte("github")},
-		{Title: "Alpha"},
+		{Kind: vault.KindLogin, Title: "GitHub", URL: "https://github.com", Username: "sam@example.com", Password: []byte("needle")},
+		{Kind: vault.KindLogin, Title: "github", Username: "alex@example.com"},
+		{Kind: vault.KindLogin, Title: "Bank", URL: "https://bank.example", Username: "sam", Notes: []byte("github")},
+		{Kind: vault.KindLogin, Title: "Alpha"},
 	} {
 		if _, err := v.AddEntry(ctx, in); err != nil {
 			t.Fatal(err)
@@ -210,10 +212,11 @@ func TestSummaries_SearchRule(t *testing.T) {
 
 func TestUpdateDeleteEntry(t *testing.T) {
 	v, repo := unlocked(t)
-	s, _ := v.AddEntry(ctx, vault.EntryInput{Title: "A", Password: []byte("old-pw"), Notes: []byte("n")})
+	out, _ := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "A", Password: []byte("old-pw"), Notes: []byte("n")})
+	s := out.Entry
 	created := repo.disk.Entries[0].CreatedAt
 	time.Sleep(2 * time.Millisecond)
-	if err := v.UpdateEntry(ctx, s.ID, vault.EntryInput{Title: "B", Notes: []byte("n2")}); err != nil {
+	if _, err := v.UpdateEntry(ctx, s.ID, vault.EntryInput{Kind: vault.KindLogin, Title: "B", Notes: []byte("n2")}); err != nil {
 		t.Fatal(err)
 	}
 	e, _ := v.Entry(s.ID)
@@ -221,19 +224,19 @@ func TestUpdateDeleteEntry(t *testing.T) {
 	if e.Title != "B" || string(pw) != "old-pw" || !e.UpdatedAt.After(created) || e.CreatedAt != created {
 		t.Errorf("update keeping the password: %+v %q", e, pw)
 	}
-	if err := v.UpdateEntry(ctx, s.ID, vault.EntryInput{Title: "B", Password: []byte("new-pw"), PasswordChanged: true}); err != nil {
+	if _, err := v.UpdateEntry(ctx, s.ID, vault.EntryInput{Kind: vault.KindLogin, Title: "B", Password: []byte("new-pw"), PasswordChanged: true}); err != nil {
 		t.Fatal(err)
 	}
 	if pw, _ := v.Reveal(s.ID, vault.SecretPassword); string(pw) != "new-pw" {
 		t.Errorf("changed password: %q", pw)
 	}
-	if err := v.DeleteEntry(ctx, s.ID); err != nil {
+	if _, err := v.DeleteEntry(ctx, s.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := v.Entry(s.ID); !apperror.Is(err, apperror.EntryNotFound) {
 		t.Errorf("after delete: %v", err)
 	}
-	if err := v.DeleteEntry(ctx, s.ID); !apperror.Is(err, apperror.EntryNotFound) {
+	if _, err := v.DeleteEntry(ctx, s.ID); !apperror.Is(err, apperror.EntryNotFound) {
 		t.Errorf("delete twice: %v", err)
 	}
 }
@@ -243,7 +246,7 @@ func TestUpdateSettings_Ranges(t *testing.T) {
 	good := vault.DefaultSettings
 	good.AutoLock = time.Minute
 	good.ClipboardClear = 10 * time.Second
-	if err := v.UpdateSettings(ctx, good); err != nil {
+	if _, err := v.UpdateSettings(ctx, good); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := v.Settings(); got != good || repo.disk.Settings != good {
@@ -260,20 +263,20 @@ func TestUpdateSettings_Ranges(t *testing.T) {
 	for i, edit := range bad {
 		s := vault.DefaultSettings
 		edit(&s)
-		if err := v.UpdateSettings(ctx, s); !apperror.Is(err, apperror.SettingsOutOfRange) {
+		if _, err := v.UpdateSettings(ctx, s); !apperror.Is(err, apperror.SettingsOutOfRange) {
 			t.Errorf("case %d: %v", i, err)
 		}
 	}
 	none := vault.DefaultSettings
 	none.Generator = vault.GeneratorSettings{Length: 20}
-	if err := v.UpdateSettings(ctx, none); !apperror.Is(err, apperror.GeneratorNoCharset) {
+	if _, err := v.UpdateSettings(ctx, none); !apperror.Is(err, apperror.GeneratorNoCharset) {
 		t.Errorf("no charset: %v", err)
 	}
 }
 
 func TestLockAndInspect(t *testing.T) {
 	v, repo := unlocked(t)
-	_, _ = v.AddEntry(ctx, vault.EntryInput{Title: "A"})
+	_, _ = v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "A"})
 	v.Lock()
 	if v.State() != vault.StateLocked || repo.closed == 0 {
 		t.Errorf("lock: %s, closed %d", v.State(), repo.closed)
@@ -281,7 +284,7 @@ func TestLockAndInspect(t *testing.T) {
 	if _, err := v.Summaries(""); !apperror.Is(err, apperror.VaultLocked) {
 		t.Errorf("summaries while locked: %v", err)
 	}
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Title: "B"}); !apperror.Is(err, apperror.VaultLocked) {
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "B"}); !apperror.Is(err, apperror.VaultLocked) {
 		t.Errorf("add while locked: %v", err)
 	}
 	if err := v.Open(ctx, v.Location(), []byte(master)); err != nil || v.State() != vault.StateUnlocked {
@@ -298,21 +301,37 @@ func TestLockAndInspect(t *testing.T) {
 	}
 }
 
+// The vault holds 800 logins, 150 secret texts and 50 secret files (spec 003 SC-004).
 func BenchmarkSearch1000(b *testing.B) {
-	repo := &fakeRepo{}
-	v := vault.New(repo)
-	_ = v.Create(ctx, "file:///tmp/pwd.sandi", []byte(master), []byte(master), true)
+	disk := vault.Vault{Settings: vault.DefaultSettings}
 	for i := range 1000 {
-		_, _ = v.AddEntry(ctx, vault.EntryInput{Title: fmt.Sprintf("Site %d", i), URL: fmt.Sprintf("https://site%d.example", i), Username: "sam@example.com"})
+		e := vault.Entry{ID: vault.EntryID{byte(i), byte(i >> 8)}, Kind: vault.KindLogin, Title: fmt.Sprintf("Site %d", i)}
+		switch {
+		case i%20 == 0:
+			e.Kind, e.FileName, e.File, e.FileSize = vault.KindFile, vault.Secret("name"), vault.Secret("file"), 4
+		case i%20 < 4:
+			e.Kind, e.Text = vault.KindText, vault.Secret("text")
+		default:
+			e.URL, e.Username, e.Password = fmt.Sprintf("https://site%d.example", i), "sam@example.com", vault.Secret("password")
+		}
+		disk.Entries = append(disk.Entries, e)
 	}
+	v := vault.New(&fakeRepo{disk: disk})
+	if err := v.Open(ctx, "file:///tmp/pwd.sandi", []byte(master)); err != nil {
+		b.Fatal(err)
+	}
+	queries := map[string]int{"site 99": 19, "sam example": 800, "Site": 1000, "nowhere to be found": 0}
 	b.ResetTimer()
 	for range b.N {
-		start := time.Now()
-		if _, err := v.Summaries("site 99"); err != nil {
-			b.Fatal(err)
-		}
-		if d := time.Since(start); d > 100*time.Millisecond {
-			b.Fatalf("search took %v, budget 100 ms", d)
+		for q, want := range queries {
+			start := time.Now()
+			got, err := v.Summaries(q)
+			if d := time.Since(start); d > 100*time.Millisecond {
+				b.Fatalf("search took %v, budget 100 ms", d)
+			}
+			if err != nil || len(got) != want {
+				b.Fatalf("%q finds %d, want %d (%v)", q, len(got), want, err)
+			}
 		}
 	}
 }
@@ -322,12 +341,12 @@ func BenchmarkSearch1000(b *testing.B) {
 func TestUpdateEntry_ClockBehindCreation(t *testing.T) {
 	ahead := time.Now().UTC().Add(10 * time.Minute)
 	id := vault.EntryID{7}
-	repo := &fakeRepo{disk: vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{ID: id, Title: "X", CreatedAt: ahead, UpdatedAt: ahead}}}}
+	repo := &fakeRepo{disk: vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{Kind: vault.KindLogin, ID: id, Title: "X", CreatedAt: ahead, UpdatedAt: ahead}}}}
 	v := vault.New(repo)
 	if err := v.Open(ctx, "file:///tmp/pwd.sandi", []byte(master)); err != nil {
 		t.Fatal(err)
 	}
-	if err := v.UpdateEntry(ctx, id, vault.EntryInput{Title: "Y"}); err != nil {
+	if _, err := v.UpdateEntry(ctx, id, vault.EntryInput{Kind: vault.KindLogin, Title: "Y"}); err != nil {
 		t.Fatal(err)
 	}
 	if e := repo.disk.Entries[0]; e.UpdatedAt.Before(e.CreatedAt) {

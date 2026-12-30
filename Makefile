@@ -1,13 +1,16 @@
 GO        ?= go
 PKGS      := ./...
 THREATS   := 'Test(Leak|Tamper|Replace|SideLeak|Netguard|Passgen|Strength|Harden|Memseal)_'
+# Fyne's bridge to Windows screen readers is behind a build tag. The other systems have Sandi's own, and
+# Fyne's must stay out of them (spec 003 research R6).
+BUILD_TAGS := $(if $(filter windows,$(shell $(GO) env GOOS)),-tags accessibility)
 RUN_PREFS := $(shell mktemp -d 2>/dev/null || echo /tmp/sandi-run)
 
-.PHONY: test test-crypto test-threats test-crash lint nonet licenses-check notices notices-check bench run build apk apk-check emulator apk-install mac-app mac-sign mac-check \
+.PHONY: test test-crypto test-threats test-crash lint logscan nonet licenses-check notices notices-check bench run build apk apk-check emulator apk-install mac-app mac-sign mac-check \
 	release release-check release-mac release-windows release-android release-sums
 
 test:
-	$(GO) test -short $(PKGS)
+	$(GO) test -short $(BUILD_TAGS) $(PKGS)
 
 test-crypto:
 	$(GO) test -run 'Test(KAT|Header|Cryptobox|Codec|Fixture)' ./internal/pkg/cryptobox/... ./internal/domain/vault/repository/...
@@ -23,6 +26,12 @@ test-crash:
 lint:
 	golangci-lint run $(PKGS)
 	$(GO) vet $(PKGS)
+
+# No line of Java or Objective-C logs or prints; forbidigo in .golangci.yml checks the Go code.
+logscan:
+	@if grep -rnE '\b(Log\.[a-z]+|System\.(out|err)|printStackTrace|NSLog|os_log|printf|fprintf)\b' scripts/android internal --include='*.java' --include='*.m' --include='*.c' --include='*.h'; then \
+		echo "logscan: native code must not log or print: secrets must never reach logs (Principle VI)"; exit 1; fi
+	@echo "logscan: native code neither logs nor prints"
 
 nonet:
 	$(GO) run ./scripts/nonet
@@ -45,7 +54,7 @@ run: build
 	HOME=$(RUN_PREFS) XDG_CONFIG_HOME=$(RUN_PREFS) APPDATA=$(RUN_PREFS) ./sandi
 
 build:
-	$(GO) build -trimpath -ldflags=-buildid= -o sandi .
+	$(GO) build $(BUILD_TAGS) -trimpath -ldflags=-buildid= -o sandi .
 
 # A test APK, signed with the debug key; `make release-android` builds the signed ones.
 # APK_ARCH: arm64 (default, phones and Apple Silicon emulators), arm, amd64, 386, or "" for all in one.
@@ -199,7 +208,7 @@ release-windows:
 	@command -v $(MINGW_CC) >/dev/null || { echo "release-windows: $(MINGW_CC) not found (brew install mingw-w64)"; exit 1; }
 	@mkdir -p $(DIST) $(WORK)
 	rm -f Sandi.exe
-	$(FYNE_KEEP_TOML); CGO_ENABLED=1 GOARCH=amd64 CC=$(MINGW_CC) "$(FYNE)" package -os windows -name Sandi -release; s=$$?; $(FYNE_RESTORE); exit $$s
+	$(FYNE_KEEP_TOML); CGO_ENABLED=1 GOARCH=amd64 CC=$(MINGW_CC) "$(FYNE)" package --tags accessibility -os windows -name Sandi -release; s=$$?; $(FYNE_RESTORE); exit $$s
 	mv Sandi.exe $(DIST)/Sandi-v$(VERSION)-windows-amd64.exe
 
 # Android: one APK per CPU type in ANDROID_ARCHS. `fyne release` makes a Play Store bundle (.aab,

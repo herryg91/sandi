@@ -1,0 +1,5 @@
+	<activity android:name="io.github.herryg91.sandi.TransferPicker"
+		android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale"
+		android:exported="false"
+		android:excludeFromRecents="true"
+		android:theme="@android:style/Theme.Translucent.NoTitleBar" />

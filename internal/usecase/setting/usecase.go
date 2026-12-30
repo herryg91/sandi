@@ -9,8 +9,8 @@ import (
 
 type IUsecase interface {
 	Settings(ctx context.Context) (vault.Settings, error)
-	// UpdateSettings checks the ranges and saves at once (FR-025).
-	UpdateSettings(ctx context.Context, s vault.Settings) error
+	// UpdateSettings checks the ranges and saves at once (FR-025); the outcome is as for an entry.
+	UpdateSettings(ctx context.Context, s vault.Settings) (vault.SaveOutcome, error)
 }
 
 type usecase struct {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/usecase/transfer"
 )
 
 const master = "test-only-not-a-real-password"
@@ -33,6 +35,7 @@ type harness struct {
 	app  *ui.App
 	fa   fyne.App
 	home string
+	pick *fakePicker
 }
 
 // start runs a fresh app whose home folder, where Create saves by default, is a temp dir.
@@ -45,6 +48,11 @@ func start(t *testing.T) *harness {
 
 // startIn runs another app instance on the same preferences, like a second launch.
 func startIn(t *testing.T, fa fyne.App, home string) *harness {
+	return startOn(t, fa, home, filestore.Desktop{})
+}
+
+// startOn is startIn with a store that a test can make fail.
+func startOn(t *testing.T, fa fyne.App, home string, store filestore.Store) *harness {
 	if _, queued := fa.(*queuedTestApp); !queued {
 		wrapped := &queuedTestApp{App: fa, driver: &queuedTestDriver{Driver: fa.Driver()}}
 		fyne.SetCurrentApp(wrapped)
@@ -55,17 +63,22 @@ func startIn(t *testing.T, fa fyne.App, home string) *harness {
 		fa = wrapped
 	}
 	clip := clipboard.NewDesktop(fa.Clipboard())
-	v := vault.New(vault_repository.New(filestore.Desktop{}))
+	v := vault.New(vault_repository.New(store, filestore.Files{}))
+	// An open vault holds a locked page of memory, and Windows gives a process few of them.
+	t.Cleanup(v.Lock)
 	p := preference.New(preference_repository.New(fa.Preferences()))
+	pick := &fakePicker{}
 	a := ui.New(fa, ui.Cases{
 		Access:      access.New(v, p, clip),
 		Safekeeping: safekeeping.New(v, p, clip),
 		Setting:     setting.New(v),
 		Backup:      backup.New(v),
+		Transfer:    transfer.New(v),
+		Picker:      pick,
 		Version:     "9.8.7",
 	})
 	a.Start()
-	return &harness{t: t, app: a, fa: fa, home: home}
+	return &harness{t: t, app: a, fa: fa, home: home, pick: pick}
 }
 
 // objects lists everything on the window and its dialogs, depth first.
@@ -106,11 +119,11 @@ func (h *harness) button(text string) *ui.Button {
 	return nil
 }
 
-// buttons lists the visible buttons labelled text: a dialog's first, then the screen's in order.
+// buttons lists the visible buttons labelled text, an icon button by its accessible label: a dialog's first, then the screen's in order.
 func (h *harness) buttons(text string) []*ui.Button {
 	var out []*ui.Button
 	for _, o := range h.objects() {
-		if b, ok := o.(*ui.Button); ok && b.Text == text && b.Visible() {
+		if b, ok := o.(*ui.Button); ok && b.AccessibilityLabel() == text && b.Visible() {
 			out = append(out, b)
 		}
 	}
@@ -139,9 +152,17 @@ func (h *harness) copyPassword() {
 	test.Tap(b[len(b)-1])
 }
 
+// tap taps a button and waits for the save it may start, which runs off the main thread.
 func (h *harness) tap(text string) {
 	h.t.Helper()
 	test.Tap(h.button(text))
+	deadline := time.Now().Add(15 * time.Second)
+	for len(h.buttons("Saving…")) > 0 {
+		if time.Now().After(deadline) {
+			h.t.Fatalf("%q is still saving", text)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // entries lists the visible text fields in screen order.
@@ -205,6 +226,16 @@ func (h *harness) shows(text string) bool {
 	return false
 }
 
+// drawn reports whether a plain canvas text on screen, such as a button's hint, reads text.
+func (h *harness) drawn(text string) bool {
+	for _, o := range h.objects() {
+		if v, ok := o.(*canvas.Text); ok && v.Text == text {
+			return true
+		}
+	}
+	return false
+}
+
 // waitShows waits for slow steps, such as the key derivation, that finish off the main thread.
 func (h *harness) waitShows(text string) {
 	h.t.Helper()
@@ -255,7 +286,7 @@ func (h *harness) add(name, username, password string) {
 	h.t.Helper()
 	h.tap("Add entry")
 	e := h.entries()
-	// search, title, URL, username, password, notes
+	// search, title, website, username, password, notes
 	test.Type(e[1], name)
 	test.Type(e[3], username)
 	test.Type(e[4], password)
@@ -268,6 +299,23 @@ func (h *harness) unlock(password string) {
 	pw := h.entries()[0]
 	test.Type(pw, password)
 	h.tap("Unlock")
+}
+
+// startV1 opens a copy of the released v1 vault, "Old.sandi" in a folder of its own, and unlocks it.
+func startV1(t *testing.T, store filestore.Store) (*harness, string) {
+	t.Helper()
+	h := start(t)
+	path := filepath.Join(h.home, "Old.sandi")
+	if err := os.WriteFile(path, readFile(t, "../testdata/vault-v1.sandi"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := preference.New(preference_repository.New(h.fa.Preferences())).SetLastVault(filestore.FileURI(path)); err != nil {
+		t.Fatal(err)
+	}
+	h = startOn(t, h.fa, h.home, store)
+	h.unlock(master)
+	h.waitShows("Example Mail")
+	return h, path
 }
 
 func readFile(t *testing.T, path string) []byte {

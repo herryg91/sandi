@@ -15,9 +15,9 @@ type fakeVault struct {
 
 func (f *fakeVault) Touch()                            {}
 func (f *fakeVault) Settings() (vault.Settings, error) { return f.saved, nil }
-func (f *fakeVault) UpdateSettings(_ context.Context, s vault.Settings) error {
+func (f *fakeVault) UpdateSettings(_ context.Context, s vault.Settings) (vault.SaveOutcome, error) {
 	f.saved = s
-	return nil
+	return vault.SaveOutcome{}, nil
 }
 
 func TestSettings(t *testing.T) {
@@ -28,7 +28,7 @@ func TestSettings(t *testing.T) {
 		t.Fatalf("settings: %+v %v", s, err)
 	}
 	s.Generator.Length = 32
-	if err := u.UpdateSettings(context.Background(), s); err != nil || fv.saved.Generator.Length != 32 {
+	if _, err := u.UpdateSettings(context.Background(), s); err != nil || fv.saved.Generator.Length != 32 {
 		t.Errorf("update: %v %+v", err, fv.saved)
 	}
 }

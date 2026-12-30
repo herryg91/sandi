@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Save a typed entry and protect a v1 original",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/003-add-secret-types/diagrams/seq-save.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Usecase",
+      "sublabel": "Single action"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "State and kind"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "io",
+      "type": "database",
+      "label": "Storage",
+      "sublabel": "Local device"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "ui",
+      "to": "uc",
+      "label": "Save changes",
+      "y": 180
+    },
+    {
+      "id": "m2",
+      "from": "uc",
+      "to": "v",
+      "label": "Validate draft",
+      "y": 216
+    },
+    {
+      "id": "m3",
+      "from": "v",
+      "to": "repo",
+      "label": "Check size and storage",
+      "y": 252
+    },
+    {
+      "id": "m4",
+      "from": "repo",
+      "to": "v",
+      "label": "Fit, copy only or stop",
+      "y": 288,
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "v",
+      "to": "uc",
+      "label": "Request a decision",
+      "y": 324,
+      "variant": "security"
+    },
+    {
+      "id": "prompt",
+      "from": "uc",
+      "to": "ui",
+      "label": "Offer upgrade or copy",
+      "variant": "return",
+      "y": 360
+    },
+    {
+      "id": "m6",
+      "from": "ui",
+      "to": "uc",
+      "label": "Approve, pick or cancel",
+      "y": 396
+    },
+    {
+      "id": "m7",
+      "from": "uc",
+      "to": "v",
+      "label": "Match pending request",
+      "y": 432
+    },
+    {
+      "id": "m8",
+      "from": "v",
+      "to": "repo",
+      "label": "Commit if authorized",
+      "y": 468,
+      "variant": "security"
+    },
+    {
+      "id": "m9",
+      "from": "repo",
+      "to": "io",
+      "label": "Check saved revision",
+      "y": 504
+    },
+    {
+      "id": "m10",
+      "from": "io",
+      "to": "repo",
+      "label": "Mismatch stops save",
+      "y": 540,
+      "variant": "return"
+    },
+    {
+      "id": "m11",
+      "from": "repo",
+      "to": "io",
+      "label": "Before upgrade · keep v1",
+      "y": 576
+    },
+    {
+      "id": "m12",
+      "from": "io",
+      "to": "repo",
+      "label": "Verified or stop",
+      "y": 612,
+      "variant": "return"
+    },
+    {
+      "id": "m13",
+      "from": "repo",
+      "to": "io",
+      "label": "Publish or create copy",
+      "y": 648,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m14",
+      "from": "io",
+      "to": "repo",
+      "label": "Verify saved revision",
+      "y": 684,
+      "variant": "return"
+    },
+    {
+      "id": "m15",
+      "from": "repo",
+      "to": "v",
+      "label": "Advance on success",
+      "y": 720,
+      "variant": "return"
+    },
+    {
+      "id": "m16",
+      "from": "v",
+      "to": "uc",
+      "label": "Committed or pending",
+      "y": 756,
+      "variant": "return"
+    },
+    {
+      "id": "m17",
+      "from": "uc",
+      "to": "ui",
+      "label": "Show actual result",
+      "y": 792,
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Upgrade guard",
+      "items": [
+        "All versions require safe rename. Before replacing v1, verify its independent backup.",
+        "If storage is unsafe, choose another folder. Switch only after verifying the new encrypted copy.",
+        "Cancel or failure keeps the draft and original. A changed source enters conflict."
+      ]
+    }
+  ]
+}

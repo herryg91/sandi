@@ -4,7 +4,7 @@
 
 ## In plain words
 
-While the vault is unlocked, its passwords and notes stay encrypted in memory too. Each one is
+While the vault is unlocked, its passwords, notes, secret texts, files and file names stay encrypted in memory too. Each one is
 opened only for the moment it is needed (copy, reveal, save), into memory the system may not
 swap to disk, and is zeroed right after. The key that seals them is random, lives only while
 the vault is unlocked, and is destroyed on lock.
@@ -23,29 +23,43 @@ the vault is unlocked, and is destroyed on lock.
 - `Seal(plain, owner)` encrypts with XChaCha20-Poly1305 under the session key:
   `nonce (24) ‖ ciphertext ‖ tag (16)`.
 - The **owner** is the associated data: the entry's 16-byte ID followed by the field name
-  (`password` or `notes`). The master password's owner is `master`.
-- A sealed value moved to another entry, or from Password to Notes, does not open (threat T74).
+  (`password`, `notes`, `text`, `filename` or `file`). The master password's owner is `master`.
+- A sealed value moved to another entry, or from one field to another, does not open (threat T74).
 - After a lock, a sealed value kept from before does not open, because the key is gone (T75).
 
 ## Opening for a moment
 
-- `Use(sealed, owner, fn)` opens into locked memory, calls `fn`, then zeroes it.
 - `WithLocked(n, fn)` lends a locked buffer, for example for the whole decrypted payload while
   the file is decoded. If the system refuses to lock more memory, it falls back to ordinary
-  memory and still zeroes it.
+  memory and still zeroes it. Android lets an app lock 64 KB in all, less than one large secret file.
+- `Use(sealed, owner, fn)` opens into such a buffer, calls `fn`, then zeroes it.
+- `Open(sealed, owner)` returns an ordinary slice that the caller zeroes. Reveal, Copy and Download use it.
 - `WipeAEAD` zeroes the copy of the key that the cipher library keeps. It first checks, at run
-  time, that the copy is where it expects; if the library changes, the test fails.
+  time, that the copy is where it expects; if the library changes, the test fails. It also
+  overwrites the processor's vector registers: they still hold the last blocks of the plaintext, and
+  the system copies them to memory whenever a signal arrives.
 
 ## Copies outside Sandi's control
 
-Fyne's text fields, labels and clipboard use Go strings, which cannot be zeroed. Each such copy is
-named in [contracts/usecases.md](../../specs/001-vault-basics/contracts/usecases.md) (S1–S6):
+Fyne's text fields, labels and clipboard use Go strings, which cannot be zeroed. These are all of them
+([spec 001](../../specs/001-vault-basics/contracts/usecases.md),
+[spec 003](../../specs/003-add-secret-types/contracts/ui.md)):
 
-- the master password field (S1): cleared right after Unlock or Create;
-- a revealed or generated password (S2, S4): shown only until Hide, leave or lock;
-- the form's password field (S3): cleared on save, cancel or lock;
-- notes (S5);
-- the clipboard (S6).
+| | Where | Until |
+|---|---|---|
+| S1 | the master password fields: Create, Unlock and Download | right after they are used, Cancel or a lock |
+| S2 | a revealed password | Hide, leaving the entry or a lock |
+| S3 | the form's password and secret text fields, with their undo steps and pasted or typed edits | Save, Cancel or a lock |
+| S4 | a generated password, a revealed secret text | Hide, leaving or a lock |
+| S5 | notes, in the details and in the form | leaving or a lock |
+| S6 | the clipboard, and on Android its Java string | the timed clear, a lock or quitting |
+| S7 | file names: the picker's answer, the details, the name field of a download | the end of the transfer, leaving or a lock |
+
+The bytes of a file never become a string. Cleared means that Sandi lets go of the string and blanks the
+field. Go gives the memory to something else later, and cannot zero it.
+
+On Android the keyboard does not type into Fyne's own hidden field but into `SecureInput`, which hands
+over UTF-8 bytes. Those are zeroed after the edit. The keyboard app itself still sees what is typed.
 
 ## Process hardening (`hardening.Apply`, at start)
 

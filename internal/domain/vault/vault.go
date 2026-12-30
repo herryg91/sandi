@@ -24,21 +24,23 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 	}
 	data := Vault{Settings: DefaultSettings}
 	v.mu.Lock()
-	closes := v.closes
-	v.backup = nil
+	closes := v.closes.Load()
+	v.invalidate()
 	v.mu.Unlock()
 	if err := v.repo.Create(ctx, loc, master, data); err != nil {
 		return err
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.closes != closes {
+	if v.closes.Load() != closes {
 		// Locked while the key was derived: the file is written, but this session does not count.
 		v.repo.Close()
 		return errLocked
 	}
+	v.closes.Add(1)
 	v.revision++
-	v.backup = nil
+	v.invalidate()
+	v.editor = nil
 	v.retainedEdits = false
 	v.loc = loc
 	v.data = data
@@ -55,9 +57,11 @@ func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// Counted before Close, which waits for a save that is encrypting: that save then stops before it writes.
+	v.closes.Add(1)
 	v.repo.Close()
-	v.closes++
-	v.backup = nil
+	v.invalidate()
+	v.editor = nil
 	v.retainedEdits = false
 	v.data = Vault{}
 	v.pending = Vault{}
@@ -71,8 +75,8 @@ func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
 	v.opening.Lock()
 	defer v.opening.Unlock()
 	v.mu.Lock()
-	closes := v.closes
-	v.backup = nil
+	closes := v.closes.Load()
+	v.invalidate()
 	v.mu.Unlock()
 	data, err := v.repo.Open(ctx, loc, master)
 	if err != nil {
@@ -80,13 +84,15 @@ func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.closes != closes {
+	if v.closes.Load() != closes {
 		// Locked, or another file chosen, while the key was derived: this unlock does not count.
 		v.repo.Close()
 		return errLocked
 	}
+	v.closes.Add(1)
 	v.revision++
-	v.backup = nil
+	v.invalidate()
+	v.editor = nil
 	v.retainedEdits = false
 	v.loc = loc
 	v.data = data
@@ -121,11 +127,13 @@ func (v *vault) Touch() {
 
 // Lock drops every entry and the session; the location stays so the unlock screen can come back (data-model.md).
 func (v *vault) Lock() {
+	// Counted before anything is waited for: a save that is still encrypting then stops before it writes.
+	v.closes.Add(1)
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.repo.Close()
-	v.closes++
-	v.backup = nil
+	v.invalidate()
+	v.editor = nil
 	v.retainedEdits = false
 	v.data = Vault{}
 	v.pending = Vault{}

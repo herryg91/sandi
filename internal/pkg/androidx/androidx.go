@@ -27,12 +27,12 @@ static char* sa_exc(JNIEnv* e) {
 }
 
 // sa_call looks a method up and calls it. mode 0: an instance method of o; 1: a static method of
-// cls; 2: a constructor of cls. kind is the return type: L object, V void, Z boolean, I int, J long.
+// cls; 2: a constructor of cls; 3: a static method of the class o. kind is the return type: L object, V void, Z boolean, I int, J long.
 char* sa_call(JNIEnv* e, int mode, jobject o, const char* cls, const char* n, const char* s,
               char kind, jvalue* a, jobject* obj, jlong* prim) {
-	jclass c = mode == 0 ? (*e)->GetObjectClass(e, o) : (*e)->FindClass(e, cls);
+	jclass c = mode == 0 ? (*e)->GetObjectClass(e, o) : mode == 3 ? (jclass)o : (*e)->FindClass(e, cls);
 	if (c == NULL) { char* x = sa_exc(e); return x ? x : strdup("class not found"); }
-	jmethodID m = mode == 1 ? (*e)->GetStaticMethodID(e, c, n, s)
+	jmethodID m = mode == 1 || mode == 3 ? (*e)->GetStaticMethodID(e, c, n, s)
 	                        : (*e)->GetMethodID(e, c, mode == 2 ? "<init>" : n, s);
 	if (m == NULL) { char* x = sa_exc(e); return x ? x : strdup("method not found"); }
 	if (mode == 2) { *obj = (*e)->NewObjectA(e, c, m, a); return sa_exc(e); }
@@ -182,6 +182,17 @@ func SecureWindow() error {
 
 // App is the application context.
 func (j *J) App() Ref { return Ref(appCtx) }
+
+// Activity is the activity on screen when Run started.
+func (j *J) Activity() Ref { return Ref(j.act) }
+
+// AppVoid calls a static method that returns nothing, of a class in this app: threads made by Go find
+// only the system's classes by name.
+func (j *J) AppVoid(class, name, sig string, a ...any) {
+	loader := j.Call(j.Activity(), "getClassLoader", "()Ljava/lang/ClassLoader;")
+	c := j.Call(loader, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", j.Str([]byte(class)))
+	j.invoke(3, c, "", name, sig, a)
+}
 
 // SDK is Build.VERSION.SDK_INT.
 func (j *J) SDK() int32 { return int32(C.sa_sdk(j.e)) }

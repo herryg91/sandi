@@ -27,6 +27,6 @@ func (a *App) pickBackupFolder(name string, done func(vault.Location, error)) {
 	}, a.Win)
 	d.SetConfirmText("Save")
 	d.SetDismissText("Cancel")
-	a.closeBackupPicker = d.Hide
+	a.closePicker = d.Hide
 	d.Show()
 }

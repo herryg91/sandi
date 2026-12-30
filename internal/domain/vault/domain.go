@@ -4,6 +4,7 @@ package vault
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -24,19 +25,38 @@ type IVault interface {
 
 	Summaries(query string) ([]EntrySummary, error)
 	Entry(id EntryID) (Entry, error)
-	// Reveal opens one field; the caller zeroes the result.
+	// Reveal opens one field that the entry's kind has, never a file's bytes; the caller zeroes the result.
 	Reveal(id EntryID, field SecretField) ([]byte, error)
-	AddEntry(ctx context.Context, in EntryInput) (EntrySummary, error)
-	UpdateEntry(ctx context.Context, id EntryID, in EntryInput) error
-	DeleteEntry(ctx context.Context, id EntryID) error
+	// The operations that save return an outcome with Upgrade set when nothing was written yet and the user must decide.
+	AddEntry(ctx context.Context, in EntryInput) (SaveOutcome, error)
+	UpdateEntry(ctx context.Context, id EntryID, in EntryInput) (SaveOutcome, error)
+	DeleteEntry(ctx context.Context, id EntryID) (SaveOutcome, error)
 	Settings() (Settings, error)
-	UpdateSettings(ctx context.Context, s Settings) error
+	UpdateSettings(ctx context.Context, s Settings) (SaveOutcome, error)
+	// DecideUpgrade answers a format request once; declining writes nothing.
+	DecideUpgrade(ctx context.Context, id uint64, approve bool) (SaveOutcome, error)
+	// SaveAsCopy answers a storage request once with a new vault at to, or declines it when to is empty.
+	SaveAsCopy(ctx context.Context, id uint64, to Location) (SaveOutcome, error)
+
+	// BeginUpload opens a file selection for a form: editor 0 starts a new form, and entry is the secret file
+	// it edits, or nil. A new form drops the selection of the one before it.
+	BeginUpload(editor uint64, entry *EntryID) (UploadRequest, error)
+	// FinishUpload reads and seals the file at source; when it fails, the form's last accepted file stays.
+	FinishUpload(ctx context.Context, id uint64, source Location) (FileDraft, error)
+	// BeginDownload checks the master password again and allows one download; the caller zeroes master.
+	BeginDownload(ctx context.Context, id EntryID, master []byte) (DownloadRequest, error)
+	// FinishDownload uses the request up, whatever happens, and writes one new file: name in folder.
+	FinishDownload(ctx context.Context, id uint64, folder Location, name string) error
+	// CancelTransfer drops a selection or a download by its request ID; the form's accepted file stays.
+	CancelTransfer(id uint64)
+	// CloseEditor drops a form's selection and its accepted file.
+	CloseEditor(editor uint64)
 
 	// PendingChange names the change a conflict holds, such as "Added GitHub"; empty outside a conflict.
 	PendingChange() string
 	ReloadTheirs(ctx context.Context) (dropped string, err error)
-	KeepMine(ctx context.Context) error
-	SaveCopy(ctx context.Context) (Location, error)
+	KeepMine(ctx context.Context) (SaveOutcome, error)
+	SaveCopy(ctx context.Context) (SaveOutcome, error)
 }
 
 type vault struct {
@@ -51,15 +71,74 @@ type vault struct {
 	pendingDesc string
 	// opening runs one Open or Create at a time. Their key derivation takes about a second and
 	// runs without mu, so State, which the UI reads every second on its main thread, never waits
-	// for it. closes counts locks and new locations: an Open that finishes after one does not unlock.
-	opening       sync.Mutex
-	closes        uint64
+	// for it. closes counts locks and new sessions: work that finishes after one does not count.
+	opening sync.Mutex
+	closes  atomic.Uint64
+	// saving runs one change at a time. The write runs without mu, so Lock can stop it before it lands.
+	saving        sync.Mutex
 	revision      uint64
+	requestID     uint64
+	request       *pendingSave
 	retainedEdits bool
 	backupID      uint64
 	backup        *pendingBackup
+	// transferID numbers forms, selections, accepted files and downloads together, so no ID fits two of them.
+	transferID uint64
+	editor     *fileEditor
+	download   *pendingDownload
 }
 
 func New(repo IRepositoryVault) IVault {
 	return &vault{repo: repo, state: StateNoVault}
 }
+
+// pendingSave is one change on its way to the file; as v.request it waits for one decision by the user.
+type pendingSave struct {
+	UpgradeRequest
+	action     saveAction
+	op         SaveOperation
+	desc       string
+	entry      EntrySummary
+	generation uint64
+	revision   uint64
+	// from is the state to go back to when nothing was written.
+	from State
+}
+
+// fileEditor is the open form of a secret file (spec 003 data-model.md FileDraft).
+type fileEditor struct {
+	id uint64
+	// entry owns what is sealed for this form: the entry being edited, or an ID reserved for the new one.
+	entry      EntryID
+	generation uint64
+	selection  *pendingUpload
+	draft      FileDraft
+	staged     StagedFile
+}
+
+// pendingUpload is a file picker that has not answered yet, or the read of the file it gave.
+type pendingUpload struct {
+	id       uint64
+	revision uint64
+	consumed bool
+}
+
+// pendingDownload is one approved download; cancel stops it, also while it writes.
+type pendingDownload struct {
+	id         uint64
+	entry      EntryID
+	generation uint64
+	revision   uint64
+	consumed   bool
+	ctx        context.Context
+	cancel     context.CancelFunc
+}
+
+type saveAction uint8
+
+const (
+	saveChange saveAction = iota
+	saveKeepMine
+	saveCopy
+	saveElsewhere
+)

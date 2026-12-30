@@ -35,6 +35,19 @@ const (
 	GeneratorLengthRange          Code = "GENERATOR_LENGTH_RANGE"
 	SettingsOutOfRange            Code = "SETTINGS_OUT_OF_RANGE"
 	ClipboardUnavailable          Code = "CLIPBOARD_UNAVAILABLE"
+
+	EntryKindInvalid         Code = "ENTRY_KIND_INVALID"
+	EntrySecretRequired      Code = "ENTRY_SECRET_REQUIRED"
+	EntrySecretTooLarge      Code = "ENTRY_SECRET_TOO_LARGE"
+	EntryFileUnreadable      Code = "ENTRY_FILE_UNREADABLE"
+	VaultCapacityExceeded    Code = "VAULT_CAPACITY_EXCEEDED"
+	VaultUnsafeStorage       Code = "VAULT_UNSAFE_STORAGE"
+	VaultUpgradeBackupFailed Code = "VAULT_UPGRADE_BACKUP_FAILED"
+	DownloadPasswordInvalid  Code = "DOWNLOAD_PASSWORD_INVALID"
+	DownloadTargetInvalid    Code = "DOWNLOAD_TARGET_INVALID"
+	DownloadExists           Code = "DOWNLOAD_EXISTS"
+	DownloadFailed           Code = "DOWNLOAD_FAILED"
+	DownloadUncertain        Code = "DOWNLOAD_UNCERTAIN"
 )
 
 // Messages is the text shown for each code; a message with a placeholder is completed by New's msg.
@@ -68,6 +81,19 @@ var Messages = map[Code]string{
 	GeneratorLengthRange:          "Length must be between 8 and 128",
 	SettingsOutOfRange:            "A setting is out of range",
 	ClipboardUnavailable:          "Could not use the clipboard",
+
+	EntryKindInvalid:         "This action does not apply to this type of entry",
+	EntrySecretRequired:      "Add the content to save",
+	EntrySecretTooLarge:      "The content is over the size limit",
+	EntryFileUnreadable:      "Could not read the whole file. Choose another file on this device",
+	VaultCapacityExceeded:    "The vault would be larger than 64 MB. Remove or shorten an entry, then save again",
+	VaultUnsafeStorage:       "This location doesn't support safe vault saves. Your original vault is unchanged. Choose another folder",
+	VaultUpgradeBackupFailed: "Could not keep a copy of the old vault, so it was not upgraded. Your original vault is unchanged",
+	DownloadPasswordInvalid:  "Wrong master password. Nothing was downloaded",
+	DownloadTargetInvalid:    "This name or folder can't be used. Start the download again with another one",
+	DownloadExists:           "A file with this name already exists and was not changed. Start the download again with another name",
+	DownloadFailed:           "The download failed and left no file. Check the space and permissions, then start again",
+	DownloadUncertain:        "A file may remain. Check the destination before trying again.",
 }
 
 // Error is a user-visible error. Msg never holds a path, an entry title or a secret.

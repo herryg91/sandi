@@ -16,10 +16,18 @@ type IUsecase interface {
 	// Entry returns what the details view shows; Notes is open and the caller zeroes it.
 	Entry(ctx context.Context, id vault.EntryID) (EntryView, error)
 	RevealPassword(ctx context.Context, id vault.EntryID) ([]byte, error)
+	RevealText(ctx context.Context, id vault.EntryID) ([]byte, error)
+	// CanCopyText reports whether this device can clear a copied secret text safely; without that it is not copied.
+	CanCopyText() bool
 	Copy(ctx context.Context, id vault.EntryID, field CopyField) (ClipboardNotice, error)
-	AddEntry(ctx context.Context, in vault.EntryInput) (vault.EntrySummary, error)
-	UpdateEntry(ctx context.Context, id vault.EntryID, in vault.EntryInput) error
-	DeleteEntry(ctx context.Context, id vault.EntryID) error
+	// The calls that save return an outcome with Upgrade set when nothing was written and the user must decide.
+	AddEntry(ctx context.Context, in vault.EntryInput) (vault.SaveOutcome, error)
+	UpdateEntry(ctx context.Context, id vault.EntryID, in vault.EntryInput) (vault.SaveOutcome, error)
+	DeleteEntry(ctx context.Context, id vault.EntryID) (vault.SaveOutcome, error)
+	// DecideUpgrade answers a format request, SaveAsCopy a storage request; each request works once.
+	DecideUpgrade(ctx context.Context, id uint64, approve bool) (vault.SaveOutcome, error)
+	// SaveAsCopy with an empty location declines; after a copy the new vault is the one to open next time.
+	SaveAsCopy(ctx context.Context, id uint64, to vault.Location) (vault.SaveOutcome, error)
 	GeneratePassword(ctx context.Context, opt vault.GeneratorSettings) ([]byte, error)
 	CopyGenerated(ctx context.Context, password []byte) (ClipboardNotice, error)
 	// PendingChange names the change a conflict holds, for the dialog: "Added GitHub" (Story 6).
@@ -28,12 +36,18 @@ type IUsecase interface {
 	ResolveConflict(ctx context.Context, choice ConflictChoice) (ConflictResult, error)
 }
 
+// EntryView is one entry without its secret; the Can fields say which actions its kind and content allow.
 type EntryView struct {
 	Summary     vault.EntrySummary
-	HasPassword bool
-	Notes       []byte
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	CanReveal   bool
+	CanCopy     bool
+	CanDownload bool
+	// FileName and FileSize are set for a secret file only.
+	FileName  string
+	FileSize  int
+	Notes     []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type CopyField string
@@ -41,6 +55,7 @@ type CopyField string
 const (
 	CopyFieldUsername CopyField = "username"
 	CopyFieldPassword CopyField = "password"
+	CopyFieldText     CopyField = "text"
 )
 
 type ClipboardNotice struct {
@@ -57,10 +72,10 @@ const (
 )
 
 type ConflictResult struct {
+	// With Upgrade set nothing was written, and the vault is still in conflict until the user decides.
+	vault.SaveOutcome
 	// Dropped names the change Reload theirs dropped, such as "Added GitHub".
 	Dropped string
-	// Copy is the new file Save mine as a copy wrote; it is now open.
-	Copy *vault.Location
 }
 
 type usecase struct {

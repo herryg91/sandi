@@ -20,7 +20,7 @@ func (u *usecase) KeepAlive() {
 
 func (u *usecase) CheckIdle(_ context.Context, ev syslock.Event) (bool, error) {
 	state := u.vault.State()
-	if state != vault.StateUnlocked && state != vault.StateConflict {
+	if !state.Open() {
 		return false, nil
 	}
 	u.mu.Lock()
@@ -44,7 +44,7 @@ func (u *usecase) CheckIdle(_ context.Context, ev syslock.Event) (bool, error) {
 
 func (u *usecase) LockIn() time.Duration {
 	state := u.vault.State()
-	if state != vault.StateUnlocked && state != vault.StateConflict {
+	if !state.Open() {
 		return 0
 	}
 	s, err := u.vault.Settings()
@@ -70,7 +70,7 @@ func (u *usecase) Foreground(_ context.Context) (bool, error) {
 	if state == vault.StateLocked {
 		return true, nil
 	}
-	if since.IsZero() || time.Since(since) <= BackgroundGrace || (state != vault.StateUnlocked && state != vault.StateConflict) {
+	if since.IsZero() || time.Since(since) <= BackgroundGrace || !state.Open() {
 		return false, nil
 	}
 	u.clip.Clear()

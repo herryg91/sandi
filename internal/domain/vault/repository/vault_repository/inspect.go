@@ -9,7 +9,7 @@ import (
 
 // Inspect checks the header only (no KDF) and returns the file's display name.
 func (r *repository) Inspect(_ context.Context, loc vault.Location) (string, error) {
-	file, err := r.store.Read(string(loc))
+	file, err := r.store.Read(string(loc), cryptobox.MaxFileSize)
 	if err != nil {
 		return "", err
 	}

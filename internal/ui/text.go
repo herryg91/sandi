@@ -101,7 +101,11 @@ type Text struct {
 	spans  []Span
 	flow   textFlow
 	center bool
+	said   string // what assistive tools are told in place of a secret, or of a text that keeps changing
 }
+
+// silent is what is said of a text that would only repeat something else.
+const silent = " "
 
 // NewText makes a Text of s in style, followed by any more spans in the same paragraph.
 func NewText(style TextStyle, s string, more ...Span) *Text {
@@ -381,7 +385,9 @@ const maskDots = "••••••••••••"
 // confused; nil draws the mask. The caller zeroes secret; the spans hold string copies (S2, S4).
 func NewSecretText(secret []byte, large bool) *Text {
 	if secret == nil {
-		return NewText(TextMask, maskDots)
+		t := NewText(TextMask, maskDots)
+		t.said = "Hidden"
+		return t
 	}
 	style := TextSecret
 	if large {
@@ -402,7 +408,7 @@ func NewSecretText(secret []byte, large bool) *Text {
 		}
 		spans = append(spans, Span{Text: string(c), Style: style, Color: name})
 	}
-	t := &Text{spans: spans, flow: flowBreak}
+	t := &Text{spans: spans, flow: flowBreak, said: "Shown on screen"}
 	t.ExtendBaseWidget(t)
 	return t
 }

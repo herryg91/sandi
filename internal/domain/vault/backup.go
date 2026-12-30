@@ -52,7 +52,7 @@ func (v *vault) BeginBackup(ctx context.Context, draftChanged, share bool) (Back
 	now := time.Now()
 	v.lastActive = now
 	req := BackupRequest{ID: v.backupID, Name: "Sandi-" + now.Format("2006-01-02-1504") + ".sandi"}
-	v.backup = &pendingBackup{BackupRequest: req, generation: v.closes, revision: v.revision, share: share, ctx: ctx}
+	v.backup = &pendingBackup{BackupRequest: req, generation: v.closes.Load(), revision: v.revision, share: share, ctx: ctx}
 	return req, nil
 }
 
@@ -80,7 +80,7 @@ func (v *vault) FinishBackup(ctx context.Context, id uint64, folder Location) (L
 		Authorize: func() bool {
 			v.mu.Lock()
 			defer v.mu.Unlock()
-			return v.backup == req && v.closes == req.generation && v.revision == req.revision &&
+			return v.backup == req && v.closes.Load() == req.generation && v.revision == req.revision &&
 				v.state == StateUnlocked && req.ctx.Err() == nil && ctx.Err() == nil
 		},
 	})

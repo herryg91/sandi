@@ -2,9 +2,11 @@ package vault_repository_test
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/domain/vault/repository/vault_repository"
@@ -19,7 +21,7 @@ func TestCreateSaveOpen_RoundTrip(t *testing.T) {
 	}
 	before := readFile(t, filepath.Join(dir, "pwd.sandi"))
 
-	other := vault_repository.New(filestore.Desktop{})
+	other := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer other.Close()
 	v, err := other.Open(ctx, loc, []byte(master))
 	if err != nil {
@@ -37,14 +39,14 @@ func TestCreateSaveOpen_RoundTrip(t *testing.T) {
 	}
 
 	v.Entries = nil
-	if err := other.Save(ctx, v); err != nil {
+	if err := save(other, v); err != nil {
 		t.Fatal(err)
 	}
 	if bak := readFile(t, filepath.Join(dir, "pwd.sandi.bak")); !bytes.Equal(bak, before) {
 		t.Error(".bak is not the previous file")
 	}
 	other.Close()
-	if err := other.Save(ctx, v); !apperror.Is(err, apperror.VaultLocked) {
+	if err := save(other, v); !apperror.Is(err, apperror.VaultLocked) {
 		t.Errorf("save after close: %v", err)
 	}
 }
@@ -71,7 +73,7 @@ func TestReplace_BackupTampered(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: open: %v", name, err)
 		}
-		if err := repo.Save(ctx, v); err != nil {
+		if err := save(repo, v); err != nil {
 			t.Fatalf("%s: save: %v", name, err)
 		}
 		if !bytes.Equal(readFile(t, bakPath), current) {
@@ -80,11 +82,54 @@ func TestReplace_BackupTampered(t *testing.T) {
 	}
 }
 
-func BenchmarkUnlock(b *testing.B) {
-	repo, loc, _ := newVault(b)
-	for range b.N {
-		if _, err := repo.Open(ctx, loc, []byte(master)); err != nil {
+// mixedVault is spec 003's SC-004 vault: 800 logins, 150 short texts and 50 small files.
+func mixedVault(b *testing.B, repo vault.IRepositoryVault) vault.Vault {
+	b.Helper()
+	v := vault.Vault{Settings: vault.DefaultSettings}
+	now := time.Now().UTC()
+	for i := range 1000 {
+		id, err := repo.NewEntryID()
+		if err != nil {
 			b.Fatal(err)
 		}
+		seal := func(field vault.SecretField, plain []byte) vault.Secret {
+			s, err := repo.Seal(vault.SecretOwner{Entry: id, Field: field}, plain)
+			if err != nil {
+				b.Fatal(err)
+			}
+			return s
+		}
+		e := vault.Entry{ID: id, Kind: vault.KindLogin, Title: fmt.Sprintf("Site %d", i), CreatedAt: now, UpdatedAt: now}
+		switch {
+		case i%20 == 0:
+			body := bytes.Repeat([]byte{0, 1, 2, 3}, 1024)
+			e.Kind, e.FileSize = vault.KindFile, len(body)
+			e.FileName, e.File = seal(vault.SecretFilename, []byte("sample.bin")), seal(vault.SecretFile, body)
+		case i%20 < 4:
+			e.Kind, e.Text = vault.KindText, seal(vault.SecretText, bytes.Repeat([]byte("DEMO-01\n"), 32))
+		default:
+			e.URL, e.Username, e.Password = "https://site.example", "sam@example.com", seal(vault.SecretPassword, []byte("fake-password-Xq81!"))
+		}
+		v.Entries = append(v.Entries, e)
+	}
+	return v
+}
+
+func BenchmarkUnlock(b *testing.B) {
+	for _, name := range []string{"one login", "mixed 1000"} {
+		b.Run(name, func(b *testing.B) {
+			repo, loc, _ := newVault(b)
+			if name == "mixed 1000" {
+				if err := save(repo, mixedVault(b, repo)); err != nil {
+					b.Fatal(err)
+				}
+			}
+			b.ResetTimer()
+			for range b.N {
+				if _, err := repo.Open(ctx, loc, []byte(master)); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }

@@ -160,6 +160,8 @@ linters:
           msg: "no printing outside main.go: secrets must never reach stdout (Principle VI)"
         - pattern: '^log\..*$'
           msg: "no logging outside main.go: secrets must never reach logs (Principle VI)"
+        - pattern: '^(print|println|fmt\.Fprint.*|os\.Stdout|os\.Stderr)$'
+          msg: "no printing outside main.go: secrets must never reach stdout or stderr (Principle VI)"
         - pattern: '^fyne\.LoadResourceFromURLString$'
           msg: "fetches over HTTP (research R3)"
         - pattern: '\.OpenURL$'
@@ -183,6 +185,10 @@ linters:
       # T30 captures the log to prove no secret reaches it.
       - path: 'tests/sideleak_test\.go$'
         text: 'log\.'
+        linters: [forbidigo]
+      # Tests talk to their child processes over stdout.
+      - path: '_test\.go$'
+        text: 'os\.Std'
         linters: [forbidigo]
       # The architecture test reads the usecase folders to check them against docs/CONVENTIONS.md.
       - path: 'internal/usecase/cases_test\.go$'

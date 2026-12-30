@@ -22,16 +22,16 @@ import (
 )
 
 // TestHelperMemscan is not a test: it is the child TestSideLeak_ProcessMemory reads from outside.
-// It opens the v1 fixture through the real domain and repository, without process hardening,
+// It opens the vault it is given through the real domain and repository, without process hardening,
 // and stops after each phase until the parent has scanned it.
 func TestHelperMemscan(t *testing.T) {
 	if os.Getenv("SANDI_MEMSCAN_CHILD") == "" {
 		t.Skip("helper process only")
 	}
 	in := bufio.NewReader(os.Stdin)
-	path, _ := filepath.Abs("../testdata/vault-v1.sandi")
+	path := os.Getenv("SANDI_MEMSCAN_CHILD")
 	ctx := context.Background()
-	v := vault.New(vault_repository.New(filestore.Desktop{}))
+	v := vault.New(vault_repository.New(filestore.Desktop{}, filestore.Files{}))
 	m := []byte(master)
 	err := v.Open(ctx, vault.Location(filestore.FileURI(path)), m)
 	clear(m)
@@ -43,10 +43,21 @@ func TestHelperMemscan(t *testing.T) {
 
 	summaries, _ := v.Summaries("")
 	for _, s := range summaries {
-		for _, f := range []vault.SecretField{vault.SecretPassword, vault.SecretNotes} {
+		for _, f := range []vault.SecretField{vault.SecretPassword, vault.SecretNotes, vault.SecretText} {
 			b, err := v.Reveal(s.ID, f)
 			if err == nil {
 				clear(b)
+			}
+		}
+		if s.Kind == vault.KindFile {
+			m := []byte(master)
+			req, err := v.BeginDownload(ctx, s.ID, m)
+			clear(m)
+			if err != nil {
+				os.Exit(4)
+			}
+			if err := v.FinishDownload(ctx, req.ID, vault.Location(filestore.FileURI(filepath.Dir(path))), "copy.bin"); err != nil {
+				os.Exit(5)
 			}
 		}
 	}
@@ -102,11 +113,58 @@ func scan(t *testing.T, pid int, needles map[string][]byte) []string {
 }
 
 // T34: after unlock and after a reveal, no fixture password or note is anywhere in the app's
-// memory; after lock, neither are they. Titles are reported after lock, not failed: see the
+// memory; after lock, neither are they. Titles and shown file names are reported after lock, not failed: see the
 // threat model.
 func TestSideLeak_ProcessMemory(t *testing.T) {
+	v1, _ := filepath.Abs("../testdata/vault-v1.sandi")
+	typed := filepath.Join(t.TempDir(), "typed.sandi")
+	source := filepath.Join(filepath.Dir(typed), "name-of-"+"the-key.bin")
+	body := bytes.Repeat([]byte("body-of-"+"the-file\x00"), 200)
+	if err := os.WriteFile(source, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	v := vault.New(vault_repository.New(filestore.Desktop{}, filestore.Files{}))
+	if err := v.Create(ctx, vault.Location(filestore.FileURI(typed)), []byte(master), []byte(master), true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindText, Title: "Fake Codes", Text: []byte("line-of-" + "the-text\n")}); err != nil {
+		t.Fatal(err)
+	}
+	upload, err := v.BeginUpload(0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, err := v.FinishUpload(ctx, upload.ID, vault.Location(filestore.FileURI(source)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindFile, Title: "Fake Key", FileDraft: draft.ID}); err != nil {
+		t.Fatal(err)
+	}
+	v.Lock()
+
+	// Built in the parent only, so the child's heap never holds them.
+	t.Run("version 1", func(t *testing.T) {
+		scanSession(t, v1, map[string][]byte{
+			"password 1": []byte("fake-pw-" + "1-not-real"),
+			"password 2": []byte("fake-pw-" + "2-not-real"),
+			"note":       []byte("fake recovery" + " note"),
+		}, map[string][]byte{"title 1": []byte("Example " + "Mail"), "title 2": []byte("Example " + "Bank")})
+	})
+	t.Run("typed", func(t *testing.T) {
+		scanSession(t, typed, map[string][]byte{
+			"text":      []byte("line-of-" + "the-text"),
+			"file body": []byte("body-of-" + "the-file"),
+		}, map[string][]byte{"title 1": []byte("Fake " + "Codes"), "title 2": []byte("Fake " + "Key"), "file name": []byte("name-of-" + "the-key")})
+	})
+}
+
+// scanSession reads the memory of a child that opens, reveals, downloads and locks the vault at path.
+func scanSession(t *testing.T, path string, secrets, titles map[string][]byte) {
+	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperMemscan$")
-	cmd.Env = append(os.Environ(), "SANDI_MEMSCAN_CHILD=1")
+	cmd.Env = append(os.Environ(), "SANDI_MEMSCAN_CHILD="+path)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -121,16 +179,6 @@ func TestSideLeak_ProcessMemory(t *testing.T) {
 	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 	out := bufio.NewReader(stdout)
 
-	// Built here, in the parent only, so the child's heap never holds them.
-	secrets := map[string][]byte{
-		"password 1": []byte("fake-pw-" + "1-not-real"),
-		"password 2": []byte("fake-pw-" + "2-not-real"),
-		"note":       []byte("fake recovery" + " note"),
-	}
-	titles := map[string][]byte{
-		"title 1": []byte("Example " + "Mail"),
-		"title 2": []byte("Example " + "Bank"),
-	}
 	for _, phase := range []string{"unlocked", "revealed", "locked"} {
 		line, err := out.ReadString('\n')
 		if err != nil || line != phase+"\n" {
@@ -138,6 +186,10 @@ func TestSideLeak_ProcessMemory(t *testing.T) {
 		}
 		if hits := scan(t, cmd.Process.Pid, secrets); len(hits) > 0 {
 			t.Errorf("%s: process memory holds %v", phase, hits)
+		}
+		// A file name is sealed until the details or a download show it, and is a string from then on (S7).
+		if name := titles["file name"]; phase == "unlocked" && name != nil && len(scan(t, cmd.Process.Pid, map[string][]byte{"": name})) > 0 {
+			t.Error("unlocked: process memory holds a file name that nobody asked for")
 		}
 		if phase == "locked" {
 			if hits := scan(t, cmd.Process.Pid, titles); len(hits) > 0 {

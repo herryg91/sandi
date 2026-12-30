@@ -15,13 +15,31 @@ var ownerMaster = []byte("master")
 type repository struct {
 	mu    sync.Mutex
 	store filestore.Store
+	files filestore.Transfer
 	// The session (research R5, R6, R9): nil box means no vault is open.
 	loc         vault.Location
+	format      vault.Format
 	box         *memseal.Box
 	master      []byte
 	fingerprint [32]byte
 }
 
-func New(store filestore.Store) vault.IRepositoryVault {
-	return &repository{store: store}
+// New takes the store of vault files and the transfer of the ordinary files that secret files come from and go to.
+func New(store filestore.Store, files filestore.Transfer) vault.IRepositoryVault {
+	return &repository{store: store, files: files}
+}
+
+// wireField is one length-prefixed field of a record; the encoder and the decoder walk the same list.
+type wireField struct {
+	// prefix is the size of the length, 2 or 4 bytes.
+	prefix int
+	// text or secret is where the value lives; owner names the secret.
+	text   *string
+	secret *vault.Secret
+	owner  vault.SecretField
+	// min and max count bytes; chars, if set, also limits the characters.
+	min, max int64
+	chars    int
+	// opaque values need no valid UTF-8; a leaf is a file name without a path.
+	opaque, leaf bool
 }

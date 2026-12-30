@@ -12,8 +12,14 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
-// Seal writes a v1 vault file for payload, with a fresh salt and nonce and a fresh KDF run (research R5).
-func Seal(payload, master []byte) ([]byte, error) {
+// Seal writes a vault file of the given version, with a fresh salt and nonce and a fresh KDF run (research R5).
+func Seal(payload, master []byte, version uint16) ([]byte, error) {
+	if version < VersionLogin || version > VersionTyped {
+		return nil, apperror.New(apperror.VaultNewerVersion, "")
+	}
+	if len(payload) > MaxPayload {
+		return nil, apperror.New(apperror.VaultCapacityExceeded, "")
+	}
 	var header [HeaderSize]byte
 	copy(header[:], magic)
 	binary.BigEndian.PutUint16(header[8:], version)

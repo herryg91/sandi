@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -14,47 +13,55 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
-// SaveCopy writes v as "<name> (conflict YYYY-MM-DD HHMM)<ext>" next to the original, never over an existing
+// SaveCopy writes "<name> (conflict YYYY-MM-DD HHMM)<ext>" next to the original, never over an existing
 // file, and the copy becomes the session's file (research R10).
-func (r *repository) SaveCopy(_ context.Context, v vault.Vault) (vault.Location, error) {
+func (r *repository) SaveCopy(_ context.Context, op vault.SaveOperation) (vault.Location, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.box == nil {
 		return "", apperror.New(apperror.VaultLocked, "")
 	}
-	var file []byte
-	err := encodePayload(v, r.box, func(p []byte) error {
-		return r.box.Use(r.master, ownerMaster, func(master []byte) error {
-			var err error
-			file, err = cryptobox.Seal(p, master)
-			return err
-		})
-	})
+	file, err := r.seal(op.Vault, op.Check.Target)
 	if err != nil {
 		return "", err
 	}
+	if !op.Authorize() {
+		return "", context.Canceled
+	}
 	orig := r.store.Name(string(r.loc))
 	ext := filepath.Ext(orig)
-	base := strings.TrimSuffix(orig, ext)
-	stamp := time.Now().Format("2006-01-02 1504")
-	for n := 1; n <= 100; n++ {
-		name := base + " (conflict " + stamp + ")" + ext
-		if n > 1 {
-			name = base + " (conflict " + stamp + " " + strconv.Itoa(n) + ")" + ext
-		}
-		loc := r.store.Sibling(string(r.loc), name)
-		err := r.store.WriteNew(loc, file)
-		if apperror.Is(err, apperror.VaultExists) {
-			continue
-		}
-		if err != nil {
-			return "", err
-		}
-		r.loc = vault.Location(loc)
-		r.fingerprint = sha256.Sum256(file)
-		return r.loc, nil
+	loc, err := r.writeSibling(strings.TrimSuffix(orig, ext)+" (conflict "+time.Now().Format("2006-01-02 1504"), " ", ")"+ext, file)
+	if err != nil {
+		return "", err
 	}
-	return "", apperror.New(apperror.VaultExists, "")
+	r.loc, r.format, r.fingerprint = loc, op.Check.Target, sha256.Sum256(file)
+	return loc, nil
+}
+
+// SaveAsCopy leaves the original alone; the new vault becomes the session's file once it reads back (spec 003 operations.md).
+func (r *repository) SaveAsCopy(_ context.Context, op vault.SaveOperation, to vault.Location) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.box == nil {
+		return apperror.New(apperror.VaultLocked, "")
+	}
+	if !op.Known {
+		if _, err := r.source(op.Check); err != nil {
+			return err
+		}
+	}
+	file, err := r.seal(op.Vault, op.Check.Target)
+	if err != nil {
+		return err
+	}
+	if !op.Authorize() {
+		return context.Canceled
+	}
+	if err := r.store.WriteNew(string(to), file); err != nil {
+		return err
+	}
+	r.loc, r.format, r.fingerprint = to, op.Check.Target, sha256.Sum256(file)
+	return nil
 }
 
 // Reload is "Reload theirs": decrypt the file on disk with the sealed master password, under the same session key.
@@ -64,7 +71,11 @@ func (r *repository) Reload(_ context.Context) (vault.Vault, error) {
 	if r.box == nil {
 		return vault.Vault{}, apperror.New(apperror.VaultLocked, "")
 	}
-	file, err := r.store.Read(string(r.loc))
+	file, err := r.store.Read(string(r.loc), cryptobox.MaxFileSize)
+	if err != nil {
+		return vault.Vault{}, err
+	}
+	h, err := cryptobox.ReadHeader(file)
 	if err != nil {
 		return vault.Vault{}, err
 	}
@@ -75,13 +86,13 @@ func (r *repository) Reload(_ context.Context) (vault.Vault, error) {
 			if err != nil {
 				return err
 			}
-			v, err = decodePayload(p, r.box)
+			v, err = decodePayload(p, r.box, h.Version)
 			return err
 		})
 	})
 	if err != nil {
 		return vault.Vault{}, err
 	}
-	r.fingerprint = sha256.Sum256(file)
+	r.format, r.fingerprint = vault.Format(h.Version), sha256.Sum256(file)
 	return v, nil
 }

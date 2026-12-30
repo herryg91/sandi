@@ -24,7 +24,7 @@ func openFile(t *testing.T, data []byte, pw string) (vault.Vault, error) {
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	repo := vault_repository.New(filestore.Desktop{})
+	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer repo.Close()
 	return repo.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(pw))
 }
@@ -87,7 +87,7 @@ func TestTamper_NewerVersionUntouched(t *testing.T) {
 	repo, loc, dir := newVault(t)
 	path := filepath.Join(dir, "pwd.sandi")
 	f := readFile(t, path)
-	binary.BigEndian.PutUint16(f[8:], 2)
+	binary.BigEndian.PutUint16(f[8:], 3)
 	if err := os.WriteFile(path, f, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +118,7 @@ func TestTamper_Splice(t *testing.T) {
 const timingRounds = 15
 
 // T04 and T17: a wrong password and a tampered file give the same code and message, and cost a full KDF run.
+// The cost is processor time: other packages' tests run on the same machine and stretch the clock's.
 // The three cases run in turn, round by round, and the test compares the median of each round's
 // ratios: a CI runner that slows down for a while slows a whole round alike, and one lucky or
 // unlucky run does not decide the result. The order turns each round, because a run's place in
@@ -133,7 +134,7 @@ func TestTamper_SameErrorSameTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	open := func(path, pw string) error {
-		repo := vault_repository.New(filestore.Desktop{})
+		repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 		defer repo.Close()
 		_, err := repo.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(pw))
 		return err
@@ -155,9 +156,9 @@ func TestTamper_SameErrorSameTime(t *testing.T) {
 		for i := range cases {
 			c := (round + i) % len(cases)
 			debug.FreeOSMemory()
-			start := time.Now()
+			start := cpuTime(t)
 			cases[c]()
-			took[c] = time.Since(start)
+			took[c] = cpuTime(t) - start
 		}
 		early = append(early, float64(took[1])/float64(took[0]))
 		apart = append(apart, float64(took[1])/float64(took[2]))
@@ -185,12 +186,12 @@ func median(xs []float64) float64 {
 func TestReplace_ForeignVault(t *testing.T) {
 	dir := t.TempDir()
 	loc := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.sandi")))
-	attacker := vault_repository.New(filestore.Desktop{})
+	attacker := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	if err := attacker.Create(ctx, loc, []byte("attacker-test-only-password"), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
 	attacker.Close()
-	repo := vault_repository.New(filestore.Desktop{})
+	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	if _, err := repo.Open(ctx, loc, []byte(master)); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
 		t.Errorf("foreign vault: %v", err)
 	}
@@ -201,7 +202,7 @@ func TestReplace_RollbackKnownLimit(t *testing.T) {
 	repo, loc, dir := newVault(t)
 	path := filepath.Join(dir, "pwd.sandi")
 	old := readFile(t, path)
-	if err := repo.Save(ctx, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
+	if err := save(repo, vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, old, 0o600); err != nil {

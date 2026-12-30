@@ -11,6 +11,6 @@ func (u *usecase) Settings(_ context.Context) (vault.Settings, error) {
 	return u.vault.Settings()
 }
 
-func (u *usecase) UpdateSettings(ctx context.Context, s vault.Settings) error {
+func (u *usecase) UpdateSettings(ctx context.Context, s vault.Settings) (vault.SaveOutcome, error) {
 	return u.vault.UpdateSettings(ctx, s)
 }

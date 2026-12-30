@@ -64,6 +64,18 @@ func shortPath(loc vault.Location) string {
 	return p
 }
 
+// fileName is the name of the vault file at loc, as the title and the top bar show it.
+func fileName(loc vault.Location) string {
+	u, err := url.Parse(string(loc))
+	switch {
+	case err != nil:
+		return string(loc)
+	case u.Scheme == "content":
+		return saf.Name(string(loc))
+	}
+	return path.Base(u.Path)
+}
+
 // versionText is the app's version, under Welcome and Unlock; empty, so no space, when it is not known.
 func (a *App) versionText() *Text {
 	if a.cases.Version == "" {
@@ -80,22 +92,28 @@ func (a *App) wipe() {
 		a.cancelBackupScreen()
 		a.cancelBackupScreen = nil
 	}
-	if a.closeBackupPicker != nil {
-		closePicker := a.closeBackupPicker
-		a.closeBackupPicker = nil
+	if a.closePicker != nil {
+		closePicker := a.closePicker
+		a.closePicker = nil
 		closePicker()
 	}
-	for _, e := range a.secrets {
-		e.SetText("")
+	if a.fileForm != 0 {
+		a.cases.Transfer.CloseEditor(a.fileForm)
+		a.fileForm = 0
+	}
+	if a.download != 0 {
+		a.cases.Transfer.Cancel(a.download)
+		a.download = 0
+	}
+	a.screen++
+	for _, s := range a.secrets {
+		s.Wipe()
 	}
 	a.secrets = nil
 	a.dirty = false
 	clear(a.generated)
 	a.generated = nil
-	if a.dialog != nil {
-		a.dialog.Close()
-		a.dialog = nil
-	}
+	a.closeDialog()
 	if a.blink != nil {
 		a.blink.Stop()
 		a.blink = nil
@@ -104,39 +122,110 @@ func (a *App) wipe() {
 
 // locked takes the app to the unlock screen after any lock, noting unsaved work to report after the next unlock.
 func (a *App) locked() {
+	a.session++
+	a.interrupted = a.interrupted || a.saves > 0
 	a.discarded = a.discarded || a.dirty || a.unsaved
-	a.dirty, a.unsaved = false, false
-	a.entries, a.list, a.pane, a.shown = nil, nil, nil, nil
+	a.saves, a.dirty, a.unsaved = 0, false, false
+	a.entries, a.list, a.rows, a.pane, a.shown = nil, nil, nil, nil, nil
 	a.toast.Hide()
 	a.Unlock()
 }
 
-// saved handles the error of a call that saves. kept is true when the change is in memory: either
-// saved, or kept until the vault locks after a failed write (FR-024), with msg to tell the user.
-// A conflict opens its dialog and is not kept until the user chooses (Story 6).
-func (a *App) saved(err error) (msg string, kept bool) {
-	if err == nil {
-		return "", true
+// save runs a call that saves, off the UI thread, while b shows that it runs and takes no more taps.
+// done follows a change that is saved, or kept in memory after a failed write (FR-024); failed follows
+// anything else, with the message, or none when the user said no or a dialog says it. A save the
+// user must decide on opens its dialog first, which then calls done or failed.
+func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(vault.SaveOutcome), failed func(msg string)) {
+	label, screen, session := b.Text, a.screen, a.session
+	b.Disable()
+	b.SetText("Saving…")
+	a.saves++
+	go func() {
+		out, err := run()
+		fyne.Do(func() {
+			if a.session != session {
+				return
+			}
+			a.saves--
+			b.SetText(label)
+			b.Enable()
+			if a.screen != screen {
+				// The user left the screen meanwhile: the result must not take them back.
+				done = func(vault.SaveOutcome) {
+					if a.list != nil {
+						a.search.OnChanged(a.search.Text)
+					}
+				}
+				failed = func(msg string) {
+					if msg != "" {
+						a.notify("Not saved", msg)
+					}
+				}
+			}
+			switch {
+			case out.Upgrade != nil && out.Upgrade.Reason == vault.ReasonFormat:
+				a.Upgrade(*out.Upgrade, done, failed)
+			case out.Upgrade != nil:
+				a.SaveElsewhere(*out.Upgrade, done, failed)
+			case err == nil || out.Retained:
+				a.unsaved = out.Retained
+				// On another screen, dirty is about that screen's own work.
+				if a.screen == screen {
+					a.dirty = false
+				}
+				if out.Moved != "" {
+					a.loc, a.name = out.Moved, fileName(out.Moved)
+				}
+				done(out)
+				switch {
+				case out.Retained:
+					a.notify("Not saved", message(err))
+				case out.Moved != "":
+					a.notify("Saved as a copy", "Your version is now "+a.name+". The other file is unchanged.")
+				case out.Kept != "":
+					a.notify("Vault upgraded", "The vault from before is kept, encrypted, as "+shortPath(out.Kept)+". Older versions of Sandi can open that copy only.")
+				}
+			case apperror.Is(err, apperror.VaultChangedOnDisk):
+				failed("")
+				a.Conflict("")
+			default:
+				failed(message(err))
+			}
+		})
+	}()
+}
+
+// setEnabled lets the user change fields, or stops it while a save of what they hold runs.
+func setEnabled(on bool, fields ...*Entry) {
+	for _, e := range fields {
+		if on {
+			e.Enable()
+		} else {
+			e.Disable()
+		}
 	}
-	var e *apperror.Error
-	if !errors.As(err, &e) {
-		return apperror.Messages[apperror.VaultUnreadable], false
+}
+
+// open shows m in place of the dialog on screen, if any.
+func (a *App) open(m *Modal) {
+	a.closeDialog()
+	a.dialog = m
+	m.Open()
+	a.describe()
+}
+
+// closeDialog closes the dialog on screen, if any.
+func (a *App) closeDialog() {
+	if a.dialog != nil {
+		a.dialog.Close()
+		a.dialog = nil
+		a.describe()
 	}
-	switch e.Code {
-	case apperror.VaultChangedOnDisk:
-		a.Conflict()
-		return "", false
-	case apperror.VaultSaveFailed, apperror.VaultNoWritePermission:
-		a.unsaved = true
-		return e.Msg, true
-	}
-	return e.Msg, false
 }
 
 // notify opens a notice the user must read, such as a save that failed.
 func (a *App) notify(title, msg string) {
-	a.dialog = NewNotice(a.Win, title, msg)
-	a.dialog.Open()
+	a.open(NewNotice(a.Win, title, msg))
 }
 
 // show puts a screen on the window: ground behind it, the screen padding around it, and the
@@ -146,7 +235,8 @@ func (a *App) show(ground color.Color, content fyne.CanvasObject) {
 	if a.mobile {
 		pad = space4
 	}
-	a.Win.SetContent(container.NewStack(canvas.NewRectangle(ground), container.New(inset{pad, pad, pad, pad}, content), a.toast.Layer))
+	a.Win.SetContent(container.NewStack(canvas.NewRectangle(ground), container.New(inset{pad, pad, pad, pad}, content), a.toast.Layer, a.bridge.layer()))
+	a.describe()
 }
 
 // topBar is the unlocked screens' bar: the open vault's name, Settings, and Lock, which is
@@ -157,7 +247,7 @@ func (a *App) topBar() fyne.CanvasObject {
 	vname := container.New(row{gap: space2, grow: name}, container.New(sized{width: 8, height: 8}, dot), name)
 	settings := NewButton("Settings", ButtonText, a.Settings)
 	a.lock = NewButton("Lock", ButtonDefault, a.LockNow)
-	a.lock.Icon = iconLock
+	a.lock.Icon, a.lock.said = iconLock, "Lock"
 	a.countdown()
 	return container.New(row{gap: space1, grow: vname}, vname, settings, a.lock)
 }
@@ -177,14 +267,16 @@ func (a *App) countdown() {
 }
 
 // showPane puts a view in the detail pane on desktop, or full screen with a way back on the phone.
-func (a *App) showPane(view fyne.CanvasObject) {
+func (a *App) showPane(view fyne.CanvasObject) *Page {
 	scroll := NewPage(container.New(inset{ringRoom, ringRoom, ringRoom, ringRoom}, view))
 	if a.mobile || a.pane == nil {
 		back := NewButton("‹ Entries", ButtonText, a.Main)
 		body := container.New(inset{-ringRoom, -ringRoom, -ringRoom, -ringRoom}, scroll)
 		a.show(tok.ground, container.New(column{gap: 14, grow: body}, a.topBar(), container.New(row{}, back), body))
-		return
+		return scroll
 	}
 	a.pane.Objects = []fyne.CanvasObject{scroll}
 	a.pane.Refresh()
+	a.describe()
+	return scroll
 }

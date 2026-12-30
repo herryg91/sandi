@@ -10,7 +10,16 @@ import (
 func FuzzDecodeHeader(f *testing.F) {
 	f.Add([]byte("SANDI\x00\x00\x00"))
 	f.Add(make([]byte, 1120))
+	for _, version := range []byte{0, 1, 2, 3} {
+		file := make([]byte, 1120)
+		copy(file, "SANDI\x00\x00\x00\x00")
+		file[9] = version
+		f.Add(file)
+	}
 	f.Fuzz(func(t *testing.T, data []byte) {
-		_, _ = cryptobox.ReadHeader(data)
+		h, err := cryptobox.ReadHeader(data)
+		if err == nil && (h.Version < cryptobox.VersionLogin || h.Version > cryptobox.VersionTyped) {
+			t.Fatalf("accepted version %d", h.Version)
+		}
 	})
 }

@@ -23,9 +23,14 @@ type fakeVault struct {
 	clipClear time.Duration
 	updated   string
 	deleted   bool
+	upgrade   *vault.UpgradeRequest
+	decided   []bool
+	copyErr   error
+	// other replaces the login that Entry returns.
+	other *vault.Entry
 }
 
-var entry = vault.Entry{ID: vault.EntryID{1}, Title: "GitHub", Username: "sam@example.com", Password: vault.Secret("sealed")}
+var entry = vault.Entry{ID: vault.EntryID{1}, Kind: vault.KindLogin, Title: "GitHub", Username: "sam@example.com", Password: vault.Secret("sealed")}
 
 func (f *fakeVault) Touch() {}
 func (f *fakeVault) Summaries(q string) ([]vault.EntrySummary, error) {
@@ -35,6 +40,9 @@ func (f *fakeVault) Summaries(q string) ([]vault.EntrySummary, error) {
 func (f *fakeVault) Entry(id vault.EntryID) (vault.Entry, error) {
 	if id != entry.ID {
 		return vault.Entry{}, apperror.New(apperror.EntryNotFound, "")
+	}
+	if f.other != nil {
+		return *f.other, nil
 	}
 	return entry, nil
 }
@@ -48,24 +56,36 @@ func (f *fakeVault) Settings() (vault.Settings, error) {
 	s.ClipboardClear = f.clipClear
 	return s, nil
 }
-func (f *fakeVault) UpdateEntry(_ context.Context, id vault.EntryID, in vault.EntryInput) error {
+func (f *fakeVault) UpdateEntry(_ context.Context, id vault.EntryID, in vault.EntryInput) (vault.SaveOutcome, error) {
 	if id != entry.ID {
-		return apperror.New(apperror.EntryNotFound, "")
+		return vault.SaveOutcome{}, apperror.New(apperror.EntryNotFound, "")
 	}
 	f.updated = in.Title
-	return nil
+	return vault.SaveOutcome{}, nil
 }
-func (f *fakeVault) DeleteEntry(_ context.Context, id vault.EntryID) error {
+func (f *fakeVault) DeleteEntry(_ context.Context, id vault.EntryID) (vault.SaveOutcome, error) {
 	if id != entry.ID {
-		return apperror.New(apperror.EntryNotFound, "")
+		return vault.SaveOutcome{}, apperror.New(apperror.EntryNotFound, "")
 	}
 	f.deleted = true
-	return nil
+	return vault.SaveOutcome{}, nil
 }
-func (f *fakeVault) PendingChange() string                            { return f.dropped }
-func (f *fakeVault) ReloadTheirs(context.Context) (string, error)     { return f.dropped, nil }
-func (f *fakeVault) KeepMine(context.Context) error                   { f.keptMine = true; return nil }
-func (f *fakeVault) SaveCopy(context.Context) (vault.Location, error) { return f.copyLoc, nil }
+func (f *fakeVault) PendingChange() string                        { return f.dropped }
+func (f *fakeVault) ReloadTheirs(context.Context) (string, error) { return f.dropped, nil }
+func (f *fakeVault) KeepMine(context.Context) (vault.SaveOutcome, error) {
+	f.keptMine = true
+	return vault.SaveOutcome{Upgrade: f.upgrade}, nil
+}
+func (f *fakeVault) SaveCopy(context.Context) (vault.SaveOutcome, error) {
+	return vault.SaveOutcome{Moved: f.copyLoc, Upgrade: f.upgrade}, nil
+}
+func (f *fakeVault) DecideUpgrade(_ context.Context, id uint64, approve bool) (vault.SaveOutcome, error) {
+	f.decided = append(f.decided, approve)
+	return vault.SaveOutcome{Kept: "kept"}, nil
+}
+func (f *fakeVault) SaveAsCopy(_ context.Context, _ uint64, to vault.Location) (vault.SaveOutcome, error) {
+	return vault.SaveOutcome{Moved: to}, f.copyErr
+}
 
 type fakePref struct{ last string }
 
@@ -73,15 +93,21 @@ func (p *fakePref) LastVault() (string, bool)     { return p.last, p.last != "" 
 func (p *fakePref) SetLastVault(loc string) error { p.last = loc; return nil }
 
 type fakeClip struct {
-	value []byte
-	after time.Duration
+	value     []byte
+	after     time.Duration
+	unguarded bool
+	err       error
 }
 
 func (c *fakeClip) Copy(v []byte, after time.Duration) (time.Time, error) {
+	if c.err != nil {
+		return time.Time{}, c.err
+	}
 	c.value, c.after = bytes.Clone(v), after
 	return time.Now().Add(after), nil
 }
-func (c *fakeClip) Clear() {}
+func (c *fakeClip) Clear()        {}
+func (c *fakeClip) Guarded() bool { return !c.unguarded }
 
 func TestCopy(t *testing.T) {
 	fv := &fakeVault{clipClear: 10 * time.Second}
@@ -109,7 +135,7 @@ func TestListAndEntry(t *testing.T) {
 		t.Errorf("list: %v %q", err, fv.query)
 	}
 	v, err := u.Entry(ctx, entry.ID)
-	if err != nil || !v.HasPassword || string(v.Notes) != "fake-notes" || v.Summary.Title != "GitHub" {
+	if err != nil || !v.CanReveal || string(v.Notes) != "fake-notes" || v.Summary.Title != "GitHub" {
 		t.Errorf("entry: %+v %v", v, err)
 	}
 	if pw, err := u.RevealPassword(ctx, entry.ID); err != nil || string(pw) != "fake-password" {
@@ -142,7 +168,7 @@ func TestResolveConflict(t *testing.T) {
 		t.Errorf("keep mine: %v", err)
 	}
 	r, err := u.ResolveConflict(ctx, safekeeping.ConflictSaveCopy)
-	if err != nil || r.Copy == nil || pref.last != string(fv.copyLoc) {
+	if err != nil || r.Moved == "" || pref.last != string(fv.copyLoc) {
 		t.Errorf("save copy: %+v %v, last %q", r, err, pref.last)
 	}
 	if _, err := u.ResolveConflict(ctx, "other"); err == nil {
@@ -153,13 +179,13 @@ func TestResolveConflict(t *testing.T) {
 func TestUpdateAndDelete(t *testing.T) {
 	fv := &fakeVault{}
 	u := safekeeping.New(fv, &fakePref{}, &fakeClip{})
-	if err := u.UpdateEntry(ctx, entry.ID, vault.EntryInput{Title: "GitHub work"}); err != nil || fv.updated != "GitHub work" {
+	if _, err := u.UpdateEntry(ctx, entry.ID, vault.EntryInput{Kind: vault.KindLogin, Title: "GitHub work"}); err != nil || fv.updated != "GitHub work" {
 		t.Errorf("update: %v %q", err, fv.updated)
 	}
-	if err := u.DeleteEntry(ctx, entry.ID); err != nil || !fv.deleted {
+	if _, err := u.DeleteEntry(ctx, entry.ID); err != nil || !fv.deleted {
 		t.Errorf("delete: %v", err)
 	}
-	if err := u.DeleteEntry(ctx, vault.EntryID{9}); !apperror.Is(err, apperror.EntryNotFound) {
+	if _, err := u.DeleteEntry(ctx, vault.EntryID{9}); !apperror.Is(err, apperror.EntryNotFound) {
 		t.Errorf("delete a missing entry: %v", err)
 	}
 }
