@@ -46,6 +46,42 @@ devices. Keep a separate folder for downloads. Use a plain-text editor with
 automatic formatting and newline insertion disabled. Compare two files with
 `cmp` on macOS/Linux or `fc.exe /b` on Windows. Exit code 0 means exact equality.
 
+### Previous-release sample
+
+Keep `legacy.sandi` for the original fixture checks. In a separate test folder,
+use the previous-release app offline to create `optional-v1.sandi` with a
+disposable test master and these fictional entries. Leave blank cells empty.
+
+| Title | Website | Username | Password |
+| --- | --- | --- | --- |
+| Demo Portal | https://example.com | demo | Demo-Only-123 |
+| Demo Application | | | Demo-Only-456 |
+| Demo Empty | | | |
+
+Record the app version and settings. Reopen in the old app, then work on a
+duplicate. Edit only Demo Portal in the new app and reopen in both versions.
+Check the other entries, empty fields and settings. Repeat after upgrade
+using the retained v1 copy in the old app. Keep the generated vault and
+test master out of Git. Never regenerate the committed fixture.
+
+### Android clipboard feasibility
+
+Before implementing Secret Text copy, use a disposable profile and synthetic
+values on each supported Android version. Use an isolated probe for proposed
+ownership checks. Observe the system clipboard from a separate foreground
+test app without bringing Sandi back first. Repeat with the integrated build.
+
+| Scenario | Required observation |
+| --- | --- |
+| Copy, then switch apps for 30 seconds | An unchanged sensitive clip clears by its configured deadline. Exercise both 10 and 30 seconds. |
+| Copy, then lock before expiry | The unchanged clip clears on lock. Test manual and background lock. |
+| Replace the clip before timer, lock or quit | The replacement survives, including an identical value copied by another owner. |
+| Quit with an unchanged copy | The owned clip clears on quit. |
+
+Record Android version, deadline, observed time, denied reads and pass/fail
+without recording clipboard content. Missing evidence blocks the copy path
+and release. A cleanup on return cannot turn a missed deadline into a pass.
+
 ## 2. Run the implementation checks
 
 Write failing version, compatibility and boundary tests before the corresponding
@@ -101,6 +137,13 @@ The checks below require test harnesses, not edits to personal files.
   impossible lengths, duplicate IDs and invalid padding. Reject with the
   specified errors and no partially populated vault. Exercise fuzz targets
   for both codecs. Verify ownership isolation and inaccessible bodies after lock.
+- For v1 Login edits, settings, Keep mine, upgrades and v2 saves, interrupt
+  each publication step. Recover an intact old or new revision. With rename
+  denied assert zero in-place rewrites and an unchanged original. Without a
+  conflict choose Save as a copy. Test picker cancel, stale callback, collision,
+  failed write, read-back mismatch and success in another folder. Only verified
+  success switches the active and remembered location. Check the draft after
+  cancellation and failure, and open the original in the old app for v1.
 - Exactly 10,000 entries and one too many, exact padded capacity and one raw
   byte beyond, plus a replacement freeing capacity. Verify both save paths and
   SaveCopy. Simulate full storage, interrupted backup, unsupported rename,
@@ -110,17 +153,25 @@ The checks below require test harnesses, not edits to personal files.
   selectors, unsafe names, existing links, concurrent creation, Android
   auto-renaming, failed sync/close and uncertain cleanup. Confirm no accidental
   target writes, plaintext staging, unauthorized output or false success.
-- Test clipboard replacement before expiry and during backgrounding, after
-  30 seconds away, on return while locked and on quit. Record denied reads and
-  check actual system contents from a separate foreground test app. A missed
-  deadline or clearing someone else's content fails the corresponding gate.
+- Reject an oversized first upload and check that Save is disabled. Then
+  select a valid file, reject a larger one and save. Reopen and compare with
+  the valid file. On edit, repeat without a staged selection and verify the
+  original survives a title change.
+- Lock before creation, after exclusive creation before the first byte and
+  after a partial write. The first two cases must leave zero files. Inject
+  failed removal and identity changes. Preserve unrelated files, require a
+  generic warning on uncertain cleanup and never show success. An unverified
+  pre-write cleanup fails acceptance even when the warning works.
+- Repeat the [clipboard checks](#android-clipboard-feasibility) and verify
+  that returning while locked cannot clear a replacement.
 
 ## 5. Record outcomes
 
 - **SC-001** Observe one first-time user per platform choosing and saving all
   three kinds unaided. Capture only pass/fail and issues, never secret content.
 - **SC-002–003** Require byte equality on all valid round trips, zero lost or
-  partial entries on rejection and zero files for cancelled or unverified requests.
+  partial entries on rejection and zero files on cancellation before confirmation,
+  failed authorization or lock before the first byte.
 - **SC-004** Check every released fixture and prior-version recovery. Extend
   `BenchmarkSearch1000` with 800 logins, 150 short texts and 50 small files.
   Measure 100 searches including no-match and multiword queries from query

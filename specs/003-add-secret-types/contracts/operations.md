@@ -14,6 +14,7 @@ carry data or opaque request IDs, never a domain object with callable methods.
 | safekeeping · ListEntries / Entry | Query or entry ID → summaries or view | Return minimum projections from the [model](../data-model.md). File details can request name and size, never its body. |
 | safekeeping · AddEntry / UpdateEntry / DeleteEntry | Validated entry input or confirmed delete ID → saved result, pending upgrade or error | Domain validates the kind, identity, field limits and draft ownership. Prepare an immutable candidate. Repository preflights encoded size and version. Use the same policy for setting saves. |
 | safekeeping · DecideUpgrade | Request ID and decision → commit result or return to caller | Reject replay and stale approval. Bind to the frozen action including conflict choice. Refusal performs zero writes. |
+| safekeeping · SaveAsCopy | Pending request ID and selected new location or Cancel → verified location or stopped | Allow a blocked save outside Conflict. Consume once. Keep the original unchanged and switch only on verified success. |
 | safekeeping · ResolveConflict | Reload, Keep mine or Save copy → active location or renewed prompt | Respect the [version matrix](vault-format.md#version-selection-and-migration). Update last-used location only after successful copy. |
 | safekeeping · Reveal / Copy | Entry ID and field → temporary bytes for reveal or clipboard deadline for copy | Login allows password reveal/copy and username copy. Text allows full text reveal/copy. Notes are for display/edit only. Reject unknown fields, absent values and all File body access. No clipboard call on rejection. |
 | transfer · BeginUpload / FinishUpload | Editor and optional existing ID → selection ID. Selection ID and transient source → draft ID, display name and size | Reject callbacks after cancellation, newer selection or session change. Replace only after full validation. No saved mutation. |
@@ -27,9 +28,30 @@ safekeeping, setting and backup. Domain interfaces accept context, values and
 cancellable operations. Repository owns sealing, format choice, the authenticated
 source revision and adapters. No sibling usecase calls or extra forwarding tier.
 
+## Save as a copy
+
+When safe publication or required recovery is unavailable, stop before
+replacing the original. Offer a new, independent save with its own single-use
+`UpgradeRequest` for the frozen candidate, even if both versions are equal.
+The user can decline or select another folder and unused vault name.
+Explain compatibility before consent to create v2 from v1. Keep the existing
+conflict action `SaveCopy` for a sibling in a safe folder. Neither action is a
+dated backup or a plaintext download.
+
+On confirmation, consume the request, validate generation and revision,
+recheck the source fingerprint and enter Conflict on change. Reject aliases,
+collisions and unsupported storage. The repository's `SaveAsCopy` must
+exclusively create the encrypted candidate at the chosen location, flush,
+close and compare a bounded read-back against the expected ciphertext
+fingerprint. Recheck the session before installing the verified location,
+version and fingerprint together. Only then remember the new vault.
+Cancel or failure leaves the original location active and restores the
+draft in the same live editor. Lock invalidates the picker and draft.
+Never retry an uncertain write automatically.
+
 ## Repository and local I/O
 
-- **Session** Extend Create, Open, Reload, Save, SaveOver and SaveCopy with
+- **Session** Extend Create, Open, Reload, Save, SaveOver, SaveCopy and SaveAsCopy with
   explicit version dispatch. Record the successful version and fingerprint
   together. Close clears both. Use the existing comparison policy for saved
   fingerprints, master verification and ownership checks. Verify the fresh
@@ -84,13 +106,17 @@ source revision and adapters. No sibling usecase calls or extra forwarding tier.
 2. Serialize the final live claim with lock invalidation. One caller consumes
    the token. Check cancellation immediately before exclusive creation and
    again before the first byte. A lock before writing must leave no file.
-   Test the gap after creation by removing only the owned empty result.
+   If creation won the race, close the handle, remove only the owned empty
+   result and verify its absence. Lost identity, refused removal or unverified
+   absence yields `DOWNLOAD_UNCERTAIN` and fails the zero-file acceptance
+   check. An error warning alone cannot satisfy this check.
 3. Hold neither the vault nor repository mutex across a picker, user prompt
    or transfer I/O. Do not call back into the domain while holding a repository
    mutex or box lease. Open only the authorized body into a bounded wipeable
    buffer, release the box lease, write in cancellable chunks and wipe on every
    exit. Lock cancels and closes in-flight handles, prevents further writes
-   and drops UI immediately. Bytes already written cannot be recalled.
+   and drops UI immediately. After the first byte, attempt removal of the
+   owned partial copy. If cleanup is uncertain, warn without identifying it.
 4. For vault saves prepare sealed candidates under the session lock, perform
    expensive work outside the UI thread and check generation before publication.
    Lock cancels uncommitted work. A journal already committing must settle
@@ -111,7 +137,7 @@ URI, secret, size of rejected content or password into diagnostics.
 | `ENTRY_SECRET_REQUIRED` / `ENTRY_SECRET_TOO_LARGE` | Require content or show the applicable KB limit. Keep the form. |
 | `ENTRY_FILE_UNREADABLE` | Choose another complete local file. Preserve any prior draft. |
 | `VAULT_CAPACITY_EXCEEDED` | Explain the whole vault limit. No candidate accepted. |
-| `VAULT_UPGRADE_BACKUP_FAILED` | Original unchanged. Choose supported storage or resolve space and retry. |
+| `VAULT_UNSAFE_STORAGE` / `VAULT_UPGRADE_BACKUP_FAILED` | Original unchanged. Cancel or choose Save as a copy in another folder. |
 | `DOWNLOAD_PASSWORD_INVALID` | Ask for fresh verification. No output. |
 | `DOWNLOAD_TARGET_INVALID` / `DOWNLOAD_EXISTS` | Choose a different safe name or location and reauthorize. |
 | `DOWNLOAD_FAILED` / `DOWNLOAD_UNCERTAIN` | Distinguish verified cleanup from possible partial output. Check destination before retrying. |

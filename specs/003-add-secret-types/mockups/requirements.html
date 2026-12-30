@@ -34,6 +34,7 @@ aside{padding:16px 12px}article{padding:22px;background:var(--raised);min-width:
 .frame button,.box{border-color:var(--line-strong);border-radius:var(--radius-md)}
 .frame button:hover{color:var(--key-text);border-color:var(--key)}
 .frame .action,.frame .action:hover{background:var(--key);color:var(--on-key);border-color:var(--key)}
+.frame button:disabled{opacity:.5;cursor:not-allowed}
 .frame .link{border:0;padding:4px;color:var(--key-text)}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .frame button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
@@ -139,7 +140,9 @@ function content(){
  const edit=scene==='Edit',details=scene==='Details',error=scene==='Too large'
  const mask='••••••••••••',value=type===0?(generated?'Demo-Generated-456':'Demo-Only-123'):'DEMO-01\n\n  DEMO-02\n',secret=shown?value:mask
  if(scene==='Locked')return '<h2>Vault locked</h2><p class="warn">Revealed text and pending changes are cleared.</p>'+primary('Unlock demo','List')
- if(scene==='Upgrade')return '<h2>Upgrade this vault?</h2><p class="warn">Older versions of Sandi cannot open the upgraded vault.</p><p>We’ll keep an encrypted backup that opens in your previous version.</p>'+buttons(button('Cancel','Edit')+primary('Upgrade and save','Details'))
+ if(scene==='Upgrade')return '<h2>Upgrade this vault?</h2><p class="warn">Older versions of Sandi cannot open the upgraded vault.</p><p>We’ll keep an encrypted backup that opens in your previous version.</p>'+buttons(button('Cancel','Resume')+primary('Upgrade and save','Details'))
+ if(scene==='Save blocked')return '<h2>Unable to upgrade this vault</h2><p class="warn">This location doesn’t support safe vault upgrades.</p><p>You can save an upgraded copy in another location. Your original vault will remain unchanged.</p><p class="hint">Older versions of Sandi cannot open the new copy.</p>'+buttons(button('Cancel','Resume')+primary('Save as a copy','Vault folder'))
+ if(scene==='Vault folder')return '<h2>Save as a copy</h2>'+field('New folder','Documents / Personal')+field('New vault','Demo copy.sandi')+'<p class="hint">Sandi will open the encrypted copy after checking it. The original stays in its current folder.</p>'+buttons(button('Cancel','Resume')+primary('Save copy','Copied'))
  if(scene==='Download')return '<h2>Download file?</h2><p class="warn">Anyone with access to this copy can read it without your vault password.</p><p>'+file+'</p>'+field('Re-enter master password','••••••••••••')+buttons(button('Cancel','Details')+primary('Choose location','Location'))
  if(scene==='Location')return '<h2>Download a copy</h2>'+field('New local file','demo-key.bin')+'<p class="hint">Choose an unused name. Existing files stay intact.</p>'+buttons(button('Cancel','Details')+primary('Download','Done'))
  if(details)return `<div class="type-name">${icon(kinds[type])}${types[type]}</div><h2>${titles[type]}</h2>`+
@@ -153,7 +156,7 @@ function content(){
  if(type===0)html+='<div class="login-fields"><div>'+field('Website','<span class="hint">Optional</span>')+'</div><div>'+field('Username / ID','demo-user')+'</div></div>'
  if(type===2){
    html+='<div class="label">File · 1 byte to 256 KB</div>'
-   if(error)html+='<div class="error">This file exceeds 256 KB. Choose a smaller file.</div>'
+   if(error)html+='<div role="alert" class="error">File exceeds the 256 KB limit. '+(uploaded?'Your previous selection is unchanged.':'Choose a smaller file.')+'</div>'
    const selected=edit||uploaded
    html+='<div class="box row between">'+(selected?file:'No file selected')+link(icon('upload')+(selected?'Upload new file':'Upload file'),'File')+'</div><p class="hint">Save stores a copy in this vault. The original stays on your device.</p>'
  }else{
@@ -164,10 +167,10 @@ function content(){
    ${type?'':action('wand','Generate','Generate')}</div>`
    if(empty||type)html+='<small class="hint">'+(empty?'Leave empty to keep the current value.':'Enter adds a line · 64 KB maximum')+'</small>'
  }
- return html+field('Notes','')+buttons(button('Cancel',edit?'Details':'List')+(type===2&&!edit&&!uploaded?'':primary('Save','Details')))
+ return html+field('Notes','')+buttons(button('Cancel',edit?'Details':'List')+(type===2&&!edit&&!uploaded?'<button class="action" disabled>Save</button>':primary('Save','Details')))
 }
 function render(){
- document.getElementById('scenes').innerHTML='<b>Preview</b>'+['List','Add','Details','Edit','Too large','Download','Upgrade'].map(s=>button(s,s,'',s===scene)).join('')
+ document.getElementById('scenes').innerHTML='<b>Preview</b>'+['List','Add','Details','Edit','Too large','Download','Upgrade','Save blocked'].map(s=>button(s,s,'',s===scene)).join('')
  document.getElementById('story').innerHTML='<h2>'+stories[type][0]+'</h2><p>'+stories[type][1]+'</p>'
  for(const device of ['desktop','phone']){
    const locked=scene==='Locked',phone=device==='phone'
@@ -188,6 +191,13 @@ document.addEventListener('click',e=>{
  if(go==='Show')shown=!shown
  else if(go.startsWith('copy'))notice=(go==='copy1'?'Secret text':'Password')+' copied. Clears in 30 s.'
  else if(go==='Generate'){generated=true;notice='Sample password generated.'}
+ else if(go==='Upgrade'||go==='Save blocked'){
+   if(!uploaded)draftTitle=titles[2]
+   type=2;uploaded=true;shown=false;scene=go
+ }
+ else if(go==='Vault folder')scene=go
+ else if(go==='Resume')scene='Add'
+ else if(go==='Too large'){if(type!==2)draftTitle='';type=2;shown=false;scene=go}
  else{
    shown=false
    generated=false
@@ -196,9 +206,10 @@ document.addEventListener('click',e=>{
    if(go.startsWith('type')||go.startsWith('view')){type=Number(go.slice(-1));scene=go.startsWith('view')?'Details':'Add'}
    else if(go==='New'){type=0;scene='Add'}
    else if(go==='Done'){scene='Details';notice='File downloaded to this device.'}
+   else if(go==='Copied'){scene='Details';notice='Verified copy opened. Original vault unchanged.'}
    else if(go==='Deleted'){scene='List';notice='Deletion preview complete. Demo entries restored.'}
    else if(go==='File'){scene=scene==='Edit'?'Edit':'Add';notice='Sample file selected. Save to add it to the vault.'}
-   else{scene=go;if(['Too large','Download'].includes(go))type=2;if(go==='Upgrade')type=0}
+   else{scene=go;if(go==='Download')type=2}
  }
  const target=e.target.closest('.frame, #scenes')
  render()

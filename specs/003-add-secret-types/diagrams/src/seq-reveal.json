@@ -150,7 +150,7 @@
       "title": "Disclosure boundaries",
       "items": [
         "Leaving details hides text. Only lock ends the session.",
-        "The timer clears unchanged content. Retry an overdue check if Android denies access."
+        "Clear only an unchanged copy at expiry, lock or quit. Late cleanup fails the release check."
       ]
     }
   ]

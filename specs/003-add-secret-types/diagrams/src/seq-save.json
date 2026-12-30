@@ -62,14 +62,14 @@
       "id": "m3",
       "from": "v",
       "to": "repo",
-      "label": "Check target size",
+      "label": "Check size and storage",
       "y": 252
     },
     {
       "id": "m4",
       "from": "repo",
       "to": "v",
-      "label": "Version and fit or stop",
+      "label": "Fit, copy only or stop",
       "y": 288,
       "variant": "return"
     },
@@ -77,7 +77,7 @@
       "id": "m5",
       "from": "v",
       "to": "uc",
-      "label": "If upgrade, request consent",
+      "label": "Request a decision",
       "y": 324,
       "variant": "security"
     },
@@ -85,7 +85,7 @@
       "id": "prompt",
       "from": "uc",
       "to": "ui",
-      "label": "Explain compatibility",
+      "label": "Offer upgrade or copy",
       "variant": "return",
       "y": 360
     },
@@ -93,7 +93,7 @@
       "id": "m6",
       "from": "ui",
       "to": "uc",
-      "label": "Approve or cancel",
+      "label": "Approve, pick or cancel",
       "y": 396
     },
     {
@@ -130,7 +130,7 @@
       "id": "m11",
       "from": "repo",
       "to": "io",
-      "label": "Upgrade only · retain v1",
+      "label": "Before upgrade · keep v1",
       "y": 576
     },
     {
@@ -145,7 +145,7 @@
       "id": "m13",
       "from": "repo",
       "to": "io",
-      "label": "Recheck and publish",
+      "label": "Publish or create copy",
       "y": 648,
       "variant": "emphasis"
     },
@@ -153,7 +153,7 @@
       "id": "m14",
       "from": "io",
       "to": "repo",
-      "label": "Result and backup",
+      "label": "Verify saved revision",
       "y": 684,
       "variant": "return"
     },
@@ -187,8 +187,9 @@
       "dot": "amber",
       "title": "Upgrade guard",
       "items": [
-        "Declining leaves the source untouched. A changed revision enters conflict.",
-        "Save uses fresh salt and nonce and retains the normal rotating backup."
+        "All versions require safe rename. Before replacing v1, verify its independent backup.",
+        "If storage is unsafe, choose another folder. Switch only after verifying the new encrypted copy.",
+        "Cancel or failure keeps the draft and original. A changed source enters conflict."
       ]
     }
   ]

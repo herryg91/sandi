@@ -8026,8 +8026,8 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
           <h3>Lock or cancel</h3>
         </div>
         <ul>
-          <li>Before creation, stop with no file. After creation, cancel further chunks and check cleanup.</li>
-          <li>No plaintext staging. Warn if a partial file may remain.</li>
+          <li>Lock before the first byte must leave no file. Remove only the owned empty output.</li>
+          <li>After writing starts, stop and clean up. Warn if any output may remain.</li>
         </ul>
       </div>
     </div>

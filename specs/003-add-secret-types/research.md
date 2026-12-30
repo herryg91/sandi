@@ -42,8 +42,10 @@ differ in fingerprint checks. [SaveCopy and Reload](../../internal/domain/vault/
 also encode or decode. A routine [backup](../../internal/domain/vault/repository/vault_repository/backup.go)
 copies the saved ciphertext unchanged. It cannot stand in for format negotiation.
 [Android Journal](../../internal/pkg/filestore/journal.go) has an in-place fallback.
-For upgrades require rename support and exact returned names. On unsupported storage
-offer a new verified copy in a supported location. Keep the v1 source intact.
+Remove this fallback for v1 edits, settings, conflict saves, upgrades and v2.
+Require rename support and exact returned names. The existing conflict copy
+uses a sibling. For unsafe storage use [SaveAsCopy](contracts/operations.md#save-as-a-copy)
+to select a supported location without requiring a conflict. Keep the source intact.
 
 **Alternatives considered** A rotating `.bak` alone disappears on the next save.
 The Android backup action targets a different location. Rewriting in place can
@@ -130,9 +132,10 @@ belongs in an accessible label.
 
 **Decision** Guard clipboard clearing by ownership and deadline on all platforms.
 Android must stop clearing blindly. Use sensitive ClipData with a unique per-copy
-identifier and generation. Check the live identifier and contents when available,
-retry overdue cleanup at the first permitted focus if the OS denies inspection.
-After lock retain only non-secret ownership and expiry metadata.
+identifier and generation. Verify unchanged content before clearing. Test
+feasibility before implementing Secret Text copy. Treat overdue cleanup on
+return as recovery after a failed check. After lock retain only non-secret
+ownership and expiry metadata. Never clear on a marker alone.
 
 **Rationale** [Android Clear](../../internal/pkg/clipboard/android.go) currently
 clears unconditionally. [Android 10 clipboard restrictions](https://developer.android.com/about/versions/10/privacy/changes#clipboard-data)

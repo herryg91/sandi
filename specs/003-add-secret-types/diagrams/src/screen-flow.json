@@ -28,6 +28,10 @@
       "label": "Download"
     },
     {
+      "id": "copy",
+      "label": "Vault copy"
+    },
+    {
       "id": "EX",
       "label": "Exit",
       "variant": "exception"
@@ -102,6 +106,34 @@
       "lane": "file",
       "label": "Secret File details",
       "sublabel": "Download confirmed",
+      "type": "frontend"
+    },
+    {
+      "id": "blocked",
+      "lane": "copy",
+      "label": "Save blocked",
+      "sublabel": "Unsafe storage",
+      "type": "security"
+    },
+    {
+      "id": "folder",
+      "lane": "copy",
+      "label": "Choose folder",
+      "sublabel": "New vault location",
+      "type": "external"
+    },
+    {
+      "id": "opened",
+      "lane": "copy",
+      "label": "Open verified copy",
+      "sublabel": "Original kept",
+      "type": "frontend"
+    },
+    {
+      "id": "resume",
+      "lane": "EX",
+      "label": "Return to draft",
+      "sublabel": "No location change",
       "type": "frontend"
     },
     {
@@ -182,6 +214,23 @@
       "label": "Incorrect",
       "variant": "security",
       "role": "error"
+    },
+    {
+      "from": "blocked",
+      "to": "folder",
+      "label": "Save as a copy"
+    },
+    {
+      "from": "folder",
+      "to": "opened",
+      "label": "Verified"
+    },
+    {
+      "from": "folder",
+      "to": "resume",
+      "label": "Cancel or fail",
+      "role": "error",
+      "variant": "security"
     }
   ]
 }

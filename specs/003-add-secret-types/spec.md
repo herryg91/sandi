@@ -72,14 +72,21 @@ only a copy of the vault on another device. Download the sample and compare ever
    size and contents together only after Save.
 3. **Given** a new entry or replacement, **when** I choose an empty, unreadable
    or oversized file, **then** I see why it failed and can choose again.
-   Cancelling the picker or rejecting the choice preserves the previous selection.
+   Cancelling or rejecting a choice keeps the last valid selection available
+   for Save. Without a valid selection, a new entry keeps Save disabled.
+   On edit without a valid replacement, I can still save other changes
+   and keep the stored file.
 4. **Given** a saved file, **when** I choose Download, **then** I see a warning
    that the copy will be outside vault protection. After I re-enter the correct
    master password and confirm a new destination, I get the original bytes.
    I can cancel until I confirm the destination.
 5. **Given** the download warning, **when** I cancel, enter a wrong password or
-   the vault locks before writing, **then** no copy is created. A later attempt
+   the vault locks before file creation, **then** no copy is created. A later attempt
    requires a fresh confirmation.
+6. **Given** a download has created an empty file, **when** the vault locks
+   before the first byte, **then** that empty file must be removed. After
+   writing starts, stop and clean up the incomplete copy. Warn me if any
+   output may remain. Never report a failed cleanup as success.
 
 ---
 
@@ -119,6 +126,12 @@ the other entries and settings with the originals.
 6. **Given** a mixed list, **when** I scan the rows, **then** each title
    has a type icon to its left and no second line repeating the type. I can
    confirm the type by opening details or using a screen reader.
+7. **Given** my current folder cannot safely save the vault, **when** I
+   choose **Save as a copy**, **then** I can select a different folder
+   without a conflict. Sandi opens the new encrypted vault only after
+   verification. Cancel or failure keeps the current location and my
+   unlocked draft. The original stays untouched. A v1 original still opens
+   in the old app.
 
 ### Edge Cases
 
@@ -185,6 +198,10 @@ the other entries and settings with the originals.
   when no type was recorded. A required upgrade MUST explain older app access,
   require consent on save and preserve an encrypted pre-upgrade backup. If the
   backup cannot be kept, the upgrade MUST stop without replacing the original.
+  Every version MUST be saved atomically. If the current location cannot
+  support a safe save, offer **Save as a copy** in another folder. Explain
+  older app access before creating an upgraded copy. A separate copy MUST
+  use a new file. Switch vaults only after verifying the copy.
 
 ### Key Entities
 
@@ -207,8 +224,8 @@ the other entries and settings with the originals.
   desktop to Android and back using only an encrypted vault copy.
 - **SC-003** Across all empty, one-byte-over-limit, over-capacity and failed
   replacement tests, zero entries are partially saved or lost. Every download
-  cancelled before destination confirmation or denied authorization produces
-  zero files.
+  cancelled before destination confirmation, denied authorization or locked
+  before the first byte leaves zero files. An unverified cleanup fails this check.
 - **SC-004** Every previous-release sample opens with all original fields and
   settings intact. In every upgrade test, the old app can open the retained
   original or backup. A mixed vault of 1,000 entries returns search results in

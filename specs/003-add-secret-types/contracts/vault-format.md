@@ -82,6 +82,7 @@ only in their final form.
 | Save Login or settings on v1 | v1 while all records still fit its schema |
 | First non-login save on v1 | Prompt before writing. Decline leaves the original untouched. Approval permits exactly this operation. |
 | Any later save from v2 | v2 even after deleting the last non-login |
+| Unsafe storage for either version | Stop the save. Offer [Save as a copy](operations.md#save-as-a-copy) in another folder. Use the same target version rules and leave the original intact. |
 | Conflict | Reload adopts theirs. A new copy uses the candidate's target version and retains the source. Keep mine must also check the actual target version. Never silently downgrade a competing v2 vault. |
 
 When replacing v1 with v2, create a unique encrypted sibling such as
@@ -99,8 +100,12 @@ explicit consent and leave the target untouched. If a v1 session's original
 has already disappeared, do not claim to have archived it. A separate copy
 creates a new vault and never upgrades a missing source in place.
 
-Reuse the desktop atomic replace and Android recoverable rename journal
-with exact-name checks. Disallow the in-place Android rewrite fallback for
-v2 writes and upgrades. If publication is uncertain after interruption,
+For **every** save, including v1 Login edits, settings, Keep mine and
+upgrades, check storage capabilities before touching existing files.
+Write a temporary encrypted file in the same folder, flush and publish by
+atomic replacement on desktop or the recoverable Android rename journal
+with exact-name checks. Never rewrite an existing vault in place. Require
+the same safe storage capabilities for new working copies. If publication
+is uncertain after interruption,
 inspect and recover a complete authenticated revision before retry. Keep
 the independent v1 copy. No automatic second add or download.

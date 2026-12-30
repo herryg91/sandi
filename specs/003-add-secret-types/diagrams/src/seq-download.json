@@ -174,8 +174,8 @@
       "dot": "amber",
       "title": "Lock or cancel",
       "items": [
-        "Before creation, stop with no file. After creation, cancel further chunks and check cleanup.",
-        "No plaintext staging. Warn if a partial file may remain."
+        "Lock before the first byte must leave no file. Remove only the owned empty output.",
+        "After writing starts, stop and clean up. Warn if any output may remain."
       ]
     }
   ]

@@ -2,7 +2,7 @@
 
 **Branch** `feat/add-secret-types` · **Date** 2026-12-30 · **Spec Kit feature** `003-add-secret-types`
 
-**Input** [Approved requirements](spec.md) at `9ed3b41` · [Desktop and Android preview](mockups/requirements.html)
+**Input** [Approved requirements](spec.md) · [Desktop and Android preview](mockups/requirements.html)
 
 ## Summary
 
@@ -15,6 +15,7 @@ existing Login-only vaults until the user chooses to save the first new kind.
 | --- | --- | --- |
 | Typed entries | Title comes first. An icon identifies each type. Only relevant actions appear. | [UI contract](contracts/ui.md) and [data model](data-model.md) |
 | Versioned save | Reading an old vault never upgrades it. Approval creates a separate encrypted recovery copy before replacement. | [Format contract](contracts/vault-format.md) |
+| Save as a copy | When safe saving is unavailable, choose a different folder. Only a verified encrypted copy becomes active. | [Copy operation](contracts/operations.md#save-as-a-copy) |
 | Upload file | A validated local snapshot survives removal of the original. | [Transfer operations](contracts/operations.md) |
 | Download | Each new copy needs a warning, fresh master password and confirmed unused destination. | [Download sequence](diagrams/seq-download.html) |
 
@@ -58,12 +59,15 @@ editor lifetime. Use existing cryptographic primitives and parameters unchanged.
 
 ### Phase 1 · Integration order
 
-1. **Protect existing vaults.** Freeze the v1 fixture, write failing compatibility
+1. **Check platform support and protect existing vaults.** Run the early
+   [Android clipboard checks](quickstart.md#android-clipboard-feasibility).
+   Freeze the v1 fixture, prepare a separate old-app sample, write failing compatibility
    and codec tests, add strict v1/v2 dispatch, bounded reads and size preflight.
    Introduce explicit type and owner checks before enabling any new form.
 2. **Make the transition recoverable.** Connect version selection to normal
-   saves, settings, conflict handling and recovery. Exercise decline, interrupted
-   publication and failed backup before enabling v2 writes to existing vaults.
+   saves, settings, conflict handling and recovery. Require atomic publication
+   for v1 and v2. Exercise decline, interrupted publication, failed backup
+   and Save as a copy without a conflict before enabling replacement.
 3. **Connect the editor.** Bind the list, detail and form projections. Preserve
    login actions, add Secret Text and protect IME, clipboard and accessibility
    boundaries. Validate Unicode and long-line behavior on native platforms.
@@ -87,7 +91,7 @@ required before release. No exceptions requested.
 | III · Untrusted storage | Encrypt all metadata | Pass. No new public header fields. Authenticate before exposing records. No side files holding decrypted data. |
 | IV · Cryptography | Keep approved suite | Pass. Existing Argon2id, XChaCha20-Poly1305, bound header, fresh random salt and nonce and sealed field owners. |
 | V · Durability | Explicit upgrade and download | Pass by design. Exact size preflight, independent verified v1 recovery, conflict recheck, atomic publication, fresh proof and no overwrite. |
-| VI · Runtime | Mask, wipe and lock | Pass by design. [String register](contracts/ui.md#unavoidable-string-boundaries), immediate invalidation, sensitive clips and ownership checks. Android deadline verification remains a release gate. |
+| VI · Runtime | Mask, wipe and lock | Require the [string register](contracts/ui.md#unavoidable-string-boundaries), immediate invalidation, sensitive clips and ownership checks. Android clipboard feasibility is pending device evidence. |
 | VII · Tests | Test-first format work | Pass. [Validation guide](quickstart.md) requires failures first, compatibility, tamper, crash, race, fake and headless cases. |
 | VIII · Layers | One usecase per action | Pass. Transfer and safekeeping share the vault domain. Repository and adapters own secret I/O. Extend the usecase map and guard rules. |
 | IX · Purposeful functions | No private call chains | Pass. Inline single-use steps. Shared helpers only one level deep. Check during review. |
@@ -96,9 +100,11 @@ required before release. No exceptions requested.
 
 ### Release risks to verify
 
-- Android clipboard inspection can be denied outside the foreground. Never
-  clear a replacement blindly. Test the deadline and ownership separately,
-  document the restriction and block acceptance if either guarantee fails.
+- Before implementing Secret Text copy, test expiry, lock, quit and replacement
+  protection on supported Android versions. Use synthetic clips and an isolated
+  probe if needed. A delayed cleanup when focus returns fails the deadline.
+  Block the copy path and release until all guarantees have device evidence.
+  Other independent work can continue. Repeat on the integrated build.
 - Verify multiline IME, accessibility tree exposure, transient local grants,
   process death and exact-name creation on real devices. Fail closed if an
   adapter cannot guarantee safe output. A simulated picker is insufficient.
