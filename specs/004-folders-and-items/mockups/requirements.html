@@ -182,7 +182,7 @@ thead th{border:0;font-size:17px}tbody th{width:7em;color:var(--key-text)}
 <h2>What has to be true</h2>
 <div class="stories">
 <article><h3>Keep everything for one app together</h3><ul><li>An item holds 1 to 20 credentials. Add them with the item or later.</li><li>A credential is a Login, a Secret Text or a Secret File, as today.</li><li>An item with one credential is one row, one page and one Edit, as today.</li></ul></article>
-<article><h3>Show one secret at a time</h3><ul><li>A page shows one credential. Only the Add item form holds several, and it shows one secret at a time.</li><li>Opening the PIN takes the password off the screen.</li><li>Nothing reveals or copies several credentials at once.</li></ul></article>
+<article><h3>Show one secret at a time</h3><ul><li>A page shows one credential. Only the Add item form holds several, and it shows one secret at a time.</li><li>Opening the PIN takes the password off the screen.</li><li>Nothing reveals or copies several credentials at once.</li><li>Leaving a form asks first if something you entered would be lost.</li></ul></article>
 <article><h3>Keep the existing vault</h3><ul><li>Old items become items with one credential. Nothing is typed again.</li><li>The upgrade removes text in the URL field that is not a web address, and lists it before you agree.</li><li>Sandi asks once before it upgrades, and keeps an encrypted copy for the older version.</li></ul></article>
 <article><h3>Separate work from personal</h3><ul><li>Folders are optional and one level deep.</li><li>Deleting a folder keeps its items unless you choose otherwise.</li><li>For true separation, use two vaults.</li></ul></article>
 <article><h3>Tidy up what is already there</h3><ul><li>Move many items to a folder in one save.</li><li>Merge a login with its separate recovery codes, without typing them again.</li></ul></article>
@@ -235,7 +235,8 @@ const FLOWS=[
   ['Edit item','Edit item is on the page of the item. It changes the title, URL, folder, notes and the order of the credentials. It has no secret fields.',()=>{reset(2);S.ex=[1];S.page=item(1);A.edit()}],
   ['Delete credential','Deleting a credential leaves the rest of the item as it is.',()=>{reset(2);S.ex=[1];S.page=credPage(1,1);S.dlg='delcred'}],
   ['Item with one credential','With one credential there is one thing to edit, so the button is just Edit. Its form holds everything, as today.',()=>{reset(2);S.page=item(6);A.edit()}],
-  ['Check the URL','A URL is optional. If there is one, it starts with http:// or https://. Save says what is wrong and keeps the form.',()=>{reset(2);S.page=item(6);A.edit();S.draft.w='Online shop app';A.save()}]]],
+  ['Check the URL','A URL is optional. If there is one, it starts with http:// or https://. Save says what is wrong and keeps the form.',()=>{reset(2);S.page=item(6);A.edit();S.draft.w='Online shop app';A.save()}],
+  ['Unsaved changes','Leaving a form asks first, but only if something would be lost. An untouched form closes at once.',()=>{reset(2);S.page=item(6);A.edit();S.draft.n='Points expire in June.';S.next=['cancel',''];S.dlg='discard'}]]],
  ['Folders',[
   ['Choose a folder','The folder choice sits under the search. Create, rename and delete folders here. It is hidden until the first folder exists.',()=>{reset(2);S.f='Work';S.menu=true}],
   ['Move many','Select items and move them to a folder in one save.',()=>{reset(2);S.sel=[4,7]}],
@@ -330,13 +331,16 @@ function form(){
 
 /* Dialogs */
 function dialog(){
- const box=(title,body,...acts)=>`<div class="veil"><div class="dlg" role="dialog" aria-modal="true"><h2>${title}</h2>${body}<div class="acts">${acts.join('')}${btn('close','Cancel')}</div></div></div>`
+ const frame=(title,body,acts)=>`<div class="veil"><div class="dlg" role="dialog" aria-modal="true"><h2>${title}</h2>${body}<div class="acts">${acts.join('')}</div></div></div>`
+ const box=(title,body,...acts)=>frame(title,body,[...acts,btn('close','Cancel')])
  const opt=(v,t,sub)=>`<button class="opt" role="radio" aria-checked="${S.opt===v}" data-a="opt" data-v="${v}"><span><b>${t}</b><span class="cap">${sub}</span></span></button>`
  const pg=S.page||{},e=pg.id&&get(pg.id)
  return{
   delitem:()=>box(`Delete “${esc(e.t)}”?`,`<p>${e.creds.length>1?`All ${e.creds.length} credentials are removed with it. `:''}This cannot be undone.</p>`,btn('delitem',e.creds.length>1?'Delete item':'Delete','red')),
   delcred:()=>box(`Delete “${esc(e.creds[pg.x].l)}”?`,`<p>${esc(e.t)} keeps ${e.creds.length===2?'its other credential':'its other '+(e.creds.length-1)+' credentials'}. This cannot be undone.</p>`,btn('delcred','Delete credential','red')),
-  delfolder(){const n=inFolder(S.f).length;return box(`Delete folder “${esc(S.f)}”?`,n?`<p>It has ${plural(n,'item')}.</p><div role="radiogroup">${opt(0,n>1?'Keep the items':'Keep the item',n>1?'They move to No folder':'It moves to No folder')}${opt(1,n>1?'Delete the items too':'Delete the item too','This cannot be undone')}</div>`:'<p>It is empty.</p>',btn('delfolder',S.opt&&n?`Delete folder and ${plural(n,'item')}`:'Delete folder',S.opt&&n?'red':'key'))},
+  discard(){const[a,v]=S.next,x=parseInt(v)||0,[title,body,yes]=a==='dropcred'?[`Remove credential ${x+1}?`,'What you entered for it is not saved yet.','Remove']:a==='type'?['Change the type?',`What you entered for ${TYPES[S.draft.creds[x].k]} is discarded.`,'Discard and change']:['Discard changes?','What you entered is not saved yet.','Discard']
+  return frame(title,`<p>${body}</p>`,[btn('discard',yes,'red'),btn('close','Keep editing')])},
+ delfolder(){const n=inFolder(S.f).length;return box(`Delete folder “${esc(S.f)}”?`,n?`<p>It has ${plural(n,'item')}.</p><div role="radiogroup">${opt(0,n>1?'Keep the items':'Keep the item',n>1?'They move to No folder':'It moves to No folder')}${opt(1,n>1?'Delete the items too':'Delete the item too','This cannot be undone')}</div>`:'<p>It is empty.</p>',btn('delfolder',S.opt&&n?`Delete folder and ${plural(n,'item')}`:'Delete folder',S.opt&&n?'red':'key'))},
   folder:()=>box(S.ren?'Rename folder':'New folder',input('Folder name','name',S.name)+'<p class="cap" data-err style="color:var(--danger);min-height:19px"></p>',btn('savefolder',S.ren?'Rename':'Create folder','key')),
   move:()=>box(`Move ${plural(S.sel.length,'item')}`,`<div class="pick" style="margin-top:10px">${[...D.folders,''].map(f=>`<button data-a="moveto" data-v="${esc(f)}">${ic(f?'folder':'out')}<span class="name">${esc(folderName(f))}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`),
   merge(){const r=merged();return box(`Merge ${S.sel.length} items`,`<p>Keep the title, URL and folder of</p><div role="radiogroup">${r.all.map(e=>opt(r.m===e?S.opt:e.id,esc(e.t),esc(folderName(e.f)))).join('')}</div><span class="lab">Credentials of the merged item</span><ul class="creds">${r.creds.map(i=>`<li>${ic(ICON[i.k])}<span class="name" style="padding-left:12px">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span></li>`).join('')}</ul>${r.n?'<p class="cap">The notes are joined.</p>':''}`,btn('merge','Merge items','key'))},
@@ -365,10 +369,17 @@ function render(keep){
 /* Actions */
 const nums=v=>v.split(':').map(Number)
 const show=page=>Object.assign(S,{page,draft:null,rev:false,show:-1,err:'',more:false})
-const openForm=(mode,x)=>{const from=S.page,d=JSON.parse(JSON.stringify(get(from.id)));d.creds.forEach(i=>{if(i.k<2){i.old=i.p;i.p=''}});Object.assign(S,{draft:d,rev:false,show:-1,page:{at:'form',mode,x,id:d.id,from}})}
+const openForm=(mode,x)=>{const from=S.page,d=JSON.parse(JSON.stringify(get(from.id)));d.creds.forEach(i=>{if(i.k<2){i.old=i.p;i.p=''}});Object.assign(S,{draft:d,rev:false,show:-1,page:{at:'form',mode,x,id:d.id,from},start:held(d)})}
 const blank=()=>({k:0,l:NAME[0],u:'',p:'',fresh:true})
 
 const unfold=id=>{if(!S.ex.includes(id))S.ex.push(id)}
+// What a form holds, without empty new credentials. If this differs from the start, leaving the form asks first.
+const typed=c=>c.u||c.p||!NAME.includes(c.l)
+const held=d=>JSON.stringify([d.t.trim(),d.w.trim(),d.f,d.n,d.creds.filter(c=>!c.fresh||typed(c)).map(c=>[c.l,c.u,c.p,c.old])])
+const loses=(a,v)=>{if(!S.draft)return false
+ if(a==='dropcred')return typed(S.draft.creds[v])
+ if(a==='type'){const[x,k]=nums(v),c=S.draft.creds[x];return k!==c.k&&!!(c.u||c.p)}
+ return(['cancel','item','cred','add','select'].includes(a)||a==='ask'&&v==='delfolder')&&held(S.draft)!==S.start}
 const step=n=>{if(S.flow===0)S.step=n}
 const A={
  go(v){go(...nums(v))},
@@ -381,7 +392,7 @@ const A={
  copy(v){const[id,x]=nums(v),e=get(id),w=e.creds.length>1?e.creds[x].l:SECRET[e.creds[x].k];S.toast=w[0].toUpperCase()+w.slice(1)+' copied. Clears in 30 s'},
  copyuser(){S.toast='Username copied. Clears in 30 s'},
  download(){S.toast='Asks for the master password first'},
- add(){Object.assign(S,{sel:null,rev:false,show:-1,draft:{id:0,t:'',w:'',f:S.f==='*'?'':S.f,n:'',creds:[blank()]},page:{at:'form',mode:'add',x:0,from:null}});step(0)},
+ add(){Object.assign(S,{sel:null,rev:false,show:-1,draft:{id:0,t:'',w:'',f:S.f==='*'?'':S.f,n:'',creds:[blank()]},page:{at:'form',mode:'add',x:0,from:null}});S.start=held(S.draft);step(0)},
  addcred(){openForm('addcred',get(S.page.id).creds.length);S.draft.creds.push(blank());step(3)},
  edit(){get(S.page.id).creds.length>1?openForm('item'):openForm('one',0)},
  editcred(){openForm('cred',S.page.x)},
@@ -397,7 +408,7 @@ const A={
   if(S.f!=='*'&&S.f!==d.f)S.f=d.f
   const part=mode==='cred'||mode==='addcred';if(d.creds.length>1)unfold(d.id)
   show(part?credPage(d.id,x):item(d.id));S.toast='Saved';step(mode==='addcred'||mode==='add'?2:S.step)},
- ask(v){S.dlg=v;S.menu=false;S.opt=v==='merge'?merged().all[0].id:0},opt(v){S.opt=+v},close(){S.dlg='';S.ren=false},
+ ask(v){S.dlg=v;S.menu=false;S.opt=v==='merge'?merged().all[0].id:0},opt(v){S.opt=+v},close(){S.dlg='';S.ren=false},discard(){const[a,v]=S.next;S.dlg='';if(a==='ask')show(null);A[a](v)},
  delitem(){D.items=D.items.filter(e=>e.id!==S.page.id);show(null);S.dlg='';S.toast='Item deleted'},
  delcred(){const{id,x}=S.page;get(id).creds.splice(x,1);show(item(id));S.dlg='';S.toast='Credential deleted'},
  select(){show(null);S.sel=[];S.menu=false},selectend(){S.sel=null},selectall(){S.sel=found().map(e=>e.id)},
@@ -417,7 +428,8 @@ const STAY=['more','morecred','dropcred','toggle','reveal','copy','copyuser','do
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b)return
  const{a,v=''}=b.dataset,app=b.closest('.app')
- S.toast='';if(A[a](v)==='stay')return
+ S.toast='';if(loses(a,v)){S.next=[a,v];S.dlg='discard';return render(true)}
+ if(A[a](v)==='stay')return
  onlyShown();render(STAY.includes(a))
  const same=app&&[...app.querySelectorAll('[data-a]')].find(e=>e.dataset.a===a&&(e.dataset.v||'')===v);same?.focus({preventScroll:true})
 })

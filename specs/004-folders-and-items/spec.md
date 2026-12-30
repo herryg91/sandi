@@ -8,6 +8,14 @@ hosting account has a login and recovery codes.
 
 [Desktop and Android mockups](mockups/requirements.html) ([online](https://claude.ai/artifact/VVNXLyECJkCYFxn7pcDw5C)) · [User flows](diagrams/user-flows.html) · [Screen flow](diagrams/screen-flow.html)
 
+## Clarifications
+
+### Session 2026-12-30
+
+- Q: May a PIN or another one-line secret text be copied to the clipboard on Android, like a password? → A: Yes, for one line of at most 1,024 bytes, under the rules of a password. Longer text and text with several lines can only be revealed.
+- Q: Should Sandi ask before it drops what was entered in a form, when the user cancels or opens another item? → A: Yes, when an edit form has a change, or when at least one thing is filled in on an Add form. An untouched form closes at once.
+- Q: Which folder does the list show after the vault was locked and unlocked again? → A: Always All items.
+
 ## User Scenarios & Testing
 
 An **item** is one app, site or device. It holds one or more **credentials**, such as a password, a PIN or
@@ -99,6 +107,8 @@ Edit and delete
 12. **Given** an item with one credential, **when** I choose **Edit**, **then** one form holds the item's fields and the credential, as today.
 13. **Given** text such as “Online shop app” in the URL field, **when** I choose Save, **then** Sandi says that a URL starts with
     http:// or https://, saves nothing and keeps the form. An empty URL is fine.
+14. **Given** an Add form with at least one thing filled in, or an Edit form with a change, **when** I leave it without Save, **then** Sandi asks
+    whether to discard the changes. **Keep editing** brings back everything I entered.
 
 ---
 
@@ -214,11 +224,14 @@ holds its recovery codes, and compare both secrets with the originals.
 | A credential is a file or a login without a password | Its row has no Copy, as today. |
 | Two credentials have the same name | Allowed. The position tells them apart, also for a screen reader. |
 | A folder name is empty, already used or reserved | Refuse it and say why. Case and surrounding spaces do not make a name different. **All items** and **No folder** are reserved. |
-| A Secret Text has several lines, on Android | Reveal works, Copy is off and the details say why, as today. |
+| A Secret Text has several lines or more than 1,024 bytes, on Android | Reveal works, Copy is off and its page says why, as today. |
+| A form is left with Cancel, Back, another item or any other screen, and something would be lost | Ask **Discard changes?** with **Discard** and **Keep editing**. Keep editing returns to the form as it was. |
+| A form is left and nothing was entered, or every change was undone | Close it without a question. The type, name and folder that a form starts with do not count, and neither does an empty credential. |
+| **Remove** is chosen on a credential of the Add item form | Ask first if something was entered for it. An empty one goes at once. |
 | A selection is active and the search or folder changes | Keep only the items still shown selected, so nothing out of sight is moved or merged. |
 | The item being saved belongs to a different folder than the open one | Save it, then show it in its own folder. |
 | The open folder is deleted | Show All items. |
-| The vault locks during a form, selection, merge or dialog | Discard it, clear the screen and show the existing discarded-change notice after unlock when a change was lost. |
+| The vault locks during a form, selection, merge or dialog | Never wait for an answer: discard it, clear the screen and show the existing discarded-change notice after unlock when a change was lost. |
 | The file changed on another device | Use the existing [conflict choices](../../docs/features/conflicts.md). The pending change is named, for example “moved 12 items to Work”. |
 | A URL from an earlier version has no http:// or https://, such as shop.example.com | The upgrade puts https:// in front of it. It is not removed. |
 | An item of a vault that is not upgraded has text in the URL field that is not a web address | Show it as it is. Saving another change to the item is allowed; a changed URL must be valid. |
@@ -250,7 +263,8 @@ holds its recovery codes, and compare both secrets with the originals.
 - **FR-008** The user MUST be able to delete one credential of an item with several, or the whole item. Both MUST ask first and name what is deleted.
 - **FR-009** An item with one credential MUST stay a single row with Copy, one page with **Edit** and **Delete**, and one form for everything. It MUST take no more steps to view, reveal, copy or edit than in the previous release.
 - **FR-010** Each Save MUST store its whole form or nothing, and MUST leave everything outside that form as it was. A saved credential keeps
-  its type, and its secret stays unless the user enters a new one.
+  its type, and its secret stays unless the user enters a new one. Leaving a form without Save MUST ask first when something
+  the user entered or changed would be lost, and only then. A lock MUST NOT wait for that answer.
 - **FR-011** Credentials MUST follow the [current limits and rules](../../docs/features/entries.md) of their type, with one change:
   on Android, a Secret Text of one line and at most 1,024 bytes, such as a PIN, MUST be copied under the rules of a password.
 - **FR-012** The URL MUST belong to the item, whatever the types of its credentials. It is optional, starts with http:// or https://
@@ -339,6 +353,7 @@ holds its recovery codes, and compare both secrets with the originals.
   selected items and time-based codes are outside this release.
 - Recovery codes kept beside the password they back up are convenient, but whoever opens the vault has both.
   The documentation says so. The app does not warn on every save.
-- The open folder is not remembered after a lock, because a folder name is vault content and may not be stored outside the vault.
+- The open folder is not remembered after a lock, not even while the app keeps running. The owner prefers one fixed start, and a
+  folder name is vault content that may not be stored outside the vault.
 - The limits of 20 credentials per item and 100 folders keep screens usable. The limits of 10,000 items and
   64 MiB per vault stay.

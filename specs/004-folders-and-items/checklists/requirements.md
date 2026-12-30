@@ -45,8 +45,11 @@
 - The words are item and credential, chosen by the owner: one item holds several credentials. The previous release
   says entry, so FR-026 renames it.
 - FR-023 sends every upgrade straight to the format of this release. Otherwise a vault of the first format could be asked twice.
-- Chosen without asking, open to change: 20 credentials per item, 100 folders, and Android
-  copies a one-line Secret Text as it does a password. The plan must confirm the last one against the clipboard rules.
+- The owner first kept today's silent discard, then chose a question when something would be lost (FR-010), because one form can now hold
+  several secrets.
+- Chosen without asking, open to change: 20 credentials per item and 100 folders.
+- The owner accepted that Android copies a one-line Secret Text and clears it as it clears a password, without looking at the clipboard.
+  The implementation must update the clipboard page and the threat model.
 - Constitution review · I–VI cover offline use, one encrypted file, encrypted folder and credential names,
   explicit upgrade with a kept copy, and masking. VII–IX are gates for the plan and the implementation.
   X is met by the mockups, the user flows and the screen flow. The locked and unlocked states do not
