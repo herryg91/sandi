@@ -116,8 +116,10 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 
 - Tested on the Android 15 emulator only. A test on a physical phone, and the unlock time on a
   mid-range phone (SC-003), are still to do.
-- **Copy of a secret text is off on Android.** On Android 15 the clipboard could not be proven to clear on
-  time while another app is in front ([clipboard](../howitwork/clipboard.md)).
+- **Only a short secret text on one line can be copied on Android.** On Android 15 the clipboard could not be proven
+  to clear on time while another app is in front ([clipboard](../howitwork/clipboard.md)).
+- Fyne opens the on-screen keyboard for anything that has the focus, also a button, and the next tap then only
+  closes the keyboard. So on Android Sandi gives the focus to text fields only (`focusButton` in `internal/ui`).
 - `mNativeHandle` is a non-SDK field. Android 15 allows it at target SDK 35 (the window has
   `FLAG_SECURE` on the emulator); check it on every new Android release and every new target SDK.
 - Target SDK 35 was tested on the Android 15 emulator: icon and name in the launcher, the screens

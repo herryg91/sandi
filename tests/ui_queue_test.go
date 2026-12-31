@@ -48,3 +48,15 @@ func (d *queuedTestDriver) drain() {
 		fn()
 	}
 }
+
+// NewWindow gives a window whose close button a test can press.
+func (a *queuedTestApp) NewWindow(title string) fyne.Window {
+	return &closableWindow{Window: a.App.NewWindow(title)}
+}
+
+type closableWindow struct {
+	fyne.Window
+	intercept func()
+}
+
+func (w *closableWindow) SetCloseIntercept(f func()) { w.intercept = f }

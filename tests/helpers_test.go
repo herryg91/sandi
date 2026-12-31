@@ -25,6 +25,7 @@ import (
 	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/usecase/tidy"
 	"github.com/herryg91/sandi/internal/usecase/transfer"
 )
 
@@ -74,6 +75,7 @@ func startOn(t *testing.T, fa fyne.App, home string, store filestore.Store) *har
 		Setting:     setting.New(v),
 		Backup:      backup.New(v),
 		Transfer:    transfer.New(v),
+		Tidy:        tidy.New(v),
 		Picker:      pick,
 		Version:     "9.8.7",
 	})
@@ -167,6 +169,20 @@ func (h *harness) tap(text string) {
 
 // entries lists the visible text fields in screen order.
 func (h *harness) entries() []*ui.Entry {
+	var ordinary, notes []*ui.Entry
+	for _, e := range h.rawEntries() {
+		switch e.PlaceHolder {
+		case "Credential name":
+		case "Optional notes":
+			notes = append(notes, e)
+		default:
+			ordinary = append(ordinary, e)
+		}
+	}
+	return append(ordinary, notes...)
+}
+
+func (h *harness) rawEntries() []*ui.Entry {
 	var out []*ui.Entry
 	for _, o := range h.objects() {
 		if e, ok := o.(*ui.Entry); ok && e.Visible() {
@@ -277,14 +293,14 @@ func (h *harness) create() string {
 	h.check("I understand").SetChecked(true)
 	h.tap("Create vault")
 	h.waitTitle(title)
-	h.waitShows("No entries yet")
+	h.waitShows("No items yet")
 	return filepath.Join(h.home, "Passwords.sandi")
 }
 
 // add saves an entry through the form.
 func (h *harness) add(name, username, password string) {
 	h.t.Helper()
-	h.tap("Add entry")
+	h.tap("Add item")
 	e := h.entries()
 	// search, title, website, username, password, notes
 	test.Type(e[1], name)
@@ -304,9 +320,14 @@ func (h *harness) unlock(password string) {
 // startV1 opens a copy of the released v1 vault, "Old.sandi" in a folder of its own, and unlocks it.
 func startV1(t *testing.T, store filestore.Store) (*harness, string) {
 	t.Helper()
+	return startLegacy(t, store, readFile(t, "../testdata/vault-v1.sandi"), "Example Mail")
+}
+
+func startLegacy(t *testing.T, store filestore.Store, data []byte, firstTitle string) (*harness, string) {
+	t.Helper()
 	h := start(t)
 	path := filepath.Join(h.home, "Old.sandi")
-	if err := os.WriteFile(path, readFile(t, "../testdata/vault-v1.sandi"), 0o600); err != nil {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := preference.New(preference_repository.New(h.fa.Preferences())).SetLastVault(filestore.FileURI(path)); err != nil {
@@ -314,7 +335,7 @@ func startV1(t *testing.T, store filestore.Store) (*harness, string) {
 	}
 	h = startOn(t, h.fa, h.home, store)
 	h.unlock(master)
-	h.waitShows("Example Mail")
+	h.waitShows(firstTitle)
 	return h, path
 }
 
@@ -326,3 +347,6 @@ func readFile(t *testing.T, path string) []byte {
 	}
 	return b
 }
+
+// rowsOf keeps only the rows of a listing.
+func rowsOf(l vault.Listing, err error) ([]vault.ItemSummary, error) { return l.Rows, err }

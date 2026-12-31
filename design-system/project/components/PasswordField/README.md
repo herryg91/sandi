@@ -1,6 +1,6 @@
 # PasswordField
 
-A masked text field for a password the user types: the master password, or an entry's password.
+A masked text field for a password the user types: the master password, or a login's password.
 
 - **Consumer provides**: label, value, on-change, an error message when invalid.
 - Always masked while typing; Show is a text button that reveals until pressed again or the field loses focus.

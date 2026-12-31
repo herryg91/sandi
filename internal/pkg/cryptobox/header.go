@@ -19,10 +19,11 @@ const (
 	xchacha     = 1
 )
 
-// The vault format versions: 1 holds logins only, 2 typed entries (spec 003 vault-format.md).
+// The vault format versions: 1 holds logins, 2 typed records, 3 items with credentials and folders (spec 004 vault-format.md).
 const (
 	VersionLogin uint16 = 1
 	VersionTyped uint16 = 2
+	VersionItems uint16 = 3
 )
 
 var magic = []byte("SANDI\x00\x00\x00")
@@ -55,7 +56,7 @@ func ReadHeader(file []byte) (Header, error) {
 		return Header{}, damaged
 	}
 	h := Header{Version: binary.BigEndian.Uint16(file[8:])}
-	if h.Version > VersionTyped {
+	if h.Version > VersionItems {
 		return Header{}, apperror.New(apperror.VaultNewerVersion, "")
 	}
 	if h.Version == 0 || len(file) < HeaderSize+tagSize+minPayload || len(file) > MaxFileSize {

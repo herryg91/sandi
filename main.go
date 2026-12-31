@@ -21,6 +21,7 @@ import (
 	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/usecase/tidy"
 	"github.com/herryg91/sandi/internal/usecase/transfer"
 )
 
@@ -48,6 +49,7 @@ func main() {
 		Setting:             setting.New(vaultDomain),
 		Backup:              backup.New(vaultDomain),
 		Transfer:            transfer.New(vaultDomain),
+		Tidy:                tidy.New(vaultDomain),
 		Watcher:             syslock.New(),
 		CleanupBackupShares: cleanupBackupShares,
 		Version:             appVersion(fyneApp),

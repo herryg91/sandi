@@ -55,7 +55,7 @@ func TestTamper_BitFlips(t *testing.T) {
 		case off < 10:
 			want = append(want, apperror.VaultNewerVersion)
 		}
-		if len(v.Entries) != 0 || err == nil || !slices.ContainsFunc(want, func(c apperror.Code) bool { return apperror.Is(err, c) }) {
+		if len(v.Items) != 0 || err == nil || !slices.ContainsFunc(want, func(c apperror.Code) bool { return apperror.Is(err, c) }) {
 			t.Errorf("flip at %d: %v", off, err)
 		}
 	}
@@ -87,7 +87,7 @@ func TestTamper_NewerVersionUntouched(t *testing.T) {
 	repo, loc, dir := newVault(t)
 	path := filepath.Join(dir, "pwd.sandi")
 	f := readFile(t, path)
-	binary.BigEndian.PutUint16(f[8:], 3)
+	binary.BigEndian.PutUint16(f[8:], 4)
 	if err := os.WriteFile(path, f, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -209,8 +209,8 @@ func TestReplace_RollbackKnownLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	v, err := repo.Open(ctx, loc, []byte(master))
-	if err != nil || len(v.Entries) != 1 {
-		t.Errorf("the rolled-back copy: %d entries, %v; if this now warns, update T22 and research R20", len(v.Entries), err)
+	if err != nil || len(v.Items) != 1 {
+		t.Errorf("the rolled-back copy: %d entries, %v; if this now warns, update T22 and research R20", len(v.Items), err)
 	}
 }
 

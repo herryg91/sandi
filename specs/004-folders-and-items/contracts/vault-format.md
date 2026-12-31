@@ -1,8 +1,8 @@
-# Proposed vault format, version 3
+# Vault format, version 3
 
 [Versions 1 and 2](../../../docs/vault-format.md) · [Layout](../diagrams/vault-format.html) · [Reasons](../research.md#r3--older-formats-are-read-never-written)
 
-Version 3 is proposed until the release that contains it. Until then it may change in place. All integers are big-endian.
+Final since 2026-12-31, with the fixture `testdata/vault-v3.sandi`. A change needs version 4. All integers are big-endian.
 
 ## Unchanged
 
@@ -93,5 +93,5 @@ Sandi 0.3.0 answers a version 3 vault with `VAULT_NEWER_VERSION` and changes not
 
 ## Fixtures
 
-`vault-v1.sandi` and `vault-v2.sandi` stay byte for byte. Add `vault-v3.sandi` when the format is final: two folders, one of them empty,
+`vault-v1.sandi` and `vault-v2.sandi` stay byte for byte. `vault-v3.sandi` holds two folders, one of them empty,
 an item with all three kinds, an item with one unnamed credential and one without a folder. Its SHA-256 is pinned like the others.

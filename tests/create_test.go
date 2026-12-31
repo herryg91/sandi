@@ -61,7 +61,7 @@ func TestStory1_CreateRules(t *testing.T) {
 func TestStory1_TitleRequired(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	test.Type(h.entries()[1], "   ")
 	if !h.button("Save").Disabled() {
 		t.Error("an entry without a title can be saved")
@@ -76,7 +76,7 @@ func TestStory1_TitleRequired(t *testing.T) {
 func TestStory1_ShowPassword(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	pw := h.entries()[4] // search, title, URL, username, password
 	test.Type(pw, "fake-password-1")
 	if !pw.Password {
@@ -92,7 +92,8 @@ func TestStory1_ShowPassword(t *testing.T) {
 	}
 	h.tap("Show")
 	h.tap("Cancel")
-	h.tap("Add entry")
+	h.tap("Discard")
+	h.tap("Add item")
 	if !h.entries()[4].Password || len(h.buttons("Hide")) != 0 {
 		t.Error("a new form kept the password revealed")
 	}

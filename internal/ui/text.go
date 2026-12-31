@@ -101,6 +101,7 @@ type Text struct {
 	spans  []Span
 	flow   textFlow
 	center bool
+	lines  int
 	said   string // what assistive tools are told in place of a secret, or of a text that keeps changing
 }
 
@@ -250,6 +251,21 @@ func (r *textRenderer) flow(width float32) ([]textLine, float32) {
 	}
 	if t.flow == flowTruncate && width > 0 && x > width {
 		lines[0].runs = truncate(lines[0].runs, width)
+	}
+	if t.lines > 0 && len(lines) > t.lines {
+		lines = lines[:t.lines]
+		last := &lines[len(lines)-1]
+		st := textStyles[t.spans[0].Style]
+		if n := len(last.runs); n == 0 {
+			last.runs = []run{{text: "…", style: st, color: st.color, w: fyne.MeasureText("…", st.size, st.face).Width}}
+		} else {
+			end := &last.runs[n-1]
+			end.text = strings.TrimRight(end.text, " ") + "…"
+			end.w = fyne.MeasureText(end.text, end.style.size, end.style.face).Width
+			if width > 0 && end.x+end.w > width {
+				last.runs = truncate(last.runs, width)
+			}
+		}
 	}
 	return lines, widest
 }

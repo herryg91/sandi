@@ -12,9 +12,9 @@ Encryption takes about a second, so a save runs off the window's thread: its but
 "Saving…" and takes no second tap, and one save runs at a time. The form's fields take no typing
 until the save ends, and they open again if nothing was saved.
 
-1. **Plan**: pick the [format version](../vault-format.md), check that the vault fits in 64 MiB, and
+1. **Plan**: compute the [version 3](../vault-format.md) payload size, check that the vault fits in 64 MiB, and
    check that the folder can replace the vault safely. Nothing is written yet. A change that needs a
-   newer version stops here and [asks](#upgrading-a-version-1-vault).
+   newer version stops here and [asks](#upgrading-an-older-vault).
 2. **Check the file is still ours**: the file on disk is read and its SHA-256 compared with the
    fingerprint taken at the last open or save. If it differs, or the file is gone, the save stops
    with "This vault was changed on another device" and the conflict dialog opens. The same check
@@ -48,15 +48,14 @@ the rename first, when the `.tmp` has a vault header; a cut-short `.tmp` is neve
 `TestJournal_CrashAfterEachStep` stops the journal after each step against a fake folder and
 checks that the vault opens with the old or the new version.
 
-## Upgrading a version 1 vault
+## Upgrading an older vault
 
-A vault made by an older Sandi stays version 1 while it holds logins only. The first secret text or
-secret file needs version 2, which older versions cannot open:
+The first save of a version 1 or 2 vault asks to upgrade to version 3. Sandi 0.3.0 and earlier cannot open the result.
 
 1. The change waits in memory and the dialog **Upgrade this vault?** says so. **Cancel** writes
-   nothing and goes back to the form with everything still in it.
-2. **Upgrade and save** first writes a separate copy of the old file next to the vault,
-   `<name>.pre-v2-<date>-<time>.bak`, and reads it back. No later save touches that copy, unlike the
+   nothing and goes back to the form with everything still in it. The dialog lists each URL value that will be removed. Legacy addresses without a scheme get `https://` when possible.
+2. When an upgrade replaces a version 1 or 2 file, **Upgrade and save** first writes a separate copy of it next to the vault,
+   `<name>.pre-v3-<date>-<time>.bak`, and reads it back. No later save touches that copy, unlike the
    ordinary `.bak`. It is still encrypted with the master password, and the older Sandi opens it
    once it is renamed to end in `.sandi`.
 3. Only then is the vault replaced, as in the steps above. If the copy cannot be written, the
@@ -93,9 +92,9 @@ there."
 | The vault would pass 64 MiB | "The vault would be larger than 64 MB"; the form stays open |
 | Nothing was written, such as a file that could not be read before the write | The message for that error. The change is dropped and the form stays open, so saving again applies it once, not twice |
 
-An edit dates the entry with this device's clock, but never before the entry's creation time:
+An edit dates the item with this device's clock, but never before the item's creation time:
 another device's clock may have been ahead, and the [file format](../vault-format.md) refuses an
-entry updated before it was created.
+item updated before it was created.
 
 ## Conflict choices
 
@@ -105,7 +104,4 @@ entry updated before it was created.
 | Keep mine | This device's version, over theirs. Their bytes go to `.bak` |
 | Save mine as a copy | A new file `<name> (conflict YYYY-MM-DD HHMM).sandi` next to theirs, keeping the vault's own extension (or none) (with ` 2`, ` 3`… if taken). The copy becomes the open vault and the device's last vault. Their file is untouched |
 
-There is no automatic merge. **Keep mine** and **Save mine as a copy** follow the same version
-rules: Keep mine over a version 1 file asks before it writes version 2 and keeps their file as a
-`.pre-v2-` copy as well. Saying no returns to the three choices. A copy of a version 1 vault that
-holds only logins stays version 1.
+**Keep mine** asks when the open vault or the file on disk is from version 1 or 2. If it replaces a version 1 or 2 file, it keeps a separate `.pre-v3-` copy. **Save mine as a copy** asks when the open vault was older and writes a new version 3 file. **Cancel** returns to the conflict choices.

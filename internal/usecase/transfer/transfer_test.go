@@ -15,12 +15,14 @@ type fakeVault struct {
 	vault.IVault
 	uploads, downloads []string
 	cancelled, closed  []uint64
+	slots              [][2]uint64
 	master             string
+	downloadCredential vault.ID
 	err                error
 }
 
-func (v *fakeVault) BeginUpload(editor uint64, _ *vault.EntryID) (vault.UploadRequest, error) {
-	return vault.UploadRequest{ID: 2, Editor: max(editor, 1)}, v.err
+func (v *fakeVault) BeginUpload(editor, slot uint64, _ *vault.ID) (vault.UploadRequest, error) {
+	return vault.UploadRequest{ID: 2, Editor: max(editor, 1), Slot: max(slot, 3)}, v.err
 }
 
 func (v *fakeVault) FinishUpload(_ context.Context, _ uint64, source vault.Location) (vault.FileDraft, error) {
@@ -28,7 +30,8 @@ func (v *fakeVault) FinishUpload(_ context.Context, _ uint64, source vault.Locat
 	return vault.FileDraft{ID: 3, Name: "id.key", Size: 4}, v.err
 }
 
-func (v *fakeVault) BeginDownload(_ context.Context, _ vault.EntryID, master []byte) (vault.DownloadRequest, error) {
+func (v *fakeVault) BeginDownload(_ context.Context, id vault.ID, master []byte) (vault.DownloadRequest, error) {
+	v.downloadCredential = id
 	v.master = string(master)
 	return vault.DownloadRequest{ID: 4, Name: "id.key"}, v.err
 }
@@ -37,21 +40,24 @@ func (v *fakeVault) FinishDownload(_ context.Context, _ uint64, folder vault.Loc
 	v.downloads = append(v.downloads, string(folder)+"/"+name)
 	return v.err
 }
-func (v *fakeVault) CancelTransfer(id uint64)  { v.cancelled = append(v.cancelled, id) }
+func (v *fakeVault) CancelTransfer(id uint64) { v.cancelled = append(v.cancelled, id) }
+func (v *fakeVault) CloseSlot(editor, slot uint64) {
+	v.slots = append(v.slots, [2]uint64{editor, slot})
+}
 func (v *fakeVault) CloseEditor(editor uint64) { v.closed = append(v.closed, editor) }
 
 func TestUpload(t *testing.T) {
 	ctx := context.Background()
 	v := &fakeVault{}
 	u := New(v)
-	req, err := u.BeginUpload(ctx, 0, nil)
-	if err != nil || req != (vault.UploadRequest{ID: 2, Editor: 1}) {
+	req, err := u.BeginUpload(ctx, 0, 0, nil)
+	if err != nil || req != (vault.UploadRequest{ID: 2, Editor: 1, Slot: 3}) {
 		t.Fatalf("%+v, %v", req, err)
 	}
 	if draft, err := u.FinishUpload(ctx, req.ID, "file:///a"); err != nil || draft != (vault.FileDraft{ID: 3, Name: "id.key", Size: 4}) {
 		t.Errorf("%+v, %v", draft, err)
 	}
-	if _, err := u.FinishUpload(ctx, 9, ""); !apperror.Is(err, apperror.EntryFileUnreadable) || len(v.uploads) != 1 || len(v.cancelled) != 1 {
+	if _, err := u.FinishUpload(ctx, 9, ""); !apperror.Is(err, apperror.ItemFileUnreadable) || len(v.uploads) != 1 || len(v.cancelled) != 1 {
 		t.Errorf("no source: %v, read %v, cancelled %v", err, v.uploads, v.cancelled)
 	}
 	u.Cancel(7)
@@ -59,9 +65,12 @@ func TestUpload(t *testing.T) {
 	if len(v.cancelled) != 2 || v.cancelled[1] != 7 || len(v.closed) != 1 || v.closed[0] != 1 {
 		t.Errorf("cancelled %v, closed %v", v.cancelled, v.closed)
 	}
+	if u.CloseSlot(1, 3); len(v.slots) != 1 || v.slots[0] != [2]uint64{1, 3} {
+		t.Errorf("closed files %v", v.slots)
+	}
 	stopped, stop := context.WithCancel(ctx)
 	stop()
-	if _, err := u.BeginUpload(stopped, 0, nil); !errors.Is(err, context.Canceled) {
+	if _, err := u.BeginUpload(stopped, 0, 0, nil); !errors.Is(err, context.Canceled) {
 		t.Errorf("stopped: %v", err)
 	}
 }
@@ -70,8 +79,8 @@ func TestDownload_PasswordIsZeroed(t *testing.T) {
 	for _, refused := range []error{nil, apperror.New(apperror.DownloadPasswordInvalid, ""), context.Canceled} {
 		v := &fakeVault{err: refused}
 		master := []byte("test-only-not-a-real-password")
-		_, err := New(v).BeginDownload(context.Background(), vault.EntryID{1}, master)
-		if !errors.Is(err, refused) || v.master != "test-only-not-a-real-password" {
+		_, err := New(v).BeginDownload(context.Background(), vault.ID{1}, master)
+		if !errors.Is(err, refused) || v.master != "test-only-not-a-real-password" || v.downloadCredential != (vault.ID{1}) {
 			t.Errorf("%v: %v", refused, err)
 		}
 		if !bytes.Equal(master, make([]byte, len(master))) {

@@ -7,7 +7,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
-// Seal binds plain to its owner, the entry ID and field (research R6); an empty value stays nil.
+// Seal binds plain to its owner, the owner ID and field (research R6); an empty value stays nil.
 func (r *repository) Seal(owner vault.SecretOwner, plain []byte) (vault.Secret, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -17,7 +17,7 @@ func (r *repository) Seal(owner vault.SecretOwner, plain []byte) (vault.Secret, 
 	if len(plain) == 0 {
 		return nil, nil
 	}
-	return r.box.Seal(plain, append(owner.Entry[:], owner.Field...))
+	return r.box.Seal(plain, append(owner.ID[:], owner.Field...))
 }
 
 func (r *repository) Reveal(owner vault.SecretOwner, s vault.Secret) ([]byte, error) {
@@ -29,11 +29,11 @@ func (r *repository) Reveal(owner vault.SecretOwner, s vault.Secret) ([]byte, er
 	if len(s) == 0 {
 		return []byte{}, nil
 	}
-	return r.box.Open(s, append(owner.Entry[:], owner.Field...))
+	return r.box.Open(s, append(owner.ID[:], owner.Field...))
 }
 
-func (r *repository) NewEntryID() (vault.EntryID, error) {
-	var id vault.EntryID
+func (r *repository) NewID() (vault.ID, error) {
+	var id vault.ID
 	_, err := rand.Read(id[:])
 	return id, err
 }

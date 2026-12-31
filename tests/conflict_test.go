@@ -21,7 +21,7 @@ func changeOnOtherDevice(t *testing.T, path, title string) {
 	if err := other.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(master)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := other.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: title, PasswordChanged: true, Password: []byte("fake-password-9")}); err != nil {
+	if _, err := other.AddItem(ctx, vault.ItemInput{Title: title, Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, PasswordChanged: true, Password: []byte("fake-password-9"), Name: "User password"}}}); err != nil {
 		t.Fatal(err)
 	}
 	other.Lock()
@@ -30,7 +30,7 @@ func changeOnOtherDevice(t *testing.T, path, title string) {
 // saveConflicting saves an entry on this device after the file changed, and waits for the dialog.
 func (h *harness) saveConflicting(title string) {
 	h.t.Helper()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.entries()[1].SetText(title)
 	h.tap("Save")
 	h.waitShows("changed on another device")

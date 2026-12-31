@@ -1,8 +1,8 @@
 # SearchField
 
-The filter at the top of the entry list; matches title, URL and username as the user types, never passwords or notes.
+The filter at the top of the item list; matches title, URL, username and credential names as the user types, never passwords or notes.
 
-- **Consumer provides**: the query value and an on-change handler; the count of matching entries for the caption.
+- **Consumer provides**: the query value and an on-change handler; the count of matching items for the caption.
 - Filters on every keystroke; no search button, no submit.
 - Clear appears only when the field has text.
 - Placeholder in `ink-faint` says what it searches: "Search title, URL or username".

@@ -52,6 +52,14 @@ func (p *Page) Follow(e *Entry) {
 	}
 }
 
+// ScrollTo puts o at the top; what was just added to the page gets its place first.
+func (p *Page) ScrollTo(o fyne.CanvasObject) {
+	p.scroll.Refresh()
+	d := fyne.CurrentApp().Driver()
+	offset := d.AbsolutePositionForObject(o).Y - d.AbsolutePositionForObject(p.scroll.Content).Y
+	p.scroll.ScrollToOffset(fyne.NewPos(0, max(0, offset)))
+}
+
 // pageWheel is the layer that takes the wheel for its Page.
 type pageWheel struct {
 	widget.BaseWidget

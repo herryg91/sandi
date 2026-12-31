@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image/color"
+	"strconv"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -18,8 +19,9 @@ import (
 // Entry is a text field. It goes on screen inside an Input, which draws the op-input frame.
 type Entry struct {
 	widget.Entry
-	frame *Input
-	inner *container.Scroll // Fyne's scroll inside the entry, which a Page hands the wheel to
+	frame  *Input
+	onBack func()
+	inner  *container.Scroll // Fyne's scroll inside the entry, which a Page hands the wheel to
 	// guarded keeps copy and cut off the clipboard, shown or not: only Sandi's Copy clears it again.
 	guarded bool
 	// masked: dots, or the cover for a long text, stand in for the text until Show.
@@ -147,6 +149,10 @@ func (e *Entry) TypedRune(r rune) {
 }
 
 func (e *Entry) TypedKey(k *fyne.KeyEvent) {
+	if k.Name == mobile.KeyBack && e.onBack != nil {
+		e.onBack()
+		return
+	}
 	e.Entry.TypedKey(k)
 	e.remask(len(e.Text))
 }
@@ -373,22 +379,22 @@ func NewGround(c color.Color, content fyne.CanvasObject) fyne.CanvasObject {
 	return container.NewStack(canvas.NewRectangle(c), content)
 }
 
-// kindStyle is how an entry type looks and reads.
+// kindStyle is how a credential type looks and reads; secret names its secret where the credential's name is not said.
 type kindStyle struct {
-	kind vault.EntryKind
-	name string
-	icon fyne.Resource
+	kind         vault.CredentialKind
+	name, secret string
+	icon         fyne.Resource
 }
 
-// kindStyles are the entry types in the order the form offers them.
+// kindStyles are the credential types in the order the form offers them.
 var kindStyles = []kindStyle{
-	{vault.KindLogin, "Login", iconKey},
-	{vault.KindText, "Secret Text", iconLines},
-	{vault.KindFile, "Secret File", iconFile},
+	{vault.KindLogin, "Login", "password", iconKey},
+	{vault.KindText, "Secret Text", "secret text", iconLines},
+	{vault.KindFile, "Secret File", "file", iconFile},
 }
 
-// styleOf is the style of kind, which every entry in an open vault has.
-func styleOf(kind vault.EntryKind) kindStyle {
+// styleOf is the style of kind, which every credential in an open vault has.
+func styleOf(kind vault.CredentialKind) kindStyle {
 	for _, k := range kindStyles {
 		if k.kind == kind {
 			return k
@@ -397,22 +403,18 @@ func styleOf(kind vault.EntryKind) kindStyle {
 	return kindStyle{}
 }
 
-// KindTile is the icon of an entry's type on a small square. Selected, and on the details header, it is key.
+// KindTile is an icon on a small square: the type of a credential, or a stack for an item with several.
+// Selected, and on a page's head, it is key; plain, it has no square.
 type KindTile struct {
 	widget.BaseWidget
-	kind            vault.EntryKind
-	large, selected bool
+	icon                   fyne.Resource
+	large, selected, plain bool
 }
 
-func NewKindTile(kind vault.EntryKind, large bool) *KindTile {
-	k := &KindTile{kind: kind, large: large}
+func NewKindTile(icon fyne.Resource, large bool) *KindTile {
+	k := &KindTile{icon: icon, large: large}
 	k.ExtendBaseWidget(k)
 	return k
-}
-
-func (k *KindTile) Set(kind vault.EntryKind, selected bool) {
-	k.kind, k.selected = kind, selected
-	k.Refresh()
 }
 
 func (k *KindTile) CreateRenderer() fyne.WidgetRenderer {
@@ -451,11 +453,14 @@ func (r *kindTileRenderer) Refresh() {
 	if r.k.large || r.k.selected {
 		fill, ink = tok.key, colorOnKey
 	}
-	r.bg.FillColor = fill
-	r.icon.Resource = nil
-	if icon := styleOf(r.k.kind).icon; icon != nil {
-		r.icon.Resource = theme.NewColoredResource(icon, ink)
+	if r.k.plain {
+		fill, ink = color.Transparent, theme.ColorNameForeground
+		if r.k.selected {
+			ink = colorKeyText
+		}
 	}
+	r.bg.FillColor = fill
+	r.icon.Resource = theme.NewColoredResource(r.k.icon, ink)
 	r.bg.Refresh()
 	r.icon.Refresh()
 }
@@ -518,51 +523,93 @@ func (m *StrengthMeter) Set(r strength.Result, empty bool) {
 	m.level.SetSpans(Span{Text: word, Style: TextCaptionStrong, Color: c})
 }
 
-// EntryRow is one entry in the list (op-entry): the icon of its type, its title, and Copy for a
-// secret that can be copied without opening the entry. The type is not written out: the
-// accessible name says it (spec 003 FR-008).
-type EntryRow struct {
+// ItemRow is one row of the list: an item, or one credential of an item that is open. An item with one credential
+// has its type's icon and Copy, one with several a count and an arrow. The accessible name says the type.
+type ItemRow struct {
 	widget.BaseWidget
-	tile  *KindTile
-	title *Text
-	copy  *Button
-	name  string
-	open  func()
+	indent           *fyne.Container // before a credential, which sits under its item
+	tile             *KindTile
+	title, count     *Text
+	copy, fold, pick *Button
+	name             string
+	open             func()
 }
 
-func NewEntryRow() *EntryRow {
-	r := &EntryRow{
-		tile:  NewKindTile(vault.KindLogin, false),
-		title: NewText(TextStrong, " ").Truncate(),
-		copy:  NewIconButton(iconCopy, "Copy", nil),
+func NewItemRow() *ItemRow {
+	r := &ItemRow{
+		indent: container.New(sized{width: space3, height: 1}),
+		tile:   NewKindTile(iconKey, false),
+		title:  NewText(TextStrong, " ").Truncate(),
+		count:  NewText(TextLabel, ""),
+		copy:   NewIconButton(iconCopy, "Copy", nil),
+		fold:   NewIconButton(iconDown, "Show credentials", nil),
+		pick:   NewIconButton(theme.CheckButtonIcon(), "Select item", nil),
 	}
+	r.count.said = silent
 	r.ExtendBaseWidget(r)
 	return r
 }
 
-// Set binds a recycled row to e: open shows its details, and copySecret nil means the row has no Copy.
-func (r *EntryRow) Set(e vault.EntrySummary, selected bool, open, copySecret func()) {
+// Set gives a reused row everything of its new target at once, so no action is left from the one before.
+func (r *ItemRow) Set(row itemListRow, selected, expanded bool, open, copySecret, toggle func()) {
+	item := row.item
+	n := len(item.Credentials)
 	r.open = open
-	r.name = e.Title + ", " + styleOf(e.Kind).name
-	r.tile.Set(e.Kind, selected)
-	r.title.SetText(e.Title)
+	icon, title, label := fyne.Resource(iconStack), item.Title, ""
+	count := ""
+	switch {
+	case row.credential != nil:
+		style := styleOf(row.credential.Kind)
+		name := credentialName(item, *row.credential)
+		icon, title, label = style.icon, row.credential.Name, "Copy "+name
+		r.name = name + ", " + style.name + ", " + item.Title
+	case n > 1:
+		count = strconv.Itoa(n)
+		r.name = item.Title + ", " + plural(n, "credential")
+	default:
+		style := styleOf(item.Credentials[0].Kind)
+		icon, label = style.icon, "Copy "+style.secret
+		r.name = item.Title + ", " + style.name
+	}
+	r.indent.Hidden = row.credential == nil
+	r.tile.icon, r.tile.selected, r.tile.plain = icon, selected, row.credential != nil
+	r.tile.Refresh()
+	r.title.SetText(title)
+	r.count.SetText(count)
+	r.count.said = silent
 	r.copy.OnTapped = copySecret
 	r.copy.hovered, r.copy.focused = false, false
-	label := "Copy password"
-	if e.Kind == vault.KindText {
-		label = "Copy secret text"
-	}
-	r.copy.said = label + " of " + e.Title
-	r.copy.SetIcon(iconCopy, label)
+	r.copy.said = label + " of " + item.Title
 	r.copy.Hidden = copySecret == nil
+	r.copy.SetIcon(iconCopy, label)
+	r.fold.OnTapped = toggle
+	r.fold.hovered, r.fold.focused = false, false
+	r.fold.Hidden = toggle == nil
+	if expanded {
+		r.fold.SetIcon(iconUp, "Hide the credentials of "+item.Title)
+	} else {
+		r.fold.SetIcon(iconDown, "Show the credentials of "+item.Title)
+	}
 	r.Refresh()
 }
 
-// AccessibilityLabel is the row's title and type.
-func (r *EntryRow) AccessibilityLabel() string { return r.name }
+func (r *ItemRow) SetSelection(enabled, selected bool, choose func()) {
+	r.pick.Hidden = !enabled
+	r.pick.OnTapped = choose
+	r.pick.said = "Select " + r.name
+	r.pick.SetIcon(theme.CheckButtonIcon(), r.pick.said)
+	if selected {
+		r.pick.said = "Deselect " + r.name
+		r.pick.SetIcon(theme.CheckButtonCheckedIcon(), r.pick.said)
+	}
+	r.Refresh()
+}
 
-func (r *EntryRow) CreateRenderer() fyne.WidgetRenderer {
-	line := container.New(row{gap: space3, grow: r.title}, r.tile, r.title, r.copy)
+// AccessibilityLabel is the row's title and type, or its number of credentials.
+func (r *ItemRow) AccessibilityLabel() string { return r.name }
+
+func (r *ItemRow) CreateRenderer() fyne.WidgetRenderer {
+	line := container.New(row{gap: space3, grow: r.title}, r.pick, r.indent, r.tile, r.title, r.count, r.copy, r.fold)
 	return widget.NewSimpleRenderer(container.New(sized{height: rowH}, container.New(inset{0, space2, 0, space3}, line)))
 }
 
@@ -600,10 +647,16 @@ func (m *Modal) CreateRenderer() fyne.WidgetRenderer {
 	return widget.NewSimpleRenderer(m.body)
 }
 
-// NewNotice is a modal with a message and one OK button, for what the user must read.
-func NewNotice(win fyne.Window, title, message string) *Modal {
-	ok := NewButton("OK", ButtonKey, nil)
-	m := NewModal(win, NewText(TextDialogTitle, title).Wrap(), NewText(TextMuted, message).Wrap(), container.New(row{gap: space3}, ok))
-	ok.OnTapped = m.Close
-	return m
+// NewSection is the head of a part of a page: a line over an icon, a title and the part's actions.
+func NewSection(icon fyne.CanvasObject, title *Text, actions ...fyne.CanvasObject) *fyne.Container {
+	head := container.New(row{gap: space2, grow: title})
+	if icon != nil {
+		head.Add(icon)
+	}
+	head.Add(title)
+	for _, a := range actions {
+		head.Add(a)
+	}
+	line := container.New(sized{height: 1}, canvas.NewRectangle(tok.line))
+	return container.New(column{gap: space2}, line, container.New(sized{height: controlH}, head))
 }

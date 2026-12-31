@@ -7,7 +7,11 @@ import (
 )
 
 func (u *usecase) DecideUpgrade(ctx context.Context, id uint64, approve bool) (vault.SaveOutcome, error) {
-	return u.vault.DecideUpgrade(ctx, id, approve)
+	out, err := u.vault.DecideUpgrade(ctx, id, approve)
+	if err != nil || out.Moved == "" {
+		return out, err
+	}
+	return out, u.pref.SetLastVault(string(out.Moved))
 }
 
 func (u *usecase) SaveAsCopy(ctx context.Context, id uint64, to vault.Location) (vault.SaveOutcome, error) {

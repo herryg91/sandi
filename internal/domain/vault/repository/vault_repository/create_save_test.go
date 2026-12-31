@@ -27,18 +27,18 @@ func TestCreateSaveOpen_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Entries) != 1 || v.Entries[0].Title != fixtureSecrets[0] || v.Settings != vault.DefaultSettings {
+	if len(v.Items) != 1 || v.Items[0].Title != fixtureSecrets[0] || v.Settings != vault.DefaultSettings {
 		t.Fatalf("opened %+v", v)
 	}
-	pw, err := other.Reveal(vault.SecretOwner{Entry: v.Entries[0].ID, Field: vault.SecretPassword}, v.Entries[0].Password)
+	pw, err := other.Reveal(vault.SecretOwner{ID: v.Items[0].ID, Field: vault.SecretPassword}, v.Items[0].Credentials[0].Password)
 	if err != nil || string(pw) != fixtureSecrets[3] {
 		t.Errorf("reveal: %q %v", pw, err)
 	}
-	if _, err := other.Reveal(vault.SecretOwner{Entry: v.Entries[0].ID, Field: vault.SecretNotes}, v.Entries[0].Password); err == nil {
+	if _, err := other.Reveal(vault.SecretOwner{ID: v.Items[0].ID, Field: vault.SecretNotes}, v.Items[0].Credentials[0].Password); err == nil {
 		t.Error("a password opened as notes")
 	}
 
-	v.Entries = nil
+	v.Items = nil
 	if err := save(other, v); err != nil {
 		t.Fatal(err)
 	}
@@ -88,29 +88,29 @@ func mixedVault(b *testing.B, repo vault.IRepositoryVault) vault.Vault {
 	v := vault.Vault{Settings: vault.DefaultSettings}
 	now := time.Now().UTC()
 	for i := range 1000 {
-		id, err := repo.NewEntryID()
+		id, err := repo.NewID()
 		if err != nil {
 			b.Fatal(err)
 		}
 		seal := func(field vault.SecretField, plain []byte) vault.Secret {
-			s, err := repo.Seal(vault.SecretOwner{Entry: id, Field: field}, plain)
+			s, err := repo.Seal(vault.SecretOwner{ID: id, Field: field}, plain)
 			if err != nil {
 				b.Fatal(err)
 			}
 			return s
 		}
-		e := vault.Entry{ID: id, Kind: vault.KindLogin, Title: fmt.Sprintf("Site %d", i), CreatedAt: now, UpdatedAt: now}
+		e := vault.Item{ID: id, Title: fmt.Sprintf("Site %d", i), CreatedAt: now, UpdatedAt: now, Credentials: []vault.Credential{{ID: id, Kind: vault.KindLogin}}}
 		switch {
 		case i%20 == 0:
 			body := bytes.Repeat([]byte{0, 1, 2, 3}, 1024)
-			e.Kind, e.FileSize = vault.KindFile, len(body)
-			e.FileName, e.File = seal(vault.SecretFilename, []byte("sample.bin")), seal(vault.SecretFile, body)
+			e.Credentials[0].Kind, e.Credentials[0].FileSize = vault.KindFile, len(body)
+			e.Credentials[0].FileName, e.Credentials[0].File = seal(vault.SecretFilename, []byte("sample.bin")), seal(vault.SecretFile, body)
 		case i%20 < 4:
-			e.Kind, e.Text = vault.KindText, seal(vault.SecretText, bytes.Repeat([]byte("DEMO-01\n"), 32))
+			e.Credentials[0].Kind, e.Credentials[0].Text = vault.KindText, seal(vault.SecretText, bytes.Repeat([]byte("DEMO-01\n"), 32))
 		default:
-			e.URL, e.Username, e.Password = "https://site.example", "sam@example.com", seal(vault.SecretPassword, []byte("fake-password-Xq81!"))
+			e.URL, e.Credentials[0].Username, e.Credentials[0].Password = "https://site.example", "sam@example.com", seal(vault.SecretPassword, []byte("fake-password-Xq81!"))
 		}
-		v.Entries = append(v.Entries, e)
+		v.Items = append(v.Items, e)
 	}
 	return v
 }

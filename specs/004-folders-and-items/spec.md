@@ -1,6 +1,6 @@
 # Feature Specification: Folders and items with several credentials
 
-**Feature Branch** `feat/folders-and-items` · **Created** 2026-12-30 · **Status** Draft
+**Feature Branch** `feat/folders-and-items` · **Created** 2026-12-30 · **Status** Built, not released. [Open checks](validation/acceptance.md)
 
 **Input** Too many credentials in one flat list. Keep work and personal ones apart, and keep
 everything that belongs to one app together: a bank app has a login and a PIN, a code
@@ -266,7 +266,7 @@ holds its recovery codes, and compare both secrets with the originals.
 - **FR-010** Each Save MUST store its whole form or nothing, and MUST leave everything outside that form as it was. A saved credential keeps
   its type, and its secret stays unless the user enters a new one. Leaving a form without Save MUST ask first when something
   the user entered or changed would be lost, and only then. A lock MUST NOT wait for that answer.
-- **FR-011** Credentials MUST follow the [current limits and rules](../../docs/features/entries.md) of their type, with one change:
+- **FR-011** Credentials MUST follow the [current limits and rules](../../docs/features/items.md) of their type, with one change:
   on Android, a Secret Text of one line and at most 1,024 bytes, such as a PIN, MUST be copied under the rules of a password.
 - **FR-012** The URL MUST belong to the item, whatever the types of its credentials. It is optional, starts with http:// or https://,
   in upper or lower case, followed by a host, has no spaces and has at most 2,048 characters. Save MUST refuse any other text and say why.
@@ -311,7 +311,7 @@ holds its recovery codes, and compare both secrets with the originals.
 
 - **FR-023** Vaults of every released format MUST open, and opening MUST NOT change the file. Sandi MUST write the format of this release only. The first
   saved change to an older vault, including a change of its settings, MUST ask for an upgrade first and MUST keep a separate encrypted copy of the old file whenever that save replaces it, as
-  [today's upgrade](../../docs/howitwork/save.md#upgrading-a-version-1-vault) does. Accepting once is enough for that vault. New vaults need no upgrade.
+  [today's upgrade](../../docs/howitwork/save.md#upgrading-an-older-vault) does. Accepting once is enough for that vault. New vaults need no upgrade.
 - **FR-024** The upgrade MUST keep a valid URL as it is, put https:// in front of an address that lacks it, and remove any other text from the
   URL field. The upgrade question MUST list every text it will remove. Nothing else in the vault may change.
 - **FR-025** Every function MUST work offline on desktop and Android, with a keyboard and with a screen

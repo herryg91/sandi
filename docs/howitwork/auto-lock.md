@@ -25,7 +25,7 @@ a screen lock or a long background still locks at once.
 ## What a lock does
 
 1. Clears the clipboard if it still holds what Sandi copied.
-2. Destroys the session key, drops every entry and the sealed master password.
+2. Destroys the session key, drops every item and the sealed master password.
 3. Clears every secret field on screen and closes any dialog, then shows the unlock screen.
 4. If a form had unsaved edits, or a save had failed, the user is told after the next unlock:
    "The vault locked before your last change was saved, so that change was discarded."
@@ -33,5 +33,5 @@ a screen lock or a long background still locks at once.
 On the phone, coming back after more than 30 s in the background locks before anything is drawn.
 
 If Android has already locked the vault when Sandi returns to the foreground,
-Sandi switches any open Settings or entry view to Unlock. An Android share that
+Sandi switches any open Settings or item view to Unlock. An Android share that
 already launched can continue to serve the independent encrypted copy.

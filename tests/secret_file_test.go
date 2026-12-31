@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -13,6 +14,42 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/filestore"
 	"github.com/herryg91/sandi/internal/ui"
 )
+
+func TestSecretFile_DownloadOneCredentialFromItem(t *testing.T) {
+	h := start(t)
+	path := h.create()
+	h.addFile("Keys", "one.key", []byte("first sample"))
+	rows, err := rowsOf(openCopy(t, path).ListItems("", nil))
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("list: %v", err)
+	}
+	h.tap("Add credential")
+	h.tap("Secret File")
+	h.upload("Upload file", writeSample(t, "two.key", []byte("second sample")), "two.key")
+	h.tap("Save")
+	h.list().Select(1)
+	out := t.TempDir()
+	if name := h.approve(out).Text; name != "one.key" {
+		t.Fatalf("approved %q", name)
+	}
+	h.tap("Download")
+	h.waitShows("File downloaded")
+	files, err := os.ReadDir(out)
+	if err != nil || len(files) != 1 || files[0].Name() != "one.key" || string(readFile(t, filepath.Join(out, "one.key"))) != "first sample" {
+		t.Fatalf("files: %v, %v", files, err)
+	}
+	v := openCopy(t, path)
+	item, err := v.Item(rows[0].ID)
+	if err != nil || len(item.Credentials) != 2 {
+		t.Fatalf("item: %v", err)
+	}
+	ctx := context.Background()
+	req, err := v.BeginDownload(ctx, item.Credentials[1].ID, []byte(master))
+	if err != nil || req.Name != "two.key" {
+		t.Fatalf("second approval: %+v, %v", req, err)
+	}
+	v.CancelTransfer(req.ID)
+}
 
 // fakePicker stands for the system's file and folder pickers: a test gives the answer when it wants.
 type fakePicker struct {
@@ -66,7 +103,7 @@ func (h *harness) upload(button, path, want string) {
 // addFile saves a secret file and leaves its details on screen.
 func (h *harness) addFile(title, name string, data []byte) {
 	h.t.Helper()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret File")
 	h.entries()[1].SetText(title)
 	h.upload("Upload file", writeSample(h.t, name, data), name)
@@ -141,7 +178,7 @@ func (h *harness) detailsOf(name string) bool {
 func TestSecretFile_AddNeedsAnAcceptedFile(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret File")
 	h.entries()[1].SetText("Key")
 	if !h.shows("File · 1 byte to 256 KB") || !h.shows("Save stores a copy in this vault. The original stays on your device.") {
@@ -214,7 +251,7 @@ func TestSecretFile_EditKeepsOrReplaces(t *testing.T) {
 func TestSecretFile_TypeChangeDropsTheFile(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret File")
 	h.entries()[1].SetText("Key")
 	h.upload("Upload file", writeSample(t, "id.key", []byte("x")), "id.key")
@@ -315,7 +352,7 @@ func TestSecretFile_LockDropsEverything(t *testing.T) {
 		}
 	}
 
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret File")
 	h.tap("Upload file")
 	h.app.LockNow()
@@ -344,7 +381,7 @@ func TestSecretFile_LockDropsEverything(t *testing.T) {
 func TestSecretFile_LockWhileAway(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret File")
 	h.tap("Upload file")
 	answer := h.pick.answer
@@ -370,7 +407,7 @@ func TestSideLeak_SecretFile(t *testing.T) {
 	if strings.Contains(h.app.Win.Title(), "private-name") {
 		t.Error("the window title names the file")
 	}
-	h.tap("Add entry")
+	h.tap("Add item")
 	if h.shows("private-name") {
 		t.Error("the list shows the file's name")
 	}

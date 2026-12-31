@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
 )
 
 // The layouts below place objects by the spacing tokens, as the mock-ups' CSS grid and flex rules
@@ -152,7 +153,7 @@ func (l capped) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	}
 }
 
-// sized gives its objects a minimum size, such as the 56 px of an entry row; they fill the box.
+// sized gives its objects a minimum size, such as the 56 px of a list row; they fill the box.
 type sized struct{ width, height float32 }
 
 func (l sized) MinSize(objs []fyne.CanvasObject) fyne.Size {
@@ -167,6 +168,28 @@ func (l sized) MinSize(objs []fyne.CanvasObject) fyne.Size {
 }
 
 func (l sized) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	for _, o := range objs {
+		o.Move(fyne.NewPos(0, 0))
+		o.Resize(size)
+	}
+}
+
+// upTo gives a vertical scroll the height of its content, up to height.
+type upTo struct{ height float32 }
+
+func (l upTo) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	var w, h float32
+	for _, o := range objs {
+		m := o.MinSize()
+		if s, ok := o.(*container.Scroll); ok {
+			m = s.Content.MinSize()
+		}
+		w, h = max(w, m.Width), max(h, min(l.height, m.Height))
+	}
+	return fyne.NewSize(w, h)
+}
+
+func (l upTo) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	for _, o := range objs {
 		o.Move(fyne.NewPos(0, 0))
 		o.Resize(size)

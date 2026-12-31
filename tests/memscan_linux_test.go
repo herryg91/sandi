@@ -41,17 +41,20 @@ func TestHelperMemscan(t *testing.T) {
 	_, _ = os.Stdout.WriteString("unlocked\n")
 	_, _ = in.ReadString('\n')
 
-	summaries, _ := v.Summaries("")
+	summaries, _ := rowsOf(v.ListItems("", nil))
 	for _, s := range summaries {
-		for _, f := range []vault.SecretField{vault.SecretPassword, vault.SecretNotes, vault.SecretText} {
-			b, err := v.Reveal(s.ID, f)
-			if err == nil {
-				clear(b)
+		if notes, err := v.Reveal(s.ID, vault.SecretNotes); err == nil {
+			clear(notes)
+		}
+		first := s.Credentials[0]
+		for _, field := range []vault.SecretField{vault.SecretPassword, vault.SecretText} {
+			if plain, err := v.Reveal(first.ID, field); err == nil {
+				clear(plain)
 			}
 		}
-		if s.Kind == vault.KindFile {
+		if first.Kind == vault.KindFile {
 			m := []byte(master)
-			req, err := v.BeginDownload(ctx, s.ID, m)
+			req, err := v.BeginDownload(ctx, first.ID, m)
 			clear(m)
 			if err != nil {
 				os.Exit(4)
@@ -128,10 +131,13 @@ func TestSideLeak_ProcessMemory(t *testing.T) {
 	if err := v.Create(ctx, vault.Location(filestore.FileURI(typed)), []byte(master), []byte(master), true); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindText, Title: "Fake Codes", Text: []byte("line-of-" + "the-text\n")}); err != nil {
+	if _, err := v.AddItem(ctx, vault.ItemInput{Title: "Fake Codes", Folder: vault.FolderChoice{Name: "Folder name marker"}, Credentials: []vault.CredentialInput{
+		{Kind: vault.KindText, Text: []byte("line-of-" + "the-text\n"), Name: "Credential name marker"},
+		{Kind: vault.KindLogin, Name: "User password", Password: []byte("second-secret-" + "never-revealed")},
+	}}); err != nil {
 		t.Fatal(err)
 	}
-	upload, err := v.BeginUpload(0, nil)
+	upload, err := v.BeginUpload(0, 0, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +145,7 @@ func TestSideLeak_ProcessMemory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindFile, Title: "Fake Key", FileDraft: draft.ID}); err != nil {
+	if _, err := v.AddItem(ctx, vault.ItemInput{Title: "Fake Key", Credentials: []vault.CredentialInput{{Kind: vault.KindFile, FileDraft: draft.ID, Name: "File"}}}); err != nil {
 		t.Fatal(err)
 	}
 	v.Lock()
@@ -154,9 +160,13 @@ func TestSideLeak_ProcessMemory(t *testing.T) {
 	})
 	t.Run("typed", func(t *testing.T) {
 		scanSession(t, typed, map[string][]byte{
-			"text":      []byte("line-of-" + "the-text"),
-			"file body": []byte("body-of-" + "the-file"),
-		}, map[string][]byte{"title 1": []byte("Fake " + "Codes"), "title 2": []byte("Fake " + "Key"), "file name": []byte("name-of-" + "the-key")})
+			"text":           []byte("line-of-" + "the-text"),
+			"file body":      []byte("body-of-" + "the-file"),
+			"unopened login": []byte("second-secret-" + "never-revealed"),
+		}, map[string][]byte{
+			"title 1": []byte("Fake " + "Codes"), "title 2": []byte("Fake " + "Key"), "file name": []byte("name-of-" + "the-key"),
+			"folder name": []byte("Folder name " + "marker"), "credential name": []byte("Credential name " + "marker"),
+		})
 	})
 }
 

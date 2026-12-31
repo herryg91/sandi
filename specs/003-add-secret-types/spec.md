@@ -154,7 +154,7 @@ the other entries and settings with the originals.
   type’s fields and actions appear between Type and Notes. A saved
   entry MUST retain its type during edits.
 - **FR-002** All types MUST follow the [existing title, notes, save and delete
-  rules](../../docs/features/entries.md). Login MUST retain its current optional
+  rules](../../docs/features/items.md). Login MUST retain its current optional
   fields, limits, generator and empty-password edit behavior. Label the URL
   and username fields **Website / Application** and **Username / ID**. Group Show and
   Generate together at the right edge of the password field.

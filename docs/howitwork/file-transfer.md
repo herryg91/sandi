@@ -1,5 +1,8 @@
 # Files in and out of the vault
 
+A form can hold several files. Each file credential has its own **slot**: a replacement, **Remove** or another type changes that
+slot only, and leaving the form or a lock closes all of them. One approval to download is good for one file.
+
 **Packages**: `internal/usecase/transfer`, `internal/domain/vault` (`upload.go`, `download.go`),
 `internal/pkg/filestore` (`transfer*.go`), `scripts/android/TransferPicker.java` ·
 **Why**: [spec 003 contracts](../../specs/003-add-secret-types/contracts/operations.md)
@@ -13,7 +16,7 @@ master password again, never replaces anything, and either finishes or cleans up
 
 ## Upload
 
-1. **Upload file** starts a request. The form gets a number, and a new entry gets its ID now, because
+1. **Upload file** starts a request. The form gets a number, and a new credential gets its ID now, because
    the file is sealed for that ID.
 2. The picker answers with a location. The answer counts only if the same form is still open, no
    newer request was made, and the vault was neither locked nor changed meanwhile.
@@ -22,7 +25,7 @@ master password again, never replaces anything, and either finishes or cleans up
    changed or broke off while it was read is refused.
 4. The name and the bytes are [sealed](sealing.md), each for its own field, and the buffer is zeroed.
    Only the name and the size go back to the screen.
-5. **Save** puts the sealed pair in the entry. Until then a refused or cancelled choice leaves the
+5. **Save** puts the sealed pair in the credential. Until then a refused or cancelled choice leaves the
    earlier one in place, and closing the form or a lock drops it.
 
 ## Download

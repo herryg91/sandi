@@ -18,7 +18,7 @@
      (research R5);
    - a SHA-256 fingerprint of the file is kept, to spot a change made on another device
      ([save](save.md)).
-4. The vault becomes the device's last vault, and the entry list is shown.
+4. The vault becomes the device's last vault, and the item list is shown.
 
 ## What the user sees
 

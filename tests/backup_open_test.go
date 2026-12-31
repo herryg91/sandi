@@ -75,11 +75,11 @@ func TestBackupOpenWorkingCopy(t *testing.T) {
 	if err := opener.Unlock(ctx, []byte(master)); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := v.Summaries("")
+	entries, err := rowsOf(v.ListItems("", nil))
 	if err != nil || len(entries) != 1 || entries[0].Title != "Original snapshot entry" {
 		t.Fatalf("archive entries: %v %v", entries, err)
 	}
-	if _, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "Working-only entry"}); err != nil {
+	if _, err := v.AddItem(ctx, vault.ItemInput{Title: "Working-only entry", Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, Name: "User password"}}}); err != nil {
 		t.Fatal(err)
 	}
 	v.Lock()
@@ -103,7 +103,7 @@ func TestBackupOpenWorkingCopy(t *testing.T) {
 	if err := opener.Unlock(ctx, []byte(master)); err != nil {
 		t.Fatal(err)
 	}
-	entries, err = v.Summaries("")
+	entries, err = rowsOf(v.ListItems("", nil))
 	if err != nil || len(entries) != 2 {
 		t.Fatalf("working copy without the original: %v %v", entries, err)
 	}

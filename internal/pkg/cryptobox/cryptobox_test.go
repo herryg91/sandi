@@ -2,6 +2,8 @@ package cryptobox_test
 
 import (
 	"bytes"
+	"encoding/binary"
+	"os"
 	"testing"
 	"time"
 
@@ -17,7 +19,7 @@ func TestLeak_FreshSaltNoncePerSave(t *testing.T) {
 	seen := map[string]bool{}
 	payload := make([]byte, 1024)
 	for range 1000 {
-		f, err := cryptobox.Seal(payload, []byte(testMaster), cryptobox.VersionTyped)
+		f, err := cryptobox.Seal(payload, []byte(testMaster), latestVersion)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -33,7 +35,7 @@ func TestLeak_FreshSaltNoncePerSave(t *testing.T) {
 
 func TestOpenIntoDst(t *testing.T) {
 	payload := bytes.Repeat([]byte{7}, 2048)
-	f, err := cryptobox.Seal(payload, []byte(testMaster), cryptobox.VersionTyped)
+	f, err := cryptobox.Seal(payload, []byte(testMaster), latestVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,41 +49,42 @@ func TestOpenIntoDst(t *testing.T) {
 	}
 }
 
-// Each supported version round-trips, and its header carries that version (spec 003 vault-format.md).
-func TestCryptobox_VersionRoundTrip(t *testing.T) {
-	payload := bytes.Repeat([]byte{7}, 1024)
-	for _, version := range []uint16{cryptobox.VersionLogin, cryptobox.VersionTyped} {
-		f, err := cryptobox.Seal(payload, []byte(testMaster), version)
-		if err != nil {
-			t.Fatal(err)
+// Open accepts every released fixture and a file made by the current writer.
+func TestCryptobox_ReadVersions(t *testing.T) {
+	for _, c := range []struct {
+		version uint16
+		file    string
+	}{
+		{1, "../../../testdata/vault-v1.sandi"},
+		{2, "../../../testdata/vault-v2.sandi"},
+		{latestVersion, ""},
+	} {
+		f := []byte(nil)
+		if c.file == "" {
+			f = sealed(t)
+		} else {
+			var err error
+			f, err = os.ReadFile(c.file)
+			if err != nil {
+				t.Fatal(err)
+			}
 		}
-		h, err := cryptobox.ReadHeader(f)
-		if err != nil || h.Version != version {
-			t.Errorf("version %d: header %d, %v", version, h.Version, err)
+		p, err := cryptobox.Open(f, []byte(testMaster), nil)
+		if err != nil || c.file != "" && (len(p) < 2 || binary.BigEndian.Uint16(p) != c.version) ||
+			c.file == "" && !bytes.Equal(p, make([]byte, 1024)) {
+			t.Errorf("version %d does not open: %v", c.version, err)
 		}
-		if got, err := cryptobox.Open(f, []byte(testMaster), nil); err != nil || !bytes.Equal(got, payload) {
-			t.Errorf("version %d does not open: %v", version, err)
-		}
-	}
-}
-
-// The version is authenticated: a valid v1 file relabelled v2, or the reverse, does not open.
-func TestTamper_VersionSwapped(t *testing.T) {
-	for _, version := range []uint16{cryptobox.VersionLogin, cryptobox.VersionTyped} {
-		f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster), version)
-		if err != nil {
-			t.Fatal(err)
-		}
-		f[9] = byte(3 - version)
+		clear(p)
+		binary.BigEndian.PutUint16(f[8:], c.version%latestVersion+1)
 		if _, err := cryptobox.Open(f, []byte(testMaster), nil); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
-			t.Errorf("version %d relabelled: %v", version, err)
+			t.Errorf("version %d relabelled: %v", c.version, err)
 		}
 	}
 }
 
-// A v2 file with one bit flipped in the salt, nonce, ciphertext or tag fails closed.
+// A vault file with one bit flipped in the salt, nonce, ciphertext or tag fails closed.
 func TestTamper_TypedVersionBits(t *testing.T) {
-	f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster), cryptobox.VersionTyped)
+	f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster), latestVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,8 +105,10 @@ func TestCryptobox_WriterLimits(t *testing.T) {
 		version uint16
 		want    apperror.Code
 	}{
-		"one byte over":   {largest + 1, cryptobox.VersionTyped, apperror.VaultCapacityExceeded},
-		"unknown version": {1024, 3, apperror.VaultNewerVersion},
+		"one byte over":   {largest + 1, latestVersion, apperror.VaultCapacityExceeded},
+		"unknown version": {1024, 4, apperror.VaultNewerVersion},
+		"version one":     {1024, 1, apperror.VaultNewerVersion},
+		"version two":     {1024, 2, apperror.VaultNewerVersion},
 		"version zero":    {1024, 0, apperror.VaultNewerVersion},
 	} {
 		payload := make([]byte, c.size)

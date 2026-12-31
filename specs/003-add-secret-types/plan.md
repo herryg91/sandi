@@ -147,7 +147,7 @@ Keep the v1 fixture immutable and add `testdata/vault-v2.sandi` with synthetic
 entries only. Document v1 and v2 reader and writer behavior in
 [the format guide](../../docs/vault-format.md), the plaintext download boundary
 in [the threat model](../../docs/threat-model.md) and user actions in
-[the entries guide](../../docs/features/entries.md) when implemented.
+[the entries guide](../../docs/features/items.md) when implemented.
 
 **Structure decision** Keep the existing application and one vault domain.
 A separate transfer usecase owns picker lifetimes and one-use downloads.

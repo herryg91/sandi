@@ -27,7 +27,7 @@ testdata/               the format fixtures
 - Dependencies point inward: `ui` → `usecase` → `domain` → `repository`. A domain defines its
   repository interface; the repository package imports the domain, never the reverse.
 - `ui` calls usecases only. It may import a domain package **for its types** (the usecase
-  contracts return `vault.EntrySummary`, `vault.Location`, `vault.Settings`), never a repository
+  contracts return `vault.ItemSummary`, `vault.Location`, `vault.Settings`), never a repository
   and never `internal/pkg` except `apperror` and the platform packages that hold no secrets:
   `syslock`, and in `platform_android.go` also `saf` and `androidx` (`helpers.go` uses
   `saf.Readable` to show a location). It never holds an `IVault`: only `main.go` builds one.
@@ -48,8 +48,9 @@ or is missing from the map below.
 | Case | Business case | Way in (screens) | Domains |
 |---|---|---|---|
 | `access` | getting into a vault and out of it: create, open, unlock, lock, auto-lock | Welcome, Create, Unlock, the lock button, timers, system events | vault, preference |
-| `safekeeping` | everyday use of saved entries: find, view, copy, add, edit, delete, generate, agree to a format upgrade, settle a conflict | Entry list, Entry details, Entry form + generator, Upgrade and Changed-elsewhere dialogs | vault, preference |
-| `transfer` | bringing a file into a secret file entry, and taking a plaintext copy of it out again | Entry form, Entry details + Download dialog | vault |
+| `safekeeping` | everyday use of saved items and their credentials: find, view, copy, add, edit, delete, generate, agree to a format upgrade, settle a conflict | Item list, Item details, Item form + generator, Upgrade and Changed-elsewhere dialogs | vault, preference |
+| `transfer` | bringing a file into a secret file, and taking a plaintext copy of it out again | Item form, Item details + Download dialog | vault |
+| `tidy` | creating and managing folders, moving and merging items | Folder picker, selection bar and merge preview | vault |
 | `backup` | keeping or sharing a saved encrypted copy | Settings | vault |
 | `setting` | shaping how the vault behaves | Settings | vault |
 
@@ -69,7 +70,7 @@ or is missing from the map below.
   between screens calls another exported method, so screens never form a private call chain.
 - In `internal/ui`, build screens from the UI kit, not from Fyne's widgets: `NewButton(text,
   style, tapped)`, `NewChip`, `NewAcknowledge`, `NewText`, `NewEntry` or `NewPasswordEntry` inside
-  `NewInput`, `NewField`, `NewWell`, `NewModal` and `NewNotice`, laid out with `column`, `row`,
+  `NewInput`, `NewField`, `NewWell`, `NewSection` and `NewModal`, laid out with `column`, `row`,
   `inset`, `capped` and `sized`, and scrolled with `NewPage` (not `container.NewVScroll`). Each matches a component of the mock-ups, uses the tokens in
   `theme.go`, and shows the hand cursor where it can be clicked. Fyne's buttons, checks and
   dialogs keep the arrow and do not match the design.
@@ -98,7 +99,12 @@ domain/vault/
   domain.go         type IVault interface, type vault struct (private), func New(...) IVault
   entity.go         every entity of the domain, its limits and its validate()
   vault.go          the *vault methods for create, open, lock and state
-  entry.go          the *vault methods on entries
+  item.go           the *vault methods on items
+  credential.go     the *vault methods on one credential of an item
+  folder.go         the *vault methods on folders and on moving items
+  merge.go          the *vault methods that merge items
+  upload.go  download.go   the *vault methods for files in and out
+  upgrade.go        the *vault methods for the answer to an upgrade question
   settings.go       the *vault methods on settings
   conflict.go       the *vault methods for a changed-on-disk conflict
   repository.go     type IRepositoryVault
@@ -130,7 +136,7 @@ usecase/access/
 
 ## Secrets in code
 
-- Master passwords, keys, entry passwords and notes are `[]byte`, never `string`.
+- Master passwords, keys, item passwords and notes are `[]byte`, never `string`.
 - A function that **returns** a secret passes ownership: the caller zeroes it with `clear(b)`
   after use. A function that **takes** one does not keep it and zeroes nothing the caller owns.
 - Comparisons of secrets or MACs use `crypto/subtle.ConstantTimeCompare`.
@@ -165,7 +171,7 @@ usecase/access/
   `make test-threats` runs them all.
 - Crypto and vault-format code is written test-first (Principle VII).
 - The only master password in tests and fixtures is `test-only-not-a-real-password`, and every
-  entry is fake.
+  item is fake.
 - Slow tests (the 1,000-save salt check, the crash loop) skip under `-short`.
 
 ## Platform code

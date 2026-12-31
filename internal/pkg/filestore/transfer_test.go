@@ -135,12 +135,12 @@ func TestReadWhole(t *testing.T) {
 		"one byte":             {pieces: []string{"a"}, end: io.EOF, want: "a"},
 		"short reads":          {pieces: []string{"ab", "", "c", "", "", "d"}, end: io.EOF, want: "abcd"},
 		"exactly the limit":    {pieces: []string{"abcdefgh"}, end: io.EOF, want: "abcdefgh"},
-		"one byte over":        {pieces: []string{"abcdefghi"}, end: io.EOF, code: apperror.EntrySecretTooLarge},
-		"over and never ends":  {pieces: []string{"abcdefgh", "ijklmnop"}, code: apperror.EntrySecretTooLarge},
-		"empty":                {end: io.EOF, code: apperror.EntrySecretRequired},
-		"breaks off":           {pieces: []string{"abc"}, end: io.ErrUnexpectedEOF, code: apperror.EntryFileUnreadable},
-		"read error":           {pieces: []string{"abc"}, end: errors.New("gone"), code: apperror.EntryFileUnreadable},
-		"never gives anything": {end: nil, code: apperror.EntryFileUnreadable},
+		"one byte over":        {pieces: []string{"abcdefghi"}, end: io.EOF, code: apperror.ItemSecretTooLarge},
+		"over and never ends":  {pieces: []string{"abcdefgh", "ijklmnop"}, code: apperror.ItemSecretTooLarge},
+		"empty":                {end: io.EOF, code: apperror.ItemSecretRequired},
+		"breaks off":           {pieces: []string{"abc"}, end: io.ErrUnexpectedEOF, code: apperror.ItemFileUnreadable},
+		"read error":           {pieces: []string{"abc"}, end: errors.New("gone"), code: apperror.ItemFileUnreadable},
+		"never gives anything": {end: nil, code: apperror.ItemFileUnreadable},
 		"stopped":              {ctx: stopped, pieces: []string{"abc"}, end: io.EOF, stop: true},
 	} {
 		t.Run(name, func(t *testing.T) {

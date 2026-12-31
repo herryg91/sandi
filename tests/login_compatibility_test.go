@@ -26,7 +26,7 @@ func (h *harness) speaks(label string) bool { return slices.Contains(h.spoken(),
 func TestLogin_FormAndDetails(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	if !h.button("Login").Selected || h.button("Secret Text").Selected || h.button("Secret File").Selected {
 		t.Error("Login is not the type chosen at first")
 	}
@@ -34,21 +34,22 @@ func TestLogin_FormAndDetails(t *testing.T) {
 	if h.app.Win.Canvas().Focused() != fyne.Focusable(e[1]) {
 		t.Error("the title does not have the focus")
 	}
-	for _, field := range []string{"Title (required)", "Website / Application", "Username / ID", "Password", "Notes"} {
+	for _, field := range []string{"Title", "URL", "Username / ID", "Password", "Notes"} {
 		if !h.shows(field) {
 			t.Errorf("no field %q", field)
 		}
 	}
-	// Show and Generate belong to the password: they come right after it, before the notes.
+	// Show and Generate follow the password field in the visible part of the form.
+	h.app.Win.Resize(fyne.NewSize(960, 1200))
 	order := h.spoken()
 	at := slices.IndexFunc(order, func(s string) bool { return strings.HasPrefix(s, "Password, edit field") })
-	if at < 0 || at+2 >= len(order) || order[at+1] != "Show" || order[at+2] != "Generate" {
+	if at < 0 || at+2 >= len(order) || order[at+1] != "Show what you typed for User password" || order[at+2] != "Generate" {
 		t.Errorf("after the password: %v", order)
 	}
 	e[1].SetText("Router")
 	h.tap("Save")
 	h.button("Edit")
-	if !h.shows("No username") || !h.shows("No password") || h.shows("Website / Application") {
+	if !h.shows("No username") || !h.shows("No password") || h.shows("URL") {
 		t.Error("missing values are not shown as missing")
 	}
 	h.tap("Edit")
@@ -81,7 +82,7 @@ func TestLogin_FormAndDetails(t *testing.T) {
 func TestLogin_KeyboardReachesIconButtons(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.entries()[4].SetText("typed")
 	show := h.button("Show")
 	h.app.Win.Canvas().Focus(show)
@@ -99,7 +100,7 @@ func TestLogin_KeyboardReachesIconButtons(t *testing.T) {
 	}
 }
 
-// Rows are used again while the list is searched and scrolled: icon, name and Copy always fit the entry.
+// Rows are used again while the list is searched and scrolled: icon, name and Copy always fit the item.
 func TestLogin_RecycledRows(t *testing.T) {
 	h := start(t)
 	h.create()
@@ -156,7 +157,7 @@ func TestLogin_RecycledRows(t *testing.T) {
 	h.entries()[0].SetText("")
 	h.list().ScrollToTop()
 	for _, o := range h.objects() {
-		if r, ok := o.(*ui.EntryRow); ok && r.AccessibilityLabel() == "b text, Secret Text" {
+		if r, ok := o.(*ui.ItemRow); ok && r.AccessibilityLabel() == "b text, Secret Text" {
 			for _, b := range h.buttons("Copy secret text") {
 				test.Tap(b)
 				break
@@ -172,7 +173,7 @@ func TestLogin_RecycledRows(t *testing.T) {
 func TestSideLeak_Accessibility(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	e := h.entries()
 	e[1].SetText("GitHub")
 	e[3].SetText("sam@example.com")
@@ -202,7 +203,8 @@ func TestSideLeak_Accessibility(t *testing.T) {
 		}
 		silent("revealed")
 	}
-	h.tap("Add entry")
+	h.tap("Add item")
+	h.app.Win.Resize(fyne.NewSize(960, 1200))
 	h.entries()[4].SetText("typed-secret-4")
 	silent("typed")
 	if !h.speaks("Password, edit field, filled, hidden") {
@@ -213,11 +215,10 @@ func TestSideLeak_Accessibility(t *testing.T) {
 	h.tap("Generate")
 	silent("generated")
 	h.tap("Secret Text")
-	if s := h.spoken(); !slices.Contains(s, "Change the type?") || slices.Contains(s, "Add entry") {
+	if s := h.spoken(); !slices.Contains(s, "Change the type?") || slices.Contains(s, "Add item") {
 		t.Errorf("behind a dialog the screen is still read out: %v", s)
 	}
 	h.tap("Discard and change")
-	h.app.Win.Resize(fyne.NewSize(960, 1000))
 	if !h.speaks("Secret Text, selected") || !h.speaks("Save, unavailable") {
 		t.Errorf("states are missing: %v", h.spoken())
 	}

@@ -54,7 +54,7 @@ It lists each text that will be removed with the title of its item, in a part th
 
 ## Keyboard and screen readers
 
-- Tab follows the visual order. A new credential block gets the focus on its type. After Remove the focus goes to the next block, or the one before.
+- Tab follows the visual order. A new credential block gets the focus on its type. On Android only text fields take the focus, because Fyne opens the keyboard for anything that has it. After Remove the focus goes to the next block, or the one before.
 - Order: Move up and Move down buttons with the credential's name. The focus stays on the moved credential and the new position is announced.
 - Actions name their credential: `Reveal PIN`, `Copy PIN`, `Remove credential 2, PIN`. An item with one credential says `Reveal password`, as today.
 - Credentials with the same name are told apart by position: `Password, 2 of 3`.

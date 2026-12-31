@@ -40,7 +40,7 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 	v.closes.Add(1)
 	v.revision++
 	v.invalidate()
-	v.editor = nil
+	v.closeFileEditor()
 	v.retainedEdits = false
 	v.loc = loc
 	v.data = data
@@ -61,7 +61,7 @@ func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
 	v.closes.Add(1)
 	v.repo.Close()
 	v.invalidate()
-	v.editor = nil
+	v.closeFileEditor()
 	v.retainedEdits = false
 	v.data = Vault{}
 	v.pending = Vault{}
@@ -92,7 +92,7 @@ func (v *vault) Open(ctx context.Context, loc Location, master []byte) error {
 	v.closes.Add(1)
 	v.revision++
 	v.invalidate()
-	v.editor = nil
+	v.closeFileEditor()
 	v.retainedEdits = false
 	v.loc = loc
 	v.data = data
@@ -125,7 +125,7 @@ func (v *vault) Touch() {
 	v.lastActive = time.Now()
 }
 
-// Lock drops every entry and the session; the location stays so the unlock screen can come back (data-model.md).
+// Lock drops every item and the session; the location stays so the unlock screen can come back (data-model.md).
 func (v *vault) Lock() {
 	// Counted before anything is waited for: a save that is still encrypting then stops before it writes.
 	v.closes.Add(1)
@@ -133,7 +133,7 @@ func (v *vault) Lock() {
 	defer v.mu.Unlock()
 	v.repo.Close()
 	v.invalidate()
-	v.editor = nil
+	v.closeFileEditor()
 	v.retainedEdits = false
 	v.data = Vault{}
 	v.pending = Vault{}

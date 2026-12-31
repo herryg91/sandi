@@ -2,7 +2,6 @@ package vault
 
 import (
 	"context"
-	"slices"
 	"time"
 )
 
@@ -28,6 +27,7 @@ func (v *vault) UpdateSettings(ctx context.Context, s Settings) (SaveOutcome, er
 		return SaveOutcome{}, err
 	}
 	v.lastActive = time.Now()
-	next := Vault{Settings: s, Entries: slices.Clone(v.data.Entries)}
+	next := v.data
+	next.Settings = s
 	return v.save(ctx, pendingSave{op: SaveOperation{Vault: next}, desc: "Changed settings", from: v.state}, "")
 }

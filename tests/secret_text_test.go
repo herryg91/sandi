@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 
+	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/ui"
 )
 
@@ -53,12 +54,12 @@ func TestSecretText_ExactRoundTrip(t *testing.T) {
 	}
 	i := 0
 	for name, sample := range samples {
-		h.tap("Add entry")
+		h.tap("Add item")
 		h.tap("Secret Text")
 		e := h.entries()
 		e[1].SetText(name)
 		h.fa.Clipboard().SetContent(sample)
-		e[2].TypedShortcut(&fyne.ShortcutPaste{Clipboard: h.fa.Clipboard()})
+		e[3].TypedShortcut(&fyne.ShortcutPaste{Clipboard: h.fa.Clipboard()})
 		h.fa.Clipboard().SetContent("")
 		h.tap("Save")
 		i++
@@ -92,6 +93,7 @@ func TestSecretText_ExactRoundTrip(t *testing.T) {
 		}
 	}
 	h.fa.Clipboard().SetContent("")
+	h.app.Win.Resize(fyne.NewSize(960, 1200))
 	rows := h.buttons("Copy secret text")
 	if len(rows) != len(samples) {
 		t.Fatalf("%d rows offer Copy secret text", len(rows))
@@ -106,7 +108,7 @@ func TestSecretText_ExactRoundTrip(t *testing.T) {
 	}
 }
 
-// heading is the title in the details pane.
+// heading is the title in the details pane, over the name of its folder.
 func (h *harness) heading() string {
 	texts := []string{}
 	for _, o := range h.objects() {
@@ -115,7 +117,7 @@ func (h *harness) heading() string {
 		}
 	}
 	for i, s := range texts {
-		if s == "Secret Text" || s == "Login" || s == "Secret File" {
+		if i > 0 && s == vault.NoFolder {
 			return texts[i-1]
 		}
 	}
@@ -125,10 +127,10 @@ func (h *harness) heading() string {
 func TestSecretText_EditorKeysAndMask(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret Text")
 	e := h.entries()
-	field := e[2]
+	field := e[3]
 	h.app.Win.Canvas().Focus(field)
 	test.Type(field, "ab")
 	field.TypedKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
@@ -168,6 +170,7 @@ func TestSecretText_EditorKeysAndMask(t *testing.T) {
 		t.Error("Hide lost the mask or the draft")
 	}
 	h.tap("Cancel")
+	h.tap("Discard")
 	field.Undo()
 	if field.Text != "" {
 		t.Error("the text is still in the field after Cancel")
@@ -193,13 +196,14 @@ func TestSecretText_Replace(t *testing.T) {
 	h.draftText("Codes", "DEMO-01\n")
 	h.tap("Edit")
 	e := h.entries()
-	e[2].SetText(string(textSample(65537)))
+	e[3].SetText(string(textSample(65537)))
 	h.tap("Save")
 	h.waitShows("Secret text can be at most 64 KB")
-	if len(e[2].Text) != 65537 {
+	if len(e[3].Text) != 65537 {
 		t.Error("the refused text was cut or lost")
 	}
 	h.tap("Cancel")
+	h.tap("Discard")
 	h.copyPassword()
 	if got := h.fa.Clipboard().Content(); got != "DEMO-01\n" {
 		t.Errorf("a refused replacement changed the text to %q", got)
@@ -213,7 +217,7 @@ func TestSecretText_Replace(t *testing.T) {
 		t.Errorf("a new title changed the text to %q", got)
 	}
 	h.tap("Edit")
-	h.entries()[2].SetText("\nDEMO-02")
+	h.entries()[3].SetText("\nDEMO-02")
 	h.tap("Save")
 	h.tap("Reveal")
 	if h.revealed() != "\nDEMO-02" {
@@ -260,9 +264,9 @@ func TestSecretText_IconLabels(t *testing.T) {
 func TestSecretText_KeyboardEdits(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret Text")
-	field := h.entries()[2]
+	field := h.entries()[3]
 	h.app.Win.Canvas().Focus(field)
 	field.Edit(0, []byte("a\tb\u00a0🗝👩‍💻"))
 	field.Edit(0, []byte("\n"))
@@ -277,9 +281,9 @@ func TestSecretText_KeyboardEdits(t *testing.T) {
 func TestSecretText_LongTextIsCovered(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret Text")
-	field := h.entries()[2]
+	field := h.entries()[3]
 	h.app.Win.Canvas().Focus(field)
 	long := strings.Repeat("a\n", 32<<10)
 	h.fa.Clipboard().SetContent(long)

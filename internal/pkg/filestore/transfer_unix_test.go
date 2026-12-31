@@ -27,7 +27,7 @@ func TestFilesReadSource_NotAFile(t *testing.T) {
 		}()
 		select {
 		case err := <-done:
-			if !apperror.Is(err, apperror.EntryFileUnreadable) {
+			if !apperror.Is(err, apperror.ItemFileUnreadable) {
 				t.Errorf("%s: %v", p, err)
 			}
 		case <-time.After(5 * time.Second):

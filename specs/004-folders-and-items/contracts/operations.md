@@ -67,12 +67,16 @@ New codes, with static English messages that name no title, folder or path.
 | --- | --- |
 | `ITEM_URL_INVALID` | Start with http:// or https://, or leave it empty |
 | `ITEM_CREDENTIALS_FULL` | An item can hold at most 20 credentials |
+| `ITEM_ORDER_INVALID` | The order must include each credential once |
 | `ITEM_CREDENTIAL_REQUIRED` | An item needs at least one credential |
 | `CREDENTIAL_NAME_REQUIRED` | Give the credential a name |
 | `CREDENTIAL_NOT_FOUND` | This credential no longer exists |
 | `FOLDER_NAME_INVALID` | Enter a name of 1 to 50 characters |
-| `FOLDER_NAME_RESERVED`, `FOLDER_EXISTS` | The name is reserved, or already used |
-| `FOLDER_NOT_FOUND`, `FOLDER_LIMIT` | The folder no longer exists, or there are 100 already |
+| `FOLDER_NAME_RESERVED` | The name is reserved |
+| `FOLDER_EXISTS` | A folder already uses that name |
+| `FOLDER_NOT_FOUND` | This folder no longer exists |
+| `FOLDER_LIMIT` | The vault can hold at most 100 folders |
+| `MERGE_SELECTION_INVALID` | Select at least two items and choose which one to keep |
 | `MERGE_NOTES_TOO_LONG` | The joined notes would be too long. Shorten them first. |
 
 The strings of existing codes stay, their messages say item instead of entry ([R14](../research.md#r14--names-in-code-and-error-codes)).

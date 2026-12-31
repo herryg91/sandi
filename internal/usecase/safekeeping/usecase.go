@@ -12,18 +12,21 @@ import (
 )
 
 type IUsecase interface {
-	ListEntries(ctx context.Context, query string) ([]vault.EntrySummary, error)
-	// Entry returns what the details view shows; Notes is open and the caller zeroes it.
-	Entry(ctx context.Context, id vault.EntryID) (EntryView, error)
-	RevealPassword(ctx context.Context, id vault.EntryID) ([]byte, error)
-	RevealText(ctx context.Context, id vault.EntryID) ([]byte, error)
-	// CanCopyText reports whether this device can clear a copied secret text safely; without that it is not copied.
-	CanCopyText() bool
-	Copy(ctx context.Context, id vault.EntryID, field CopyField) (ClipboardNotice, error)
+	ListItems(ctx context.Context, query string, folder *vault.ID) (vault.Listing, error)
+	// Item returns what the details view shows; Notes is open and the caller zeroes it.
+	Item(ctx context.Context, id vault.ID) (vault.ItemView, error)
+	Credential(ctx context.Context, id vault.ID) (vault.CredentialView, error)
+	AddCredential(ctx context.Context, item vault.ID, input vault.CredentialInput) (vault.SaveOutcome, error)
+	UpdateCredential(ctx context.Context, id vault.ID, input vault.CredentialInput) (vault.SaveOutcome, error)
+	DeleteCredential(ctx context.Context, id vault.ID) (vault.SaveOutcome, error)
+	RevealPassword(ctx context.Context, id vault.ID) ([]byte, error)
+	RevealText(ctx context.Context, id vault.ID) ([]byte, error)
+	CanCopy(credential vault.CredentialSummary) bool
+	Copy(ctx context.Context, id vault.ID, field CopyField) (ClipboardNotice, error)
 	// The calls that save return an outcome with Upgrade set when nothing was written and the user must decide.
-	AddEntry(ctx context.Context, in vault.EntryInput) (vault.SaveOutcome, error)
-	UpdateEntry(ctx context.Context, id vault.EntryID, in vault.EntryInput) (vault.SaveOutcome, error)
-	DeleteEntry(ctx context.Context, id vault.EntryID) (vault.SaveOutcome, error)
+	AddItem(ctx context.Context, in vault.ItemInput) (vault.SaveOutcome, error)
+	UpdateItem(ctx context.Context, id vault.ID, in vault.ItemEdit) (vault.SaveOutcome, error)
+	DeleteItem(ctx context.Context, id vault.ID) (vault.SaveOutcome, error)
 	// DecideUpgrade answers a format request, SaveAsCopy a storage request; each request works once.
 	DecideUpgrade(ctx context.Context, id uint64, approve bool) (vault.SaveOutcome, error)
 	// SaveAsCopy with an empty location declines; after a copy the new vault is the one to open next time.
@@ -34,20 +37,6 @@ type IUsecase interface {
 	PendingChange() string
 	// ResolveConflict is valid only while the vault is in the Conflict state (Story 6).
 	ResolveConflict(ctx context.Context, choice ConflictChoice) (ConflictResult, error)
-}
-
-// EntryView is one entry without its secret; the Can fields say which actions its kind and content allow.
-type EntryView struct {
-	Summary     vault.EntrySummary
-	CanReveal   bool
-	CanCopy     bool
-	CanDownload bool
-	// FileName and FileSize are set for a secret file only.
-	FileName  string
-	FileSize  int
-	Notes     []byte
-	CreatedAt time.Time
-	UpdatedAt time.Time
 }
 
 type CopyField string

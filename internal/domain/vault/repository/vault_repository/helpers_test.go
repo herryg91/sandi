@@ -35,13 +35,18 @@ func newVault(t testing.TB) (vault.IRepositoryVault, vault.Location, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(repo.Close)
-	id, _ := repo.NewEntryID()
-	pw, _ := repo.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretPassword}, []byte(fixtureSecrets[3]))
-	notes, _ := repo.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretNotes}, []byte(fixtureSecrets[4]))
+	id, _ := repo.NewID()
+	pw, _ := repo.Seal(vault.SecretOwner{ID: id, Field: vault.SecretPassword}, []byte(fixtureSecrets[3]))
+	notes, _ := repo.Seal(vault.SecretOwner{ID: id, Field: vault.SecretNotes}, []byte(fixtureSecrets[4]))
 	now := time.Now().UTC()
-	v := vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{{
-		ID: id, Kind: vault.KindLogin, Title: fixtureSecrets[0], URL: fixtureSecrets[1], Username: fixtureSecrets[2],
-		Password: pw, Notes: notes, CreatedAt: now, UpdatedAt: now,
+	v := vault.Vault{Settings: vault.DefaultSettings, Items: []vault.Item{{
+		ID:          id,
+		Title:       fixtureSecrets[0],
+		URL:         fixtureSecrets[1],
+		Notes:       notes,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+		Credentials: []vault.Credential{{ID: id, Kind: vault.KindLogin, Username: fixtureSecrets[2], Password: pw}},
 	}}}
 	if err := save(repo, v); err != nil {
 		t.Fatal(err)

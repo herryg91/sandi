@@ -77,13 +77,13 @@ func openWith(t *testing.T, w *watched) (vault.IRepositoryVault, string) {
 }
 
 // fileEntry stages a file of data under name and returns the entry it belongs to.
-func fileEntry(t *testing.T, repo vault.IRepositoryVault, name string, data []byte) vault.Entry {
+func fileItem(t *testing.T, repo vault.IRepositoryVault, name string, data []byte) vault.Item {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
 	if err := os.WriteFile(p, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	id, _ := repo.NewEntryID()
+	id, _ := repo.NewID()
 	s, err := repo.StageFile(ctx, id, vault.Location(filestore.FileURI(p)))
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func fileEntry(t *testing.T, repo vault.IRepositoryVault, name string, data []by
 	if s.Name != name || s.Size != len(data) {
 		t.Fatalf("staged %q, %d bytes", s.Name, s.Size)
 	}
-	return vault.Entry{ID: id, Kind: vault.KindFile, Title: "Key", FileName: s.SealedName, File: s.SealedFile, FileSize: s.Size, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	return vault.Item{ID: id, Title: "Key", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC(), Credentials: []vault.Credential{{ID: id, Kind: vault.KindFile, FileName: s.SealedName, File: s.SealedFile, FileSize: s.Size}}}
 }
 
 func fileBytes(n int) []byte {
@@ -107,23 +107,23 @@ func TestTransfer_FileSurvivesTheVault(t *testing.T) {
 	repo, dir := openWith(t, w)
 	for _, n := range []int{1, vault.MaxFile} {
 		data := fileBytes(n)
-		e := fileEntry(t, repo, "id 演.key", data)
+		e := fileItem(t, repo, "id 演.key", data)
 		if bytes.ContainsFunc(w.source, func(r rune) bool { return r != 0 }) {
 			t.Error("the bytes read from the source are not zeroed")
 		}
-		if err := save(repo, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{e}}); err != nil {
+		if err := save(repo, vault.Vault{Settings: vault.DefaultSettings, Items: []vault.Item{e}}); err != nil {
 			t.Fatal(err)
 		}
 		loaded, err := repo.Reload(ctx)
-		if err != nil || len(loaded.Entries) != 1 || loaded.Entries[0].FileSize != n {
+		if err != nil || len(loaded.Items) != 1 || loaded.Items[0].Credentials[0].FileSize != n {
 			t.Fatalf("%d bytes: %v", n, err)
 		}
-		e = loaded.Entries[0]
-		if name, err := repo.SuggestName(e); err != nil || name != "id 演.key" {
+		e = loaded.Items[0]
+		if name, err := repo.SuggestName(e.Credentials[0]); err != nil || name != "id 演.key" {
 			t.Errorf("suggested %q, %v", name, err)
 		}
 		out := filepath.Join(dir, "out")
-		if err := repo.Download(ctx, vault.DownloadOperation{Entry: e, Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: yes}); err != nil {
+		if err := repo.Download(ctx, vault.DownloadOperation{Credential: e.Credentials[0], Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: yes}); err != nil {
 			t.Fatal(err)
 		}
 		if got, _ := os.ReadFile(out); !bytes.Equal(got, data) {
@@ -156,27 +156,27 @@ func TestTransfer_VerifyMaster(t *testing.T) {
 // The name and the bytes open only as what they are, and only for their entry.
 func TestTransfer_OwnersAreDistinct(t *testing.T) {
 	repo, dir := openWith(t, &watched{})
-	e := fileEntry(t, repo, "id.key", []byte("body"))
-	other, _ := repo.NewEntryID()
-	for name, bad := range map[string]vault.Entry{
-		"another entry":  {ID: other, FileName: e.FileName, File: e.File},
-		"fields swapped": {ID: e.ID, FileName: e.File, File: e.FileName},
+	e := fileItem(t, repo, "id.key", []byte("body"))
+	other, _ := repo.NewID()
+	for name, bad := range map[string]vault.Item{
+		"another entry":  {ID: other, Credentials: []vault.Credential{{ID: other, FileName: e.Credentials[0].FileName, File: e.Credentials[0].File, Kind: vault.KindLogin}}},
+		"fields swapped": {ID: e.ID, Credentials: []vault.Credential{{ID: e.ID, FileName: e.Credentials[0].File, File: e.Credentials[0].FileName, Kind: vault.KindLogin}}},
 	} {
-		if n, err := repo.SuggestName(bad); err == nil {
+		if n, err := repo.SuggestName(bad.Credentials[0]); err == nil {
 			t.Errorf("%s: the name opened as %q", name, n)
 		}
-		if err := repo.Download(ctx, vault.DownloadOperation{Entry: bad, Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: yes}); err == nil {
+		if err := repo.Download(ctx, vault.DownloadOperation{Credential: bad.Credentials[0], Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: yes}); err == nil {
 			t.Errorf("%s: downloaded", name)
 		}
 		if _, err := os.Lstat(filepath.Join(dir, "out")); err == nil {
 			t.Errorf("%s: left a file", name)
 		}
 	}
-	if name, err := repo.SuggestName(vault.Entry{ID: e.ID}); err != nil || name != "" {
+	if name, err := repo.SuggestName(vault.Credential{ID: e.ID}); err != nil || name != "" {
 		t.Errorf("no name: %q, %v", name, err)
 	}
-	unsafe := fileEntry(t, repo, "aux", []byte("x"))
-	if name, err := repo.SuggestName(unsafe); err != nil || name != "" {
+	unsafe := fileItem(t, repo, "aux", []byte("x"))
+	if name, err := repo.SuggestName(unsafe.Credentials[0]); err != nil || name != "" {
 		t.Errorf("a name no file can have everywhere was suggested: %q, %v", name, err)
 	}
 }
@@ -186,13 +186,13 @@ func TestTransfer_StageStopsWithTheSession(t *testing.T) {
 	repo, dir := openWith(t, w)
 	src := vault.Location(filestore.FileURI(filepath.Join(dir, "pwd.sandi")))
 	w.read = repo.Close
-	if s, err := repo.StageFile(ctx, vault.EntryID{1}, src); !apperror.Is(err, apperror.VaultLocked) || s.SealedFile != nil {
+	if s, err := repo.StageFile(ctx, vault.ID{1}, src); !apperror.Is(err, apperror.VaultLocked) || s.SealedFile != nil {
 		t.Errorf("locked while reading: %v", err)
 	}
 	if bytes.ContainsFunc(w.source, func(r rune) bool { return r != 0 }) {
 		t.Error("the bytes read are not zeroed")
 	}
-	if _, err := repo.StageFile(ctx, vault.EntryID{1}, src); !apperror.Is(err, apperror.VaultLocked) {
+	if _, err := repo.StageFile(ctx, vault.ID{1}, src); !apperror.Is(err, apperror.VaultLocked) {
 		t.Errorf("on a locked vault: %v", err)
 	}
 }
@@ -220,7 +220,7 @@ func TestTransfer_LockDuringDownload(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := &watched{}
 			repo, dir := openWith(t, w)
-			e := fileEntry(t, repo, "id.key", data)
+			e := fileItem(t, repo, "id.key", data)
 			p := filepath.Join(dir, "out")
 			live, first := true, true
 			lock := func(at string) {
@@ -247,7 +247,7 @@ func TestTransfer_LockDuringDownload(t *testing.T) {
 				}
 			}
 			lock("start")
-			err := repo.Download(ctx, vault.DownloadOperation{Entry: e, Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: func() bool { return live }})
+			err := repo.Download(ctx, vault.DownloadOperation{Credential: e.Credentials[0], Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: func() bool { return live }})
 			if tc.uncertain && !apperror.Is(err, apperror.DownloadUncertain) || !tc.uncertain && !errors.Is(err, context.Canceled) {
 				t.Errorf("got %v", err)
 			}
@@ -270,14 +270,14 @@ func TestTransfer_ShortWrites(t *testing.T) {
 	w := &watched{max: 777}
 	repo, dir := openWith(t, w)
 	data := fileBytes(5000)
-	e := fileEntry(t, repo, "id.key", data)
+	e := fileItem(t, repo, "id.key", data)
 	var kept []byte
 	w.wrote = func(part int, p []byte) {
 		if part == 1 {
 			kept = p
 		}
 	}
-	if err := repo.Download(ctx, vault.DownloadOperation{Entry: e, Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: yes}); err != nil {
+	if err := repo.Download(ctx, vault.DownloadOperation{Credential: e.Credentials[0], Folder: vault.Location(filestore.FileURI(dir)), Name: "out", Authorize: yes}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := os.ReadFile(filepath.Join(dir, "out")); !bytes.Equal(got, data) {
@@ -290,10 +290,10 @@ func TestTransfer_ShortWrites(t *testing.T) {
 
 func TestTransfer_NeverTouchesTheVault(t *testing.T) {
 	repo, dir := openWith(t, &watched{})
-	e := fileEntry(t, repo, "id.key", []byte("body"))
+	e := fileItem(t, repo, "id.key", []byte("body"))
 	before, _ := os.ReadFile(filepath.Join(dir, "pwd.sandi"))
 	for _, name := range []string{"pwd.sandi", "PWD.sandi", "pwd.sandi.bak", "pwd.sandi.tmp"} {
-		err := repo.Download(ctx, vault.DownloadOperation{Entry: e, Folder: vault.Location(filestore.FileURI(dir)), Name: name, Authorize: yes})
+		err := repo.Download(ctx, vault.DownloadOperation{Credential: e.Credentials[0], Folder: vault.Location(filestore.FileURI(dir)), Name: name, Authorize: yes})
 		if !apperror.Is(err, apperror.DownloadTargetInvalid) {
 			t.Errorf("%s: %v", name, err)
 		}

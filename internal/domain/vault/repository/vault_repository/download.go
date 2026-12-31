@@ -23,8 +23,8 @@ func (r *repository) VerifyMaster(master []byte) error {
 	})
 }
 
-func (r *repository) SuggestName(e vault.Entry) (string, error) {
-	name, err := r.Reveal(vault.SecretOwner{Entry: e.ID, Field: vault.SecretFilename}, e.FileName)
+func (r *repository) SuggestName(c vault.Credential) (string, error) {
+	name, err := r.Reveal(vault.SecretOwner{ID: c.ID, Field: vault.SecretFilename}, c.FileName)
 	if err != nil {
 		return "", err
 	}
@@ -48,7 +48,7 @@ func (r *repository) Download(ctx context.Context, op vault.DownloadOperation) e
 	if err != nil {
 		return err
 	}
-	data, err := box.Open(op.Entry.File, append(op.Entry.ID[:], vault.SecretFile...))
+	data, err := box.Open(op.Credential.File, append(op.Credential.ID[:], vault.SecretFile...))
 	defer clear(data)
 	if err != nil {
 		// The session ended meanwhile: Put then only removes the empty file.

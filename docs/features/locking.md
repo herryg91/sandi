@@ -4,7 +4,7 @@
 
 ## What it does
 
-Locking closes the vault in memory: every entry and key is dropped, the clipboard is cleared,
+Locking closes the vault in memory: every item and key is dropped, the clipboard is cleared,
 and the unlock screen comes back. The file on disk is not touched.
 
 ## When it happens
@@ -30,7 +30,7 @@ your last change" instead.
 - A lock closes the file or folder picker's question: an answer that comes later is dropped.
 - A download stops at a lock. Nothing is made if it had not started, and a copy that is not complete is
   removed. If Sandi cannot remove it, it asks you to check the folder.
-- An uploaded file that was not saved with its entry is gone, and the original on disk is untouched.
+- An uploaded file that was not saved with its item is gone, and the original on disk is untouched.
 
 ## Limits
 

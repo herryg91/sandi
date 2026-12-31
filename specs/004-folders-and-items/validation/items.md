@@ -1,0 +1,20 @@
+# Items with several credentials
+
+2026-12-31 · macOS 14.7.2, Apple M3 Pro · Android 15 emulator · uncommitted work on `e31a186` · T049
+
+T049 stays open: no person walked through the desktop app and no physical phone was available.
+Desktop means the real screens in Fyne's test window. The emulator was driven through the labels that TalkBack reads.
+
+| Step | Desktop | Emulator |
+| --- | --- | --- |
+| 4 · Several credentials in one form | Pass: one save, one open row, a page for each | Not tried. A PIN was added to a saved item instead |
+| 6 · Add later, order, rename, delete | Pass: the others do not change | Adding passed. The rest was not tried |
+| 7 · Copy a PIN, then recovery codes | Copy works for both, as planned | The PIN has Copy and the notice appears. Text of several lines has no Copy, and the page says why. The time of the clearing was not checked again |
+| 8 · Leave a form | Pass for every way out, with no change, a change and a change undone, and for a lock | Back closes the keyboard, then asks. Discard returns to the page |
+
+## Found and fixed here
+
+| Problem | Fix |
+| --- | --- |
+| On Android the first tap in a dialog was lost when a button had the focus. Fyne opens the keyboard for it, and the tap only closed that | Only text fields take the focus on Android |
+| The notice after a copy covered Save, Cancel, Edit and Delete for up to 30 seconds | It sits above them. `TestCopy_NoticeLeavesTheButtonsFree` |

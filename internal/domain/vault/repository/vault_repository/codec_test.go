@@ -3,9 +3,9 @@ package vault_repository
 import (
 	"bytes"
 	"encoding/binary"
+	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/pkg/apperror"
@@ -23,29 +23,6 @@ func newBox(t testing.TB) *memseal.Box {
 	return b
 }
 
-// sealedEntry builds an entry whose secrets are sealed under box, as the domain would hold it.
-func sealedEntry(t testing.TB, box *memseal.Box, id byte, title, password, notes string) vault.Entry {
-	t.Helper()
-	e := vault.Entry{ID: vault.EntryID{id}, Kind: vault.KindLogin, Title: title, URL: "https://example.com", Username: "sam@example.com",
-		CreatedAt: time.UnixMilli(1_700_000_000_000).UTC(), UpdatedAt: time.UnixMilli(1_700_000_001_000).UTC()}
-	for _, f := range []struct {
-		field vault.SecretField
-		plain string
-		dst   *vault.Secret
-	}{{vault.SecretPassword, password, &e.Password}, {vault.SecretNotes, notes, &e.Notes}} {
-		if f.plain == "" {
-			continue
-		}
-		s, err := box.Seal([]byte(f.plain), append(e.ID[:], f.field...))
-		if err != nil {
-			t.Fatal(err)
-		}
-		*f.dst = s
-	}
-	return e
-}
-
-// encode returns a copy of the payload encodePayload produces for v in the given format.
 func encode(t testing.TB, v vault.Vault, box *memseal.Box, version uint16) []byte {
 	t.Helper()
 	var out []byte
@@ -55,335 +32,218 @@ func encode(t testing.TB, v vault.Vault, box *memseal.Box, version uint16) []byt
 	return out
 }
 
-func TestCodec_RoundTrip(t *testing.T) {
-	box := newBox(t)
-	in := vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{
-		sealedEntry(t, box, 1, "GitHub", "fake-password-1", "fake note"),
-		sealedEntry(t, box, 2, "Bank ✓", "", ""),
-	}}
-	p := encode(t, in, box, cryptobox.VersionLogin)
-	if len(p)%1024 != 0 {
-		t.Fatalf("payload is %d bytes, not a multiple of 1024", len(p))
-	}
-	out, err := decodePayload(p, box, cryptobox.VersionLogin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out.Settings != in.Settings || len(out.Entries) != 2 {
-		t.Fatalf("decoded %+v", out)
-	}
-	for i, e := range out.Entries {
-		w := in.Entries[i]
-		if e.ID != w.ID || e.Title != w.Title || e.URL != w.URL || e.Username != w.Username || !e.CreatedAt.Equal(w.CreatedAt) || !e.UpdatedAt.Equal(w.UpdatedAt) {
-			t.Errorf("entry %d: %+v", i, e)
-		}
-		for _, f := range []struct {
-			field    vault.SecretField
-			got, was vault.Secret
-		}{{vault.SecretPassword, e.Password, w.Password}, {vault.SecretNotes, e.Notes, w.Notes}} {
-			owner := append(e.ID[:], f.field...)
-			var gotPlain, wasPlain []byte
-			if f.got != nil {
-				gotPlain, _ = box.Open(f.got, owner)
-			}
-			if f.was != nil {
-				wasPlain, _ = box.Open(f.was, owner)
-			}
-			if !bytes.Equal(gotPlain, wasPlain) {
-				t.Errorf("entry %d %s: %q, want %q", i, f.field, gotPlain, wasPlain)
-			}
-		}
-	}
-}
-
-// T06: vaults with 1 and 3 short entries have the same size.
-func TestLeak_PaddingHidesCount(t *testing.T) {
-	box := newBox(t)
-	one := vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{sealedEntry(t, box, 1, "A", "p", "")}}
-	three := vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{
-		sealedEntry(t, box, 1, "A", "p", ""), sealedEntry(t, box, 2, "B", "p", ""), sealedEntry(t, box, 3, "C", "p", "")}}
-	if a, b := len(encode(t, one, box, cryptobox.VersionLogin)), len(encode(t, three, box, cryptobox.VersionLogin)); a != b {
-		t.Errorf("1 entry: %d bytes, 3 entries: %d bytes", a, b)
-	}
-}
-
-func TestCodec_RejectsBrokenRules(t *testing.T) {
-	box := newBox(t)
-	good := encode(t, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{sealedEntry(t, box, 1, "A", "p", "n")}}, box, cryptobox.VersionLogin)
-	titleAt := 15 + 16 + 8 + 8
-	cases := map[string]func(p []byte) []byte{
-		"payload version 2":   func(p []byte) []byte { binary.BigEndian.PutUint16(p[0:], 2); return p },
-		"auto-lock 59 s":      func(p []byte) []byte { binary.BigEndian.PutUint32(p[2:], 59); return p },
-		"auto-lock 90 s":      func(p []byte) []byte { binary.BigEndian.PutUint32(p[2:], 90); return p },
-		"clipboard 31 s":      func(p []byte) []byte { binary.BigEndian.PutUint16(p[6:], 31); return p },
-		"length 7":            func(p []byte) []byte { binary.BigEndian.PutUint16(p[8:], 7); return p },
-		"no charset":          func(p []byte) []byte { p[10] = 0; return p },
-		"flag bit 4":          func(p []byte) []byte { p[10] |= 0x10; return p },
-		"count over 10000":    func(p []byte) []byte { binary.BigEndian.PutUint32(p[11:], 10001); return p },
-		"count past the end":  func(p []byte) []byte { binary.BigEndian.PutUint32(p[11:], 2); return p },
-		"updated before":      func(p []byte) []byte { binary.BigEndian.PutUint64(p[15+16+8:], 1); return p },
-		"empty title":         func(p []byte) []byte { binary.BigEndian.PutUint32(p[titleAt:], 0); return p },
-		"title length huge":   func(p []byte) []byte { binary.BigEndian.PutUint32(p[titleAt:], 1<<31); return p },
-		"non-zero padding":    func(p []byte) []byte { p[len(p)-1] = 1; return p },
-		"not a multiple":      func(p []byte) []byte { return p[:len(p)-1] },
-		"extra padding block": func(p []byte) []byte { return append(p, make([]byte, 1024)...) },
-		"too short":           func(p []byte) []byte { return p[:10] },
-	}
-	for name, edit := range cases {
-		if _, err := decodePayload(edit(bytes.Clone(good)), box, cryptobox.VersionLogin); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
-			t.Errorf("%s: %v", name, err)
-		}
-	}
-	dup := encode(t, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{
-		sealedEntry(t, box, 1, "A", "", ""), sealedEntry(t, box, 1, "B", "", "")}}, box, cryptobox.VersionLogin)
-	if _, err := decodePayload(dup, box, cryptobox.VersionLogin); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
-		t.Errorf("duplicate ID: %v", err)
-	}
-	long := encode(t, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{
-		sealedEntry(t, box, 1, strings.Repeat("t", 201), "", "")}}, box, cryptobox.VersionLogin)
-	if _, err := decodePayload(long, box, cryptobox.VersionLogin); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
-		t.Errorf("title 201: %v", err)
-	}
-}
-
-// typedEntry builds one entry of any kind; secrets maps each sealed field to its plain value.
-func typedEntry(t testing.TB, box *memseal.Box, id byte, kind vault.EntryKind, secrets map[vault.SecretField][]byte) vault.Entry {
-	t.Helper()
-	stamp := time.UnixMilli(1_700_000_000_000).UTC()
-	e := vault.Entry{ID: vault.EntryID{id}, Kind: kind, Title: "Typed ✓", CreatedAt: stamp, UpdatedAt: stamp}
-	for field, dst := range map[vault.SecretField]*vault.Secret{
-		vault.SecretPassword: &e.Password, vault.SecretNotes: &e.Notes, vault.SecretText: &e.Text,
-		vault.SecretFilename: &e.FileName, vault.SecretFile: &e.File,
-	} {
-		if len(secrets[field]) == 0 {
-			continue
-		}
-		s, err := box.Seal(secrets[field], append(e.ID[:], field...))
-		if err != nil {
-			t.Fatal(err)
-		}
-		*dst = s
-	}
-	return e
-}
-
-// mixed is one entry of each kind, with an opaque password, untrimmed text and a binary file.
-func mixed(t testing.TB, box *memseal.Box) (vault.Vault, []map[vault.SecretField][]byte) {
-	t.Helper()
-	plain := []map[vault.SecretField][]byte{
-		{vault.SecretPassword: {0xff, 0x00, 0xfe}, vault.SecretNotes: []byte("note\n")},
-		{vault.SecretText: []byte(" \tline one\r\n\n演示 🗝  \n"), vault.SecretNotes: []byte("n")},
-		{vault.SecretFilename: []byte("sample key.pem"), vault.SecretFile: {0, 1, 2, 0, 255}},
-	}
-	v := vault.Vault{Settings: vault.DefaultSettings}
-	for i, kind := range []vault.EntryKind{vault.KindLogin, vault.KindText, vault.KindFile} {
-		v.Entries = append(v.Entries, typedEntry(t, box, byte(i+1), kind, plain[i]))
-	}
-	v.Entries[0].URL, v.Entries[0].Username = "https://example.com/é", "sam"
-	return v, plain
-}
-
-// Every kind comes back with its order, metadata and exact bytes (spec 003 vault-format.md "Version 2 payload").
-func TestCodecV2_RoundTrip(t *testing.T) {
-	box := newBox(t)
-	in, plain := mixed(t, box)
-	p := encode(t, in, box, cryptobox.VersionTyped)
-	if len(p)%1024 != 0 || binary.BigEndian.Uint16(p) != cryptobox.VersionTyped {
-		t.Fatalf("payload: %d bytes, version %d", len(p), binary.BigEndian.Uint16(p))
-	}
-	out, err := decodePayload(p, box, cryptobox.VersionTyped)
-	if err != nil || len(out.Entries) != 3 || out.Settings != in.Settings {
-		t.Fatalf("decoded %d entries, %v", len(out.Entries), err)
-	}
-	for i, e := range out.Entries {
-		w := in.Entries[i]
-		if e.ID != w.ID || e.Kind != w.Kind || e.Title != w.Title || e.URL != w.URL || e.Username != w.Username ||
-			!e.CreatedAt.Equal(w.CreatedAt) || !e.UpdatedAt.Equal(w.UpdatedAt) {
-			t.Errorf("entry %d metadata: %+v", i, e)
-		}
-		for field, s := range map[vault.SecretField]vault.Secret{
-			vault.SecretPassword: e.Password, vault.SecretNotes: e.Notes, vault.SecretText: e.Text,
-			vault.SecretFilename: e.FileName, vault.SecretFile: e.File,
-		} {
-			var got []byte
-			if s != nil {
-				if got, err = box.Open(s, append(e.ID[:], field...)); err != nil {
-					t.Fatalf("entry %d %s: %v", i, field, err)
-				}
-			}
-			if !bytes.Equal(got, plain[i][field]) {
-				t.Errorf("entry %d %s: %d bytes, want %d", i, field, len(got), len(plain[i][field]))
-			}
-		}
-	}
-}
-
-// The second record starts exactly where the contract puts it: 51, 43 or 47 bytes plus the values.
-func TestCodecV2_FixedRecordSizes(t *testing.T) {
-	box := newBox(t)
-	for kind, c := range map[vault.EntryKind]struct {
-		secrets map[vault.SecretField][]byte
-		fixed   int
-	}{
-		vault.KindLogin: {map[vault.SecretField][]byte{vault.SecretPassword: []byte("pw")}, 51},
-		vault.KindText:  {map[vault.SecretField][]byte{vault.SecretText: []byte("t")}, 43},
-		vault.KindFile:  {map[vault.SecretField][]byte{vault.SecretFilename: []byte("n"), vault.SecretFile: {0}}, 47},
-	} {
-		first, second := typedEntry(t, box, 1, kind, c.secrets), typedEntry(t, box, 2, kind, c.secrets)
-		at := 15 + c.fixed + len(first.Title)
-		for _, s := range c.secrets {
-			at += len(s)
-		}
-		p := encode(t, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{first, second}}, box, cryptobox.VersionTyped)
-		if !bytes.Equal(p[at:at+16], second.ID[:]) {
-			t.Errorf("kind %d: the second record does not start at %d", kind, at)
-		}
-	}
-}
-
-func TestCodecV2_RejectsBrokenRules(t *testing.T) {
-	box := newBox(t)
-	const kindAt = 15 + 32
-	one := func(kind vault.EntryKind, secrets map[vault.SecretField][]byte) []byte {
-		return encode(t, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{typedEntry(t, box, 1, kind, secrets)}}, box, cryptobox.VersionTyped)
-	}
-	text := one(vault.KindText, map[vault.SecretField][]byte{vault.SecretText: []byte("abc")})
-	file := one(vault.KindFile, map[vault.SecretField][]byte{vault.SecretFilename: []byte("a.b"), vault.SecretFile: []byte("xyz")})
-	title := len("Typed ✓")
-	notesAt := kindAt + 1 + 2 + title
-	bodyAt := notesAt + 4
-	cases := map[string]struct {
-		from []byte
-		edit func(p []byte)
-	}{
-		"kind 0":              {text, func(p []byte) { p[kindAt] = 0 }},
-		"kind 4":              {text, func(p []byte) { p[kindAt] = 4 }},
-		"text read as file":   {text, func(p []byte) { p[kindAt] = 3 }},
-		"file read as text":   {file, func(p []byte) { p[kindAt] = 2 }},
-		"payload version 1":   {text, func(p []byte) { binary.BigEndian.PutUint16(p, 1) }},
-		"payload version 3":   {text, func(p []byte) { binary.BigEndian.PutUint16(p, 3) }},
-		"empty title":         {text, func(p []byte) { binary.BigEndian.PutUint16(p[kindAt+1:], 0) }},
-		"title past 800":      {text, func(p []byte) { binary.BigEndian.PutUint16(p[kindAt+1:], 801) }},
-		"title not UTF-8":     {text, func(p []byte) { p[kindAt+3] = 0xff }},
-		"notes huge":          {text, func(p []byte) { binary.BigEndian.PutUint32(p[notesAt:], 1<<32-1) }},
-		"text empty":          {text, func(p []byte) { binary.BigEndian.PutUint32(p[bodyAt:], 0) }},
-		"text length 2^31":    {text, func(p []byte) { binary.BigEndian.PutUint32(p[bodyAt:], 1<<31) }},
-		"text length 2^32-1":  {text, func(p []byte) { binary.BigEndian.PutUint32(p[bodyAt:], 1<<32-1) }},
-		"text not UTF-8":      {text, func(p []byte) { p[bodyAt+4] = 0xff }},
-		"file name empty":     {file, func(p []byte) { binary.BigEndian.PutUint32(p[bodyAt:], 0) }},
-		"file name with NUL":  {file, func(p []byte) { p[bodyAt+4] = 0 }},
-		"file name with path": {file, func(p []byte) { p[bodyAt+4] = '/' }},
-		"file name not UTF-8": {file, func(p []byte) { p[bodyAt+4] = 0xff }},
-		"file empty":          {file, func(p []byte) { binary.BigEndian.PutUint32(p[bodyAt+7:], 0) }},
-		"file over the limit": {file, func(p []byte) { binary.BigEndian.PutUint32(p[bodyAt+7:], 262145) }},
-		"updated before":      {text, func(p []byte) { binary.BigEndian.PutUint64(p[15+24:], 1) }},
-		"non-zero padding":    {text, func(p []byte) { p[len(p)-1] = 1 }},
-		"second record":       {text, func(p []byte) { binary.BigEndian.PutUint32(p[11:], 2) }},
-	}
-	for name, c := range cases {
-		p := bytes.Clone(c.from)
-		c.edit(p)
-		if v, err := decodePayload(p, box, cryptobox.VersionTyped); len(v.Entries) != 0 || !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
-			t.Errorf("%s: %d entries, %v", name, len(v.Entries), err)
-		}
-	}
-	// The inner version must be the authenticated one, in both directions.
-	if _, err := decodePayload(text, box, cryptobox.VersionLogin); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
-		t.Errorf("v2 payload under a v1 header: %v", err)
-	}
-}
-
-// The largest valid values of each limit round-trip; one byte more is refused by the writer.
-func TestCodecV2_FieldLimits(t *testing.T) {
-	box := newBox(t)
-	for name, c := range map[string]struct {
-		kind    vault.EntryKind
-		secrets map[vault.SecretField][]byte
-		want    apperror.Code
-	}{
-		"text 65536":     {vault.KindText, map[vault.SecretField][]byte{vault.SecretText: bytes.Repeat([]byte("x"), 65536)}, ""},
-		"text 65537":     {vault.KindText, map[vault.SecretField][]byte{vault.SecretText: bytes.Repeat([]byte("x"), 65537)}, apperror.EntrySecretTooLarge},
-		"text missing":   {vault.KindText, nil, apperror.EntrySecretRequired},
-		"file 262144":    {vault.KindFile, map[vault.SecretField][]byte{vault.SecretFilename: []byte("f"), vault.SecretFile: make([]byte, 262144)}, ""},
-		"file 262145":    {vault.KindFile, map[vault.SecretField][]byte{vault.SecretFilename: []byte("f"), vault.SecretFile: make([]byte, 262145)}, apperror.EntrySecretTooLarge},
-		"file missing":   {vault.KindFile, map[vault.SecretField][]byte{vault.SecretFilename: []byte("f")}, apperror.EntrySecretRequired},
-		"unknown kind":   {vault.EntryKind(9), nil, apperror.EntryKindInvalid},
-		"text on login":  {vault.KindLogin, map[vault.SecretField][]byte{vault.SecretText: []byte("x")}, apperror.EntryKindInvalid},
-		"password, text": {vault.KindText, map[vault.SecretField][]byte{vault.SecretText: []byte("x"), vault.SecretPassword: []byte("p")}, apperror.EntryKindInvalid},
-	} {
-		v := vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{typedEntry(t, box, 1, c.kind, c.secrets)}}
-		var p []byte
-		err := encodePayload(v, box, cryptobox.VersionTyped, func(b []byte) error { p = bytes.Clone(b); return nil })
-		if c.want != "" {
-			if p != nil || !apperror.Is(err, c.want) {
-				t.Errorf("%s: %d bytes, %v, want %s", name, len(p), err, c.want)
-			}
-			continue
-		}
-		if err != nil {
-			t.Errorf("%s: %v", name, err)
-			continue
-		}
-		if _, err := decodePayload(p, box, cryptobox.VersionTyped); err != nil {
-			t.Errorf("%s does not read back: %v", name, err)
-		}
-	}
-	// A v1 file cannot hold another kind: nothing is written, nothing is dropped.
-	v, _ := mixed(t, box)
-	if err := encodePayload(v, box, cryptobox.VersionLogin, func([]byte) error { return nil }); !apperror.Is(err, apperror.EntryKindInvalid) {
-		t.Errorf("typed entries in v1: %v", err)
-	}
-}
-
-// The largest file is 67,108,864 bytes; one raw byte more is refused before the payload is allocated.
-func TestCodecV2_ExactCapacity(t *testing.T) {
-	if testing.Short() {
-		t.Skip("encodes a 64 MB payload")
-	}
-	box := newBox(t)
-	name := map[vault.SecretField][]byte{vault.SecretFilename: []byte("f"), vault.SecretFile: make([]byte, 262144)}
-	full := typedEntry(t, box, 1, vault.KindFile, name)
-	full.Title = "t"
-	v := vault.Vault{Settings: vault.DefaultSettings}
-	for range 255 {
-		v.Entries = append(v.Entries, full)
-	}
-	const record = 47 + 1 + 1
-	left := 67107840 - 15 - 255*(record+262144) - record
-	name[vault.SecretFile] = make([]byte, left)
-	last := typedEntry(t, box, 1, vault.KindFile, name)
-	last.Title = "t"
-	v.Entries = append(v.Entries, last)
-	got := 0
-	if err := encodePayload(v, box, cryptobox.VersionTyped, func(p []byte) error { got = len(p); return nil }); err != nil || got != 67107840 {
-		t.Fatalf("exact capacity: %d bytes, %v", got, err)
-	}
-	v.Entries[255].Title = "tt"
-	called := false
-	err := encodePayload(v, box, cryptobox.VersionTyped, func([]byte) error { called = true; return nil })
-	if called || !apperror.Is(err, apperror.VaultCapacityExceeded) {
-		t.Errorf("one byte over: called %v, %v", called, err)
-	}
-}
-
-// T18: random bytes into either payload decoder never panic, and what decodes also encodes.
+// T18: random bytes into all three payload decoders never panic, and what decodes also encodes.
 func FuzzDecodePayload(f *testing.F) {
 	box := newBox(f)
 	v, _ := mixed(f, box)
-	f.Add(encode(f, v, box, cryptobox.VersionTyped), true)
-	f.Add(encode(f, vault.Vault{Settings: vault.DefaultSettings, Entries: []vault.Entry{sealedEntry(f, box, 1, "A", "p", "n")}}, box, cryptobox.VersionLogin), false)
-	f.Add(make([]byte, 1024), true)
-	f.Fuzz(func(t *testing.T, data []byte, typed bool) {
-		version := cryptobox.VersionLogin
-		if typed {
-			version = cryptobox.VersionTyped
-		}
+	f.Add(encodeOld(f, v, box, cryptobox.VersionTyped), cryptobox.VersionTyped)
+	f.Add(encodeOld(f, vault.Vault{Settings: vault.DefaultSettings, Items: []vault.Item{sealedItem(f, box, 1, "A", "p", "n")}}, box, cryptobox.VersionLogin), cryptobox.VersionLogin)
+	f.Add(sampleV3(), itemsVersion)
+	f.Add(make([]byte, 1024), itemsVersion)
+	f.Fuzz(func(t *testing.T, data []byte, version uint16) {
 		v, err := decodePayload(data, box, version)
 		if err != nil {
 			return
 		}
-		if got := encode(t, v, box, version); !bytes.Equal(got, data) {
+		var got []byte
+		if version == itemsVersion {
+			got = encode(t, v, box, version)
+		} else {
+			got = encodeOld(t, v, box, version)
+		}
+		if !bytes.Equal(got, data) {
 			t.Errorf("version %d: a payload that decodes encodes to other bytes", version)
 		}
 	})
+}
+
+const itemsVersion uint16 = 3
+
+func payloadV3(folders, items [][]byte) []byte {
+	p := []byte{0, 3, 0, 0, 1, 44, 0, 30, 0, 20, 15}
+	p = binary.BigEndian.AppendUint32(p, uint32(len(items)))
+	p = binary.BigEndian.AppendUint16(p, uint16(len(folders)))
+	for _, f := range folders {
+		p = append(p, f...)
+	}
+	for _, item := range items {
+		p = append(p, item...)
+	}
+	return append(p, make([]byte, (1024-len(p)%1024)%1024)...)
+}
+
+func idV3(n int) [16]byte {
+	var id [16]byte
+	binary.BigEndian.PutUint64(id[:], uint64(n))
+	return id
+}
+
+func folderV3(id [16]byte, name string) []byte {
+	return append(binary.BigEndian.AppendUint16(id[:], uint16(len(name))), name...)
+}
+
+func itemV3(id, folder [16]byte, title, url, notes string, credentials ...[]byte) []byte {
+	p := append(id[:], make([]byte, 16)...)
+	p = append(p, folder[:]...)
+	p = append(binary.BigEndian.AppendUint16(p, uint16(len(title))), title...)
+	for _, field := range []string{url, notes} {
+		p = append(binary.BigEndian.AppendUint32(p, uint32(len(field))), field...)
+	}
+	p = append(p, byte(len(credentials)))
+	for _, c := range credentials {
+		p = append(p, c...)
+	}
+	return p
+}
+
+func credentialV3(id [16]byte, kind byte, name string, fields ...[]byte) []byte {
+	p := append(id[:], kind)
+	p = append(binary.BigEndian.AppendUint16(p, uint16(len(name))), name...)
+	for _, field := range fields {
+		p = append(binary.BigEndian.AppendUint32(p, uint32(len(field))), field...)
+	}
+	return p
+}
+
+func sampleV3() []byte {
+	folderID := idV3(12)
+	return payloadV3([][]byte{folderV3(folderID, "All items"), folderV3(idV3(13), "Personal")}, [][]byte{
+		itemV3(idV3(1), folderID, "Sample ✓", "Music app", "note\n",
+			credentialV3(idV3(1), 1, "", []byte("sam"), []byte{0, 255}),
+			credentialV3(idV3(2), 2, "PIN", []byte("1234")),
+			credentialV3(idV3(3), 3, "Key", []byte("sample.bin"), []byte{0, 10, 255})),
+	})
+}
+
+func TestCodecV3_RoundTrip(t *testing.T) {
+	p := sampleV3()
+	box := newBox(t)
+	v, err := decodePayload(p, box, itemsVersion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Items) != 1 || v.Items[0].Title != "Sample ✓" || v.Items[0].URL != "Music app" {
+		t.Fatalf("unexpected item metadata: %v", v.Items)
+	}
+	if result := encode(t, v, box, itemsVersion); !bytes.Equal(result, p) {
+		t.Error("re-encoding changed the version 3 payload")
+	}
+}
+
+func TestCodecV3_RejectedRecords(t *testing.T) {
+	id, other := idV3(1), idV3(2)
+	login := credentialV3(id, 1, "", nil, nil)
+	item := itemV3(id, [16]byte{}, "A", "", "", login)
+	for name, p := range map[string][]byte{
+		"zero folder ID":       payloadV3([][]byte{folderV3([16]byte{}, "Work")}, nil),
+		"equal folder IDs":     payloadV3([][]byte{folderV3(id, "Work"), folderV3(id, "Personal")}, nil),
+		"equal folder names":   payloadV3([][]byte{folderV3(id, "Work"), folderV3(other, "work")}, nil),
+		"unknown folder":       payloadV3(nil, [][]byte{itemV3(id, other, "A", "", "", login)}),
+		"equal item IDs":       payloadV3(nil, [][]byte{item, itemV3(id, [16]byte{}, "B", "", "", credentialV3(other, 1, "", nil, nil))}),
+		"equal credential IDs": payloadV3(nil, [][]byte{item, itemV3(other, [16]byte{}, "B", "", "", login)}),
+		"zero credentials":     payloadV3(nil, [][]byte{itemV3(id, [16]byte{}, "A", "", "")}),
+		"unknown kind":         payloadV3(nil, [][]byte{itemV3(id, [16]byte{}, "A", "", "", credentialV3(id, 4, ""))}),
+		"file path":            payloadV3(nil, [][]byte{itemV3(id, [16]byte{}, "A", "", "", credentialV3(id, 3, "", []byte("a/b"), []byte{1}))}),
+		"file name with NUL":   payloadV3(nil, [][]byte{itemV3(id, [16]byte{}, "A", "", "", credentialV3(id, 3, "", []byte{0}, []byte{1}))}),
+		"empty file name":      payloadV3(nil, [][]byte{itemV3(id, [16]byte{}, "A", "", "", credentialV3(id, 3, "", nil, []byte{1}))}),
+		"text is not UTF-8":    payloadV3(nil, [][]byte{itemV3(id, [16]byte{}, "A", "", "", credentialV3(id, 2, "", []byte{255}))}),
+	} {
+		box := newBox(t)
+		if v, err := decodePayload(p, box, itemsVersion); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) || len(v.Items) != 0 {
+			t.Errorf("%s: decoded %d items, %v", name, len(v.Items), err)
+		}
+	}
+	good := sampleV3()
+	for name, p := range map[string][]byte{
+		"partial block": good[:len(good)-1],
+		"extra block":   append(bytes.Clone(good), make([]byte, 1024)...),
+		"nonzero pad":   append(bytes.Clone(good[:len(good)-1]), 1),
+		"wrong version": append([]byte{0, 2}, good[2:]...),
+	} {
+		if _, err := decodePayload(p, newBox(t), itemsVersion); !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestCodecV3_Limits(t *testing.T) {
+	id, noFolder := idV3(1), [16]byte{}
+	login := credentialV3(id, 1, "", nil, nil)
+	itemWith := func(c []byte) []byte { return payloadV3(nil, [][]byte{itemV3(id, noFolder, "A", "", "", c)}) }
+	for _, c := range []struct {
+		name     string
+		min, max int
+		payload  func(int) []byte
+	}{
+		{"folders", 0, 100, func(n int) []byte {
+			folders := make([][]byte, n)
+			for i := range folders {
+				folders[i] = folderV3(idV3(i+1), strconv.Itoa(i))
+			}
+			return payloadV3(folders, nil)
+		}},
+		{"items", 0, 10000, func(n int) []byte {
+			items := make([][]byte, n)
+			for i := range items {
+				id := idV3(i)
+				items[i] = itemV3(id, noFolder, "A", "", "", credentialV3(id, 1, "", nil, nil))
+			}
+			return payloadV3(nil, items)
+		}},
+		{"folder name", 1, 50, func(n int) []byte {
+			return payloadV3([][]byte{folderV3(id, strings.Repeat("é", n))}, nil)
+		}},
+		{"title", 1, 200, func(n int) []byte {
+			return payloadV3(nil, [][]byte{itemV3(id, noFolder, strings.Repeat("é", n), "", "", login)})
+		}},
+		{"URL", 0, 2048, func(n int) []byte {
+			return payloadV3(nil, [][]byte{itemV3(id, noFolder, "A", strings.Repeat("é", n), "", login)})
+		}},
+		{"notes", 0, 10000, func(n int) []byte {
+			return payloadV3(nil, [][]byte{itemV3(id, noFolder, "A", "", strings.Repeat("n", n), login)})
+		}},
+		{"credential count", 1, 20, func(n int) []byte {
+			credentials := make([][]byte, n)
+			for i := range credentials {
+				credentials[i] = credentialV3(idV3(i), 1, "", nil, nil)
+			}
+			return payloadV3(nil, [][]byte{itemV3(id, noFolder, "A", "", "", credentials...)})
+		}},
+		{"credential name", 0, 200, func(n int) []byte {
+			return itemWith(credentialV3(id, 1, strings.Repeat("é", n), nil, nil))
+		}},
+		{"username", 0, 200, func(n int) []byte {
+			return itemWith(credentialV3(id, 1, "", []byte(strings.Repeat("é", n)), nil))
+		}},
+		{"password", 0, 1024, func(n int) []byte {
+			return itemWith(credentialV3(id, 1, "", nil, make([]byte, n)))
+		}},
+		{"text", 1, 65536, func(n int) []byte {
+			return itemWith(credentialV3(id, 2, "", make([]byte, n)))
+		}},
+		{"file", 1, 262144, func(n int) []byte {
+			return itemWith(credentialV3(id, 3, "", []byte("f"), make([]byte, n)))
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			box := newBox(t)
+			sizes := []int{c.min, c.max - 1, c.max, c.max + 1}
+			if c.min > 0 {
+				sizes = append(sizes, c.min-1)
+			}
+			for _, n := range sizes {
+				p := c.payload(n)
+				v, err := decodePayload(p, box, itemsVersion)
+				if n < c.min || n > c.max {
+					if !apperror.Is(err, apperror.VaultWrongPasswordOrDamaged) {
+						t.Errorf("length %d: want damaged, got %v", n, err)
+					}
+				} else if err != nil {
+					t.Errorf("length %d: %v", n, err)
+				} else if got := encode(t, v, box, itemsVersion); !bytes.Equal(got, p) {
+					t.Errorf("length %d: re-encoding changed the payload", n)
+				}
+			}
+		})
+	}
 }

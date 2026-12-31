@@ -29,6 +29,7 @@ go.work
 coverage.*
 .DS_Store
 Thumbs.db
+*.tmp
 *.swp
 .vscode/
 .idea/
@@ -36,8 +37,11 @@ Thumbs.db
 # Never commit a real vault; the only vault in the repo is the test fixture
 *.sandi
 *.sandi.bak
+*.sandi.tmp-*
+*.sandi.pre-v*.bak
 !testdata/vault-v1.sandi
 !testdata/vault-v2.sandi
+!testdata/vault-v3.sandi
 
 # Build output, except the macOS entitlements that make mac-sign uses
 /build/*

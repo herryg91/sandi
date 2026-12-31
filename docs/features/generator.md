@@ -9,9 +9,12 @@ each type, using the system's secure random source.
 
 ## How to use it
 
-The generator is a panel in the entry form, under the password field. It stays closed until you
+The generator is a panel in the item form, under the password field. It stays closed until you
 choose **Generate** in the password field; then it opens with a new password, shown in mono type
 with digits and symbols in their own colours. No password is made before that.
+
+A form with several logins has one generator, which opens under the login that asked for it. As only one secret is
+readable at a time, **Generate** hides a field that is shown, and **Show** on a field closes the generator.
 
 - **Use password** puts it in the password field and says "Generated password set. Save to keep
   it."
@@ -34,5 +37,5 @@ The defaults come from the vault's [settings](settings.md). With every type off,
 
 ## Limits
 
-- There is no generator outside the entry form: to get a password for another use, open
-  **Add entry**, choose **Generate**, **Copy**, then **Cancel**.
+- There is no generator outside the item form: to get a password for another use, open
+  **Add item**, choose **Generate**, **Copy**, then **Cancel**.

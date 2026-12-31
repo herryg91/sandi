@@ -2,353 +2,355 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 )
 
-// Form adds an entry (id nil) or edits one: title, type, the fields of that type, and notes
-// (spec 003 contracts/ui.md). A saved entry keeps its type. When editing, the secret field starts
-// empty: leaving it empty keeps the stored secret without revealing it. Secret fields and the
-// generated password are cleared on save, cancel or lock (S3, S4, S5).
-func (a *App) Form(id *vault.EntryID) {
-	a.wipe()
-	kind := vault.KindLogin
-	title := NewEntry("Give this entry a name")
-	user := NewEntry("")
-	pw := NewPasswordEntry("")
-	url := NewEntry("Optional")
-	text := NewSecretEditor("")
-	notes := NewEntry("")
-	notes.MultiLine = true
-	notes.Wrapping = fyne.TextWrapWord
-	notes.SetMinRowsVisible(3)
-	a.secrets = append(a.secrets, pw, text, notes)
-	// A file is chosen, read and sealed before Save: file is the last one accepted, and stored the saved one.
-	var file vault.FileDraft
-	stored, reading, saving := false, false, false
-	leaf := NewText(TextPath, "").Wrap()
-	size := NewText(TextCaption, "File · 1 byte to 256 KB")
-	fileErr := NewText(TextError, "").Wrap()
-	upload := NewButton("Upload file", ButtonDefault, nil)
-	upload.Icon = iconUpload
-	heading := "Add entry"
-	if id != nil {
-		heading = "Edit entry"
-		v, err := a.cases.Safekeeping.Entry(a.ctx, *id)
+type formMode uint8
+
+const (
+	addItemForm formMode = iota
+	editItemForm
+	addCredentialForm
+	editCredentialForm
+)
+
+// Form adds an item, or edits one; with several credentials the form has only what belongs to the item.
+func (a *App) Form(id *vault.ID) {
+	if id == nil {
+		var item vault.ItemView
+		if a.folder != nil {
+			item.Summary.Folder = *a.folder
+		}
+		a.showItemForm(addItemForm, item, nil)
+		return
+	}
+	view, err := a.cases.Safekeeping.Item(a.ctx, *id)
+	if err != nil {
+		a.wipe()
+		a.showPane(NewText(TextError, message(err)).Wrap())
+		return
+	}
+	if len(view.Summary.Credentials) == 1 {
+		credential, err := a.cases.Safekeeping.Credential(a.ctx, view.Summary.Credentials[0].ID)
+		clear(view.Notes)
 		if err != nil {
+			a.wipe()
 			a.showPane(NewText(TextError, message(err)).Wrap())
 			return
 		}
-		kind = v.Summary.Kind
-		title.SetText(v.Summary.Title)
-		url.SetText(v.Summary.URL)
-		user.SetText(v.Summary.Username)
-		notes.SetText(string(v.Notes))
-		clear(v.Notes)
-		if v.Summary.HasSecret {
-			pw.SetPlaceHolder("Leave empty to keep the current password")
-			text.SetPlaceHolder("Leave empty to keep the current text")
-		}
-		if kind == vault.KindFile {
-			stored = true
-			leaf.SetText(v.FileName)
-			size.SetText(fileSize(v.FileSize))
-			upload.SetText("Upload new file")
-		}
+		a.showItemForm(editItemForm, credential.ItemView, &credential)
+		return
 	}
-	errL := NewText(TextError, "").Wrap()
-	used := NewText(TextKeyCaption, "")
+	a.showItemForm(editItemForm, view, nil)
+}
 
-	// The generator (FR-017 to FR-019): it starts from the vault's defaults, and every change of
-	// length or character type makes a new password.
-	opt := vault.DefaultSettings.Generator
-	if s, err := a.cases.Setting.Settings(a.ctx); err == nil {
-		opt = s.Generator
+// showCredentialForm adds a credential to item, or edits its credential id.
+func (a *App) showCredentialForm(item vault.ItemSummary, id *vault.ID) {
+	if id == nil {
+		a.showItemForm(addCredentialForm, vault.ItemView{Summary: item}, nil)
+		return
 	}
-	out := container.NewStack(NewSecretText(nil, true))
-	genErr := NewText(TextError, "").Wrap()
-	lengthL := NewText(TextLabel, "Length ", Span{Text: fmt.Sprint(opt.Length), Style: TextName, Color: theme.ColorNameForeground})
-	length := widget.NewSlider(vault.MinGenLength, vault.MaxGenLength)
-	length.Step = 1
-	length.SetValue(float64(opt.Length))
-	upper := NewChip("A–Z", opt.Upper, nil)
-	lower := NewChip("a–z", opt.Lower, nil)
-	digits := NewChip("0–9", opt.Digits, nil)
-	symbols := NewChip("!@#", opt.Symbols, nil)
-	use := NewButton("Use password", ButtonDefault, func() {
-		if a.generated != nil && !saving {
-			pw.SetText(string(a.generated))
-			used.SetText("Generated password set. Save to keep it.")
-		}
-	})
-	copyB := NewButton("Copy", ButtonText, func() {
-		if a.generated == nil {
-			return
-		}
-		n, err := a.cases.Safekeeping.CopyGenerated(a.ctx, a.generated)
-		if err != nil {
-			genErr.SetText(message(err))
-			return
-		}
-		a.toast.Show(n)
-	})
-	again := NewButton("New", ButtonDefault, nil)
-	again.OnTapped = func() {
-		clear(a.generated)
-		a.generated = nil
-		p, err := a.cases.Safekeeping.GeneratePassword(a.ctx, vault.GeneratorSettings{
-			Length: int(length.Value), Upper: upper.On, Lower: lower.On, Digits: digits.On, Symbols: symbols.On,
-		})
-		if err != nil {
-			genErr.SetText(message(err))
-			out.Hide()
-			use.Disable()
-			again.Disable()
-			copyB.Disable()
-			return
-		}
-		genErr.SetText("")
-		a.generated = p
-		out.Objects = []fyne.CanvasObject{NewSecretText(p, true)}
-		out.Show()
-		out.Refresh()
-		use.Enable()
-		again.Enable()
-		copyB.Enable()
+	v, err := a.cases.Safekeeping.Credential(a.ctx, *id)
+	if err != nil {
+		a.notify("Credential unavailable", message(err))
+		return
 	}
-	length.OnChanged = func(v float64) {
-		lengthL.SetSpans(Span{Text: "Length ", Style: TextLabel}, Span{Text: fmt.Sprint(int(v)), Style: TextName, Color: theme.ColorNameForeground})
-	}
-	length.OnChangeEnded = func(float64) { again.OnTapped() }
-	for _, c := range []*Chip{upper, lower, digits, symbols} {
-		c.OnChanged = func(bool) { again.OnTapped() }
-	}
-	generate := NewIconButton(iconWand, "Generate", nil)
-	gen := genSurface.around(container.New(column{gap: space3},
-		NewText(TextLabel, "Generated password"),
-		out, genErr,
-		container.New(row{gap: space3, grow: length}, lengthL, length),
-		container.New(row{gap: space2}, upper, lower, digits, symbols),
-		container.New(row{gap: space2}, use, again, copyB),
-	))
-	gen.Hide() // until Generate: no password is made before it is asked for
+	a.showItemForm(editCredentialForm, v.ItemView, &v)
+}
 
+// showItemForm puts together the parts of all five forms; saved is the credential to edit, if any.
+func (a *App) showItemForm(mode formMode, item vault.ItemView, saved *vault.CredentialView) {
+	a.wipe()
+	if mode == addItemForm {
+		a.shown, a.shownCredential = nil, nil
+		a.rebuildRows()
+	}
+	itemID := item.Summary.ID
+	form := container.New(column{gap: space4})
+	heading := [...]string{"Add item", "Edit item", "Add credential", "Edit credential"}[mode]
+	if mode == editItemForm && saved != nil {
+		heading = "Edit " + item.Summary.Title
+	}
+	form.Add(NewText(TextHeading, heading).Wrap())
+	var fields *itemFields
+	if mode < addCredentialForm {
+		fields = a.newItemFields(item.Summary, item.Notes)
+		a.secrets = append(a.secrets, fields)
+		form.Add(fields.content)
+	} else {
+		clear(item.Notes)
+		form.Add(NewText(TextMuted, item.Summary.Title).Wrap())
+	}
+	errText := NewText(TextError, "").Wrap()
 	save := NewButton("Save", ButtonKey, nil)
-	// Save waits for what the type requires; the domain checks everything else.
+	cancel := NewButton("Cancel", ButtonDefault, nil)
+	saving := false
+	var blocks []*credentialBlock
+	var page *Page
 	validate := func() {
-		if strings.TrimSpace(title.Text) == "" || reading || saving || id == nil &&
-			(kind == vault.KindText && text.Text == "" || kind == vault.KindFile && file.ID == 0) {
-			save.Disable()
-			return
+		ready := !saving && (fields == nil || strings.TrimSpace(fields.title.Text) != "")
+		for _, b := range blocks {
+			ready = ready && b.ready()
 		}
-		save.Enable()
+		if ready {
+			save.Enable()
+		} else {
+			save.Disable()
+		}
 	}
-	inputs := []*Entry{title, url, user, pw, text, notes}
-	for _, e := range inputs {
-		e.OnChanged = func(string) {
-			a.dirty = true
+	if fields != nil {
+		for _, field := range []*Entry{fields.title, fields.url, fields.notes} {
+			field.OnChanged = func(string) { a.cases.Access.KeepAlive(); validate() }
+			field.onBack = a.goBack
+		}
+		fields.url.OnChanged = func(string) {
+			fields.urlErr.SetText("")
 			a.cases.Access.KeepAlive()
 			validate()
 		}
 	}
-	upload.OnTapped = func() {
-		req, err := a.cases.Transfer.BeginUpload(a.ctx, a.fileForm, id)
-		if err != nil {
-			fileErr.SetText(uploadMessage(err, stored || file.ID != 0))
+	blocksArea := container.New(column{gap: space4})
+	add := NewButton("Add credential", ButtonRow, nil)
+	add.Icon = theme.ContentAddIcon()
+	limit := NewText(TextCaption, "").Wrap()
+	refreshBlocks := func() {
+		for i, b := range blocks {
+			b.position = 0
+			if len(blocks) > 1 {
+				b.position = i + 1
+			}
+			b.refreshNames()
+		}
+		if mode != addItemForm {
 			return
 		}
-		a.fileForm = req.Editor
-		upload.Disable()
-		fileErr.SetText("")
-		a.pick(a.picker.File, func(source vault.Location, err error, done func()) {
-			if source == "" || err != nil {
-				a.cases.Transfer.Cancel(req.ID)
-				done()
-				upload.Enable()
-				if err != nil {
-					fileErr.SetText(uploadMessage(err, stored || file.ID != 0))
-				}
-				return
-			}
-			reading = true
-			validate()
-			screen := a.screen
-			go func() {
-				got, err := a.cases.Transfer.FinishUpload(a.ctx, req.ID, source)
-				fyne.Do(func() {
-					done()
-					if a.screen != screen {
-						return
-					}
-					reading = false
-					upload.Enable()
-					if err != nil {
-						fileErr.SetText(uploadMessage(err, stored || file.ID != 0))
-					} else if kind == vault.KindFile {
-						file = got
-						leaf.SetText(got.Name)
-						size.SetText(fileSize(got.Size))
-						upload.SetText("Upload new file")
-						a.dirty = true
-						a.cases.Access.KeepAlive()
-					}
-					validate()
-				})
-			}()
-		})
-	}
-	save.OnTapped = func() {
-		errL.SetText("")
-		in := vault.EntryInput{Kind: kind, Title: title.Text, Notes: []byte(notes.Text)}
-		switch kind {
-		case vault.KindLogin:
-			in.URL, in.Username = url.Text, user.Text
-			in.Password, in.PasswordChanged = []byte(pw.Text), id == nil || pw.Text != ""
-		case vault.KindText:
-			in.Text = []byte(text.Text)
-		case vault.KindFile:
-			in.FileDraft = file.ID
+		if !saving && len(blocks) < vault.MaxCredentials {
+			add.Enable()
+			limit.SetText("")
+		} else if len(blocks) >= vault.MaxCredentials {
+			add.Disable()
+			limit.SetText("An item can hold at most 20 credentials")
 		}
-		// The save has its own copy of the fields: a change made now would be lost.
-		saving = true
-		setEnabled(false, inputs...)
-		upload.Disable()
-		a.save(save, func() (vault.SaveOutcome, error) {
-			defer func() {
-				clear(in.Password)
-				clear(in.Text)
-				clear(in.Notes)
-			}()
-			if id == nil {
-				return a.cases.Safekeeping.AddEntry(a.ctx, in)
-			}
-			return a.cases.Safekeeping.UpdateEntry(a.ctx, *id, in)
-		}, func(out vault.SaveOutcome) {
-			a.Main()
-			a.Details(out.Entry.ID)
-		}, func(msg string) {
-			saving = false
-			setEnabled(true, inputs...)
-			upload.Enable()
-			errL.SetText(msg)
-		})
-	}
-	cancel := NewButton("Cancel", ButtonDefault, func() {
-		a.dirty = false
-		if id != nil {
-			a.Details(*id)
-			return
-		}
-		a.Main()
-	})
-
-	fields := container.New(column{gap: space4})
-	login := []fyne.CanvasObject{
-		NewField("Website / Application", NewInput(url, nil, nil)),
-		NewField("Username / ID", NewInput(user, nil, nil)),
-		NewField("Password", NewInput(pw, nil, container.New(row{}, NewShowButton(pw), generate)), used),
-		gen,
-	}
-	secretText := []fyne.CanvasObject{
-		NewField("Secret text", NewInput(text, nil, NewShowButton(text)), NewText(TextCaption, "Enter adds a line · 64 KB maximum").Wrap()),
-	}
-	secretFile := []fyne.CanvasObject{
-		NewField("Secret file", NewWell(container.New(column{}, leaf, size), upload), fileErr,
-			NewText(TextCaption, "Save stores a copy in this vault. The original stays on your device."+uploadHint).Wrap()),
-	}
-	types := container.NewGridWithColumns(len(kindStyles))
-	var typeButtons []*Button
-	show := func(k vault.EntryKind) {
-		kind = k
-		switch k {
-		case vault.KindText:
-			fields.Objects = secretText
-		case vault.KindFile:
-			fields.Objects = secretFile
-		default:
-			fields.Objects = login
-		}
-		for i, b := range typeButtons {
-			b.Selected = kindStyles[i].kind == k
-			b.Refresh()
-		}
+		blocksArea.Refresh()
 		validate()
 	}
-	form := container.New(column{gap: space4},
-		NewText(TextHeading, heading),
-		NewField("Title (required)", NewInput(title, nil, nil)),
-	)
-	if id != nil {
-		style := styleOf(kind)
-		form.Add(NewField("Type", container.New(row{gap: space2}, NewIcon(style.icon, theme.ColorNameForeground), NewText(TextBody, style.name))))
-	} else {
-		for _, k := range kindStyles {
-			b := NewButton(k.name, ButtonType, func() {
-				change := func() {
-					url.SetText("")
-					user.SetText("")
-					pw.Wipe()
-					text.Wipe()
-					used.SetText("")
-					clear(a.generated)
-					a.generated = nil
-					gen.Hide()
-					if a.fileForm != 0 {
-						a.cases.Transfer.CloseEditor(a.fileForm)
-						a.fileForm = 0
-					}
-					file, reading = vault.FileDraft{}, false
-					leaf.SetText("")
-					size.SetText("File · 1 byte to 256 KB")
-					fileErr.SetText("")
-					upload.SetText("Upload file")
-					upload.Enable()
-					show(k.kind)
-					form.Refresh()
+	if mode != editItemForm || saved != nil {
+		generator := a.newFormGenerator()
+		addBlock := func(v *vault.CredentialView) *credentialBlock {
+			b := a.newCredentialBlock(v, generator, validate)
+			b.remove.OnTapped = func() {
+				if saving || len(blocks) < 2 {
+					return
 				}
-				switch {
-				case saving || k.kind == kind:
-				case url.Text+user.Text == "" && pw.Text == "" && text.Text == "" && file.ID == 0 && !reading:
-					change()
-				default:
-					keep := NewButton("Keep editing", ButtonDefault, a.closeDialog)
-					discard := NewButton("Discard and change", ButtonDanger, func() {
-						a.closeDialog()
-						change()
-					})
-					a.open(NewModal(a.Win,
-						NewText(TextDialogTitle, "Change the type?").Wrap(),
-						NewText(TextMuted, "What you entered for "+styleOf(kind).name+" is discarded. The title and the notes stay.").Wrap(),
-						container.New(inset{top: space1}, container.New(row{gap: space3}, discard, keep)),
-					))
+				i := slices.Index(blocks, b)
+				remove := func() {
+					a.clearReadable()
+					b.closed = true
+					a.cases.Transfer.CloseSlot(a.fileForm, b.slot)
+					b.Wipe()
+					blocks = slices.Delete(blocks, i, i+1)
+					blocksArea.Remove(b.content)
+					refreshBlocks()
+					next := blocks[min(i, len(blocks)-1)]
+					next.focus()
+					next.page.ScrollTo(next.content)
+					a.announce(plural(len(blocks), "credential"))
 				}
-			})
-			b.Icon = k.icon
-			typeButtons = append(typeButtons, b)
-			types.Add(b)
+				if b.changed() {
+					a.confirmEdit(fmt.Sprintf("Remove credential %d?", i+1), "What you entered for it is not saved yet.", "Remove", remove)
+				} else {
+					remove()
+				}
+			}
+			b.page = page
+			b.section.Hidden = fields == nil
+			blocks = append(blocks, b)
+			blocksArea.Add(b.content)
+			a.secrets = append(a.secrets, b)
+			refreshBlocks()
+			return b
 		}
-		form.Add(NewField("Type", types))
+		addBlock(saved)
+		form.Add(blocksArea)
+		if mode == addItemForm {
+			add.OnTapped = func() {
+				if !saving && len(blocks) < vault.MaxCredentials {
+					b := addBlock(nil)
+					b.page.Follow(b.text)
+					b.focus()
+					b.page.ScrollTo(b.content)
+					a.announce(fmt.Sprintf("Credential %d of %d", len(blocks), len(blocks)))
+				}
+			}
+			form.Add(container.New(column{gap: space1}, add, limit))
+		}
 	}
-	form.Add(fields)
-	form.Add(NewField("Notes", NewInput(notes, nil, nil)))
-	form.Add(errL)
-	form.Add(container.New(row{gap: space3}, save, cancel))
-	show(kind)
-	// Generate opens the generator under the password with a new password; once open, it makes
-	// another, as New does.
-	generate.OnTapped = func() {
-		gen.Show()
-		again.OnTapped()
-		form.Refresh()
+	originalOrder := item.Summary.Credentials
+	order := slices.Clone(originalOrder)
+	if mode == editItemForm && saved == nil {
+		reorder := container.New(column{gap: space2})
+		var moves [][2]*Button
+		var draw func()
+		draw = func() {
+			reorder.Objects, moves = nil, nil
+			for i, cred := range order {
+				name := credentialName(item.Summary, cred)
+				label := NewText(TextBody, cred.Name).Truncate()
+				up := NewIconButton(iconUp, "Move "+name+" up", nil)
+				down := NewIconButton(iconDown, "Move "+name+" down", nil)
+				move := func(j int) {
+					if saving {
+						return
+					}
+					order[i], order[j] = order[j], order[i]
+					draw()
+					fyne.Do(func() {
+						// The same direction again, or the other one at the end of the list.
+						ends := moves[j]
+						if j > i && !ends[1].Disabled() || ends[0].Disabled() {
+							a.focusButton(ends[1])
+						} else {
+							a.focusButton(ends[0])
+						}
+						a.announce(fmt.Sprintf("%s, now %d of %d", name, j+1, len(order)))
+					})
+				}
+				if i > 0 {
+					up.OnTapped = func() { move(i - 1) }
+				} else {
+					up.Disable()
+				}
+				if i+1 < len(order) {
+					down.OnTapped = func() { move(i + 1) }
+				} else {
+					down.Disable()
+				}
+				moves = append(moves, [2]*Button{up, down})
+				icon := NewIcon(styleOf(cred.Kind).icon, theme.ColorNameForeground)
+				reorder.Add(container.New(row{gap: space2, grow: label}, icon, label, up, down))
+			}
+			reorder.Refresh()
+		}
+		draw()
+		form.Add(NewField("Order of credentials", reorder))
 	}
-	page := a.showPane(form)
-	page.Follow(text)
-	page.Follow(notes)
-	a.Win.Canvas().Focus(title)
+	a.formChanged = func() bool {
+		if fields != nil && fields.changed() || !slices.Equal(order, originalOrder) {
+			return true
+		}
+		for _, b := range blocks {
+			if b.changed() {
+				return true
+			}
+		}
+		return false
+	}
+	exit := func() {
+		switch mode {
+		case addItemForm:
+			a.Main()
+		case editCredentialForm:
+			a.CredentialDetails(itemID, saved.Credential.ID)
+		default:
+			a.Details(itemID)
+		}
+	}
+	cancel.OnTapped = func() { a.leaveForm(exit) }
+	save.OnTapped = func() {
+		if saving || save.Disabled() {
+			return
+		}
+		errText.SetText("")
+		var input vault.ItemInput
+		if fields != nil {
+			var ok bool
+			input, ok = fields.input()
+			if !ok {
+				return
+			}
+		}
+		for _, b := range blocks {
+			input.Credentials = append(input.Credentials, b.input())
+		}
+		edit := vault.ItemEdit{Title: input.Title, URL: input.URL, Folder: input.Folder, Notes: input.Notes}
+		if mode == editItemForm {
+			if len(input.Credentials) == 1 {
+				edit.Credential = &input.Credentials[0]
+			} else {
+				edit.Order = make([]vault.ID, 0, len(order))
+				for _, c := range order {
+					edit.Order = append(edit.Order, c.ID)
+				}
+			}
+		}
+		a.clearReadable()
+		saving = true
+		for _, b := range blocks {
+			b.enable(false)
+		}
+		if fields != nil {
+			fields.enable(false)
+		}
+		add.Disable()
+		a.save(save, func() (vault.SaveOutcome, error) {
+			defer func() {
+				clear(input.Notes)
+				for _, c := range input.Credentials {
+					clear(c.Password)
+					clear(c.Text)
+				}
+			}()
+			switch mode {
+			case addCredentialForm:
+				return a.cases.Safekeeping.AddCredential(a.ctx, itemID, input.Credentials[0])
+			case editCredentialForm:
+				return a.cases.Safekeeping.UpdateCredential(a.ctx, saved.Credential.ID, input.Credentials[0])
+			case editItemForm:
+				return a.cases.Safekeeping.UpdateItem(a.ctx, itemID, edit)
+			default:
+				return a.cases.Safekeeping.AddItem(a.ctx, input)
+			}
+		}, func(out vault.SaveOutcome) {
+			if a.folder != nil && *a.folder != out.Item.Folder {
+				a.folder = &out.Item.Folder
+			}
+			a.Main()
+			if mode >= addCredentialForm && len(out.Item.Credentials) > 1 {
+				a.CredentialDetails(out.Item.ID, out.Credential)
+			} else {
+				a.Details(out.Item.ID)
+			}
+		}, func(msg string) {
+			saving = false
+			for _, b := range blocks {
+				b.enable(true)
+			}
+			if fields != nil {
+				fields.enable(true)
+			}
+			refreshBlocks()
+			validate()
+			errText.SetText(msg)
+		})
+	}
+	form.Add(errText)
+	page = a.showPane(form, bottomBar(save, cancel))
+	for _, b := range blocks {
+		b.page = page
+		page.Follow(b.text)
+	}
+	if fields != nil {
+		page.Follow(fields.notes)
+		a.Win.Canvas().Focus(fields.title)
+	} else if len(blocks) > 0 {
+		blocks[0].focus()
+	}
+	validate()
 }

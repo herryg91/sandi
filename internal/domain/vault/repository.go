@@ -25,13 +25,13 @@ type IRepositoryVault interface {
 	Seal(owner SecretOwner, plain []byte) (Secret, error)
 	// Reveal fails if s was sealed for another owner; the caller zeroes the result.
 	Reveal(owner SecretOwner, s Secret) ([]byte, error)
-	NewEntryID() (EntryID, error)
-	// StageFile reads the file at source, at most MaxFile bytes, and seals its name and bytes for entry.
-	StageFile(ctx context.Context, entry EntryID, source Location) (StagedFile, error)
+	NewID() (ID, error)
+	// StageFile reads the file at source, at most MaxFile bytes, and seals its name and bytes for a credential.
+	StageFile(ctx context.Context, credential ID, source Location) (StagedFile, error)
 	// VerifyMaster fails with DOWNLOAD_PASSWORD_INVALID unless master is the session's master password.
 	VerifyMaster(master []byte) error
 	// SuggestName returns a stored file name that a new file can have as it is, or "".
-	SuggestName(entry Entry) (string, error)
+	SuggestName(credential Credential) (string, error)
 	// Download writes one new file and never replaces one. context.Canceled means that no file is left.
 	Download(ctx context.Context, op DownloadOperation) error
 	// Close zeroes the session key and the sealed master password.
@@ -40,18 +40,18 @@ type IRepositoryVault interface {
 
 // SaveCheck is what CheckSave found: the file a save would replace and the formats before and after.
 type SaveCheck struct {
-	Source, Target Format
-	Fingerprint    [32]byte
+	Session, Source, Target Format
+	Fingerprint             [32]byte
 	// Missing means there is no file to replace.
 	Missing bool
 }
 
 // DownloadOperation is one download; Authorize is asked before the file is made and before each part of it is written.
 type DownloadOperation struct {
-	Entry     Entry
-	Folder    Location
-	Name      string
-	Authorize func() bool
+	Credential Credential
+	Folder     Location
+	Name       string
+	Authorize  func() bool
 }
 
 // SaveOperation is one checked write; Authorize is asked right before the file is written.
