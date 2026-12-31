@@ -4,8 +4,8 @@ import "github.com/herryg91/sandi/internal/pkg/apperror"
 
 var (
 	errLocked         = apperror.New(apperror.VaultLocked, "")
-	errEntryNotFound  = apperror.New(apperror.EntryNotFound, "")
+	errItemNotFound   = apperror.New(apperror.ItemNotFound, "")
 	errMismatch       = apperror.New(apperror.MasterPasswordMismatch, "")
 	errNotAcknowledge = apperror.New(apperror.MasterPasswordNotAcknowledged, "")
-	errTooManyEntries = apperror.New(apperror.EntryFieldTooLong, "A vault can hold at most 10000 entries")
+	errTooManyItems   = apperror.New(apperror.ItemFieldTooLong, "A vault can hold at most 10000 items")
 )

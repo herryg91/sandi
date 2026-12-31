@@ -1,0 +1,249 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Vault format, version 3",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/004-folders-and-items/diagrams/vault-format.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "lanes": [
+    {
+      "id": "file",
+      "label": "File"
+    },
+    {
+      "id": "pay",
+      "label": "Payload, encrypted"
+    },
+    {
+      "id": "item",
+      "label": "Each item"
+    },
+    {
+      "id": "cred",
+      "label": "Each credential"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "header",
+      "type": "security",
+      "label": "Header",
+      "sublabel": "80 B, version 3",
+      "lane": "file",
+      "col": 0,
+      "icon": "doc"
+    },
+    {
+      "id": "body",
+      "type": "database",
+      "label": "Ciphertext",
+      "sublabel": "The payload",
+      "lane": "file",
+      "col": 1,
+      "icon": "lock"
+    },
+    {
+      "id": "tag",
+      "type": "security",
+      "label": "Tag",
+      "sublabel": "16 B",
+      "lane": "file",
+      "col": 2,
+      "icon": "key"
+    },
+    {
+      "id": "set",
+      "type": "backend",
+      "label": "Settings",
+      "sublabel": "11 B, as before",
+      "lane": "pay",
+      "col": 0,
+      "icon": "tool"
+    },
+    {
+      "id": "cnt",
+      "type": "backend",
+      "label": "Counts",
+      "sublabel": "Items 4 B, folders 2 B",
+      "lane": "pay",
+      "col": 1,
+      "icon": "filter"
+    },
+    {
+      "id": "fold",
+      "type": "database",
+      "label": "Folders",
+      "sublabel": "ID and name",
+      "lane": "pay",
+      "col": 2,
+      "icon": "bucket"
+    },
+    {
+      "id": "items",
+      "type": "database",
+      "label": "Items",
+      "sublabel": "0 to 10,000",
+      "lane": "pay",
+      "col": 3,
+      "icon": "database"
+    },
+    {
+      "id": "pad",
+      "type": "backend",
+      "label": "Padding",
+      "sublabel": "To 1,024 B",
+      "lane": "pay",
+      "col": 4,
+      "icon": "neutral"
+    },
+    {
+      "id": "iid",
+      "type": "backend",
+      "label": "ID and times",
+      "sublabel": "32 B",
+      "lane": "item",
+      "col": 0,
+      "icon": "clock"
+    },
+    {
+      "id": "ifo",
+      "type": "backend",
+      "label": "Folder",
+      "sublabel": "16 B, or zero",
+      "lane": "item",
+      "col": 1,
+      "icon": "bucket"
+    },
+    {
+      "id": "imeta",
+      "type": "backend",
+      "label": "Title, URL, notes",
+      "sublabel": "2, 4, 4 B lengths",
+      "lane": "item",
+      "col": 2,
+      "icon": "edit"
+    },
+    {
+      "id": "ic",
+      "type": "database",
+      "label": "Credentials",
+      "sublabel": "Count 1 B, 1 to 20",
+      "lane": "item",
+      "col": 3,
+      "icon": "key"
+    },
+    {
+      "id": "cid",
+      "type": "backend",
+      "label": "ID and kind",
+      "sublabel": "17 B",
+      "lane": "cred",
+      "col": 0,
+      "icon": "terminal"
+    },
+    {
+      "id": "cname",
+      "type": "backend",
+      "label": "Name",
+      "sublabel": "Empty is default",
+      "lane": "cred",
+      "col": 1,
+      "icon": "bookmark"
+    },
+    {
+      "id": "cbody",
+      "type": "database",
+      "label": "Body of the kind",
+      "sublabel": "Login, text or file",
+      "lane": "cred",
+      "col": 2,
+      "icon": "lock"
+    }
+  ],
+  "edges": [
+    {
+      "from": "header",
+      "to": "body",
+      "label": "Bound as AAD"
+    },
+    {
+      "from": "body",
+      "to": "tag",
+      "label": "Then"
+    },
+    {
+      "from": "set",
+      "to": "cnt",
+      "label": "Then"
+    },
+    {
+      "from": "cnt",
+      "to": "fold",
+      "label": "Then"
+    },
+    {
+      "from": "fold",
+      "to": "items",
+      "label": "Then"
+    },
+    {
+      "from": "items",
+      "to": "pad",
+      "label": "Then"
+    },
+    {
+      "from": "iid",
+      "to": "ifo",
+      "label": "Then"
+    },
+    {
+      "from": "ifo",
+      "to": "imeta",
+      "label": "Then"
+    },
+    {
+      "from": "imeta",
+      "to": "ic",
+      "label": "Then"
+    },
+    {
+      "from": "cid",
+      "to": "cname",
+      "label": "Then"
+    },
+    {
+      "from": "cname",
+      "to": "cbody",
+      "label": "Then"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Bodies",
+      "items": [
+        "Login: username, password. Secret Text: text. Secret File: file name, content. Each with a 4 B length."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "New against version 2",
+      "items": [
+        "Folders, a folder on each item, and a list of credentials with IDs and names. 35 B more for an item with one credential."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Unchanged",
+      "items": [
+        "Header layout, key derivation, cipher and padding. Versions 1 and 2 are still read, but no longer written."
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/driver/mobile"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
@@ -16,6 +17,7 @@ import (
 	"github.com/herryg91/sandi/internal/usecase/backup"
 	"github.com/herryg91/sandi/internal/usecase/safekeeping"
 	"github.com/herryg91/sandi/internal/usecase/setting"
+	"github.com/herryg91/sandi/internal/usecase/tidy"
 	"github.com/herryg91/sandi/internal/usecase/transfer"
 )
 
@@ -26,6 +28,7 @@ type Cases struct {
 	Setting             setting.IUsecase
 	Backup              backup.IUsecase
 	Transfer            transfer.IUsecase
+	Tidy                tidy.IUsecase
 	Picker              Picker // nil is the system's own
 	Watcher             syslock.Watcher
 	CleanupBackupShares func()
@@ -51,33 +54,53 @@ type App struct {
 
 	// secrets are the fields and revealed texts on screen, and generated the generator's last
 	// password (S4); wipe clears them when the screen goes.
-	secrets   []wiper
+	secrets []wiper
+	// hideReadable hides the one secret that can be read on screen (research R10).
+	hideReadable func()
+	// formChanged reports whether leaving the open form loses something; nil is no form.
+	formChanged func() bool
+	// formSaves: the change that is being saved, or is in conflict, is the open form's own.
+	formSaves bool
 	generated []byte
 	dialog    *Modal
 	toast     *ClipboardToast
 	blink     *fyne.Animation
 
-	// dirty: a form has edits not saved. unsaved: a save failed and the change lives only in memory.
-	// discarded: either was lost to a lock, and the user is told after the next unlock (FR-022).
-	dirty, unsaved, discarded bool
+	// unsaved: a save failed and the change lives only in memory. discarded: that or a form's edits were
+	// lost to a lock, and the user is told after the next unlock (FR-022).
+	unsaved, discarded bool
 
 	// saves counts the saves still running; interrupted: a lock came during one, so nobody knows here if it was written.
 	// screen changes when a screen is left and session when the vault locks, so a late result knows it is late.
 	saves, screen, session int
 	interrupted            bool
 
-	// fileForm is the open form of a secret file and download the approved download, both by their transfer IDs.
+	// fileForm is the open form that has chosen a file and download the approved download, both by their transfer IDs.
 	fileForm, download uint64
 	// uncertain: a download may have left a file, which the user must be told once the app is in front; away: it is not.
 	uncertain, away bool
 
-	entries []vault.EntrySummary
-	shown   *vault.EntryID // the entry in the pane, highlighted in the list
-	list    *widget.List
-	rows    []*EntryRow // every row the list made, in use or not
-	search  *Entry
-	pane    *fyne.Container
-	lock    *Button // the top bar's Lock, which counts down to the idle lock
+	// listing is what the list shows for query and folder; folder nil is All items, the zero ID is No folder.
+	listing     vault.Listing
+	query       string
+	folder      *vault.ID
+	listRows    []itemListRow
+	expanded    map[vault.ID]bool
+	selection   map[vault.ID]bool // the items chosen to move or merge; nil is not choosing
+	selecting   bool              // the list's selection is set by highlight, not by the user
+	list        *widget.List
+	rows        []*ItemRow // every row the list made, in use or not
+	search      *Entry
+	empty       *Text // what an empty list says
+	bar, bottom *fyne.Container
+
+	// shown and shownCredential are what the page is about, highlighted in the list; back leaves the page.
+	shown, shownCredential *vault.ID
+	back                   func()
+	backLabel              string // where back leads, if not to the list
+	fromItem               bool   // the credential that opens was chosen on its item's page
+	pane                   *fyne.Container
+	lock                   *Button // the top bar's Lock, which counts down to the idle lock
 
 	// spoken is what assistive tools were last told is on screen.
 	spoken []Spoken
@@ -115,6 +138,17 @@ func New(fa fyne.App, cases Cases) *App {
 			a.remind()
 		})
 	}
+	a.Win.SetCloseIntercept(func() {
+		a.leaveForm(func() {
+			a.Win.SetCloseIntercept(nil)
+			a.Win.Close()
+		})
+	})
+	a.Win.Canvas().SetOnTypedKey(func(key *fyne.KeyEvent) {
+		if key.Name == mobile.KeyBack {
+			a.goBack()
+		}
+	})
 	fa.Lifecycle().SetOnStopped(func() { _ = a.cases.Access.Lock(a.ctx, access.LockReasonQuit) })
 	return a
 }

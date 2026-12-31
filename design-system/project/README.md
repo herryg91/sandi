@@ -6,7 +6,7 @@ Sandi is an offline password manager: the user remembers one master password and
 - **Secrets look like secrets.** Every password, generated or saved, is set in `secret` or `secret-mask` (IBM Plex Mono). Nothing else in the UI uses mono except `meta-mono` for file paths and countdown digits.
 - **Masked by default.** A password is shown as `secret-mask`: always exactly 12 dots, so the screen never reveals its length. It becomes `secret` only after the user presses Reveal.
 - **One key per screen.** The `key` fill marks the single action a screen exists for (Unlock, Create vault, Save, Use password). Everything else is a quiet button.
-- **Offline shows.** There are no favicons, avatars or remote images: entries get a monogram tile. Never design anything that would need the network.
+- **Offline shows.** There are no favicons, avatars or remote images: a row gets the icon of its type. Never design anything that would need the network.
 
 ## Content
 
@@ -32,7 +32,7 @@ One dark theme, `Vault (dark)`. Every text token below holds 4.5:1 on the ground
 
 ## Type
 
-- UI text in IBM Plex Sans (`--font-sans`): `display` for the vault name on the unlock screen, `title` for screens and dialogs, `heading` for the entry title, `body` and `body-strong` for content, `label` for field labels and text buttons, `caption` for helper text.
+- UI text in IBM Plex Sans (`--font-sans`): `display` for the vault name on the unlock screen, `title` for screens and dialogs, `heading` for the item title, `body` and `body-strong` for content, `label` for field labels and text buttons, `caption` for helper text.
 - Secrets in IBM Plex Mono (`--font-mono`): `secret`, `secret-mask`, `secret-large` (generator output), `meta-mono` (paths, countdowns).
 - Both families are SIL Open Font License. The app bundles their TTF files; previews load them from Google Fonts.
 
@@ -84,4 +84,4 @@ Components that Fyne lacks (revealed secret with character-class colours, streng
 ## Where things are
 
 - Screens and how they use these components: the Screens section.
-- The product spec these screens come from: `specs/001-vault-basics/spec.md` in the Sandi repository.
+- The product specs these screens come from: `specs/001-vault-basics/`, `specs/003-add-secret-types/` and `specs/004-folders-and-items/` in the Sandi repository.

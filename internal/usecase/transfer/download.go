@@ -8,7 +8,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
-func (u *usecase) BeginDownload(ctx context.Context, id vault.EntryID, master []byte) (vault.DownloadRequest, error) {
+func (u *usecase) BeginDownload(ctx context.Context, id vault.ID, master []byte) (vault.DownloadRequest, error) {
 	defer clear(master)
 	return u.vault.BeginDownload(ctx, id, master)
 }

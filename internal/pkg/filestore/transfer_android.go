@@ -17,7 +17,7 @@ type AndroidFiles struct{}
 func (AndroidFiles) ReadSource(ctx context.Context, loc string, limit int) (string, []byte, error) {
 	name, f, err := saf.OpenPicked(loc)
 	if err != nil {
-		return "", nil, apperror.New(apperror.EntryFileUnreadable, "")
+		return "", nil, apperror.New(apperror.ItemFileUnreadable, "")
 	}
 	data, err := readFile(ctx, f, limit)
 	if err != nil {

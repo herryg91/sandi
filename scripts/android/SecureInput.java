@@ -7,11 +7,14 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.text.method.KeyListener;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 
 // The hidden field that the keyboard types into, in place of the one Fyne makes. Fyne passes typed
@@ -57,6 +60,7 @@ public final class SecureInput extends EditText {
                         activity.addContentView(field, old.getLayoutParams());
                         slot.set(activity, field);
                         old = field;
+                        followKeyboard(activity);
                     }
                     if (old != null) {
                         ((SecureInput) old).prepare(mode);
@@ -66,6 +70,25 @@ public final class SecureInput extends EditText {
                 }
             }
         });
+    }
+
+    // Fyne asks for the room that the system bars and the keyboard take only when the layout changes. From Android 15 on the
+    // window always fills the screen, so the keyboard changes no layout, and it covered the field that was typed in.
+    private static void followKeyboard(final Activity activity) throws ReflectiveOperationException {
+        final Method update = activity.getClass().getDeclaredMethod("updateLayout");
+        update.setAccessible(true);
+        final View window = activity.getWindow().getDecorView();
+        window.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+                try {
+                    update.invoke(activity);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("The layout of Fyne has changed", e);
+                }
+                return view.onApplyWindowInsets(insets);
+            }
+        });
+        window.requestApplyInsets();
     }
 
     // Some services list hidden views as well, so the text is left out of what they get.

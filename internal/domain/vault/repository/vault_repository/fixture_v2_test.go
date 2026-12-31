@@ -32,9 +32,9 @@ var fixtureV2File = func() []byte {
 	return b
 }()
 
-// fixtureV2Entries are the records in file order; each has its own words, so a search test can tell the fields apart.
-var fixtureV2Entries = []struct {
-	kind                        vault.EntryKind
+// fixtureV2Items are the records in file order; each has its own words, so a search test can tell the fields apart.
+var fixtureV2Items = []struct {
+	kind                        vault.CredentialKind
 	title, notes, url, username string
 	password, text, filename    string
 	file                        []byte
@@ -61,12 +61,16 @@ func TestFixture_V2Opens(t *testing.T) {
 	if err != nil {
 		t.Fatalf("testdata/vault-v2.sandi does not open: %v", err)
 	}
-	if v.Settings != fixtureV2Settings || len(v.Entries) != len(fixtureV2Entries) {
-		t.Fatalf("settings %+v, %d entries", v.Settings, len(v.Entries))
+	if v.Settings != fixtureV2Settings || len(v.Items) != len(fixtureV2Items) {
+		t.Fatalf("settings %+v, %d entries", v.Settings, len(v.Items))
 	}
-	for i, f := range fixtureV2Entries {
-		e := v.Entries[i]
-		if e.Kind != f.kind || e.Title != f.title || e.URL != f.url || e.Username != f.username || !e.BodyMatchesKind() || e.FileSize != len(f.file) ||
+	for i, f := range fixtureV2Items {
+		e := v.Items[i]
+		if len(e.Credentials) != 1 || e.Credentials[0].ID != e.ID || e.Credentials[0].Name != "" || e.Folder != (vault.ID{}) {
+			t.Fatalf("item %d: legacy conversion changed the credential ID, name or folder", i)
+		}
+		c := e.Credentials[0]
+		if c.Kind != f.kind || e.Title != f.title || e.URL != f.url || c.Username != f.username || !c.BodyMatchesKind() || c.FileSize != len(f.file) ||
 			!e.CreatedAt.Equal(time.Date(2026, 12, 29, 9, i, 0, 0, time.UTC)) || !e.UpdatedAt.Equal(time.Date(2026, 12, 29, 10, i, 0, 0, time.UTC)) {
 			t.Errorf("entry %d: %+v", i, e)
 		}
@@ -76,12 +80,12 @@ func TestFixture_V2Opens(t *testing.T) {
 			want   []byte
 		}{
 			{vault.SecretNotes, e.Notes, []byte(f.notes)},
-			{vault.SecretPassword, e.Password, []byte(f.password)},
-			{vault.SecretText, e.Text, []byte(f.text)},
-			{vault.SecretFilename, e.FileName, []byte(f.filename)},
-			{vault.SecretFile, e.File, f.file},
+			{vault.SecretPassword, c.Password, []byte(f.password)},
+			{vault.SecretText, c.Text, []byte(f.text)},
+			{vault.SecretFilename, c.FileName, []byte(f.filename)},
+			{vault.SecretFile, c.File, f.file},
 		} {
-			got, err := repo.Reveal(vault.SecretOwner{Entry: e.ID, Field: s.field}, s.sealed)
+			got, err := repo.Reveal(vault.SecretOwner{ID: e.ID, Field: s.field}, s.sealed)
 			if err != nil || !bytes.Equal(got, s.want) {
 				t.Errorf("entry %d %s: %d bytes, want %d (%v)", i, s.field, len(got), len(s.want), err)
 			}

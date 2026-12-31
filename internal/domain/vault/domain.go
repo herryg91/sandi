@@ -1,4 +1,4 @@
-// Package vault is the domain of the one encrypted vault: its entries, settings and the rules on them.
+// Package vault is the domain of the one encrypted vault: its items, folders, settings and the rules on them.
 package vault
 
 import (
@@ -23,14 +23,25 @@ type IVault interface {
 	FinishBackup(ctx context.Context, id uint64, folder Location) (Location, error)
 	CancelBackup(id uint64)
 
-	Summaries(query string) ([]EntrySummary, error)
-	Entry(id EntryID) (Entry, error)
-	// Reveal opens one field that the entry's kind has, never a file's bytes; the caller zeroes the result.
-	Reveal(id EntryID, field SecretField) ([]byte, error)
+	ListItems(query string, folder *ID) (Listing, error)
+	Item(id ID) (Item, error)
+	// Reveal opens the notes of an item, or one field that a credential's kind has, never a file's bytes;
+	// the caller zeroes the result.
+	Reveal(id ID, field SecretField) ([]byte, error)
 	// The operations that save return an outcome with Upgrade set when nothing was written yet and the user must decide.
-	AddEntry(ctx context.Context, in EntryInput) (SaveOutcome, error)
-	UpdateEntry(ctx context.Context, id EntryID, in EntryInput) (SaveOutcome, error)
-	DeleteEntry(ctx context.Context, id EntryID) (SaveOutcome, error)
+	AddItem(ctx context.Context, in ItemInput) (SaveOutcome, error)
+	UpdateItem(ctx context.Context, id ID, in ItemEdit) (SaveOutcome, error)
+	DeleteItem(ctx context.Context, id ID) (SaveOutcome, error)
+	Credential(id ID) (Item, Credential, error)
+	AddCredential(ctx context.Context, item ID, input CredentialInput) (SaveOutcome, error)
+	UpdateCredential(ctx context.Context, id ID, input CredentialInput) (SaveOutcome, error)
+	DeleteCredential(ctx context.Context, id ID) (SaveOutcome, error)
+	AddFolder(ctx context.Context, name string) (SaveOutcome, error)
+	RenameFolder(ctx context.Context, id ID, name string) (SaveOutcome, error)
+	DeleteFolder(ctx context.Context, id ID, withItems bool) (SaveOutcome, error)
+	MoveItems(ctx context.Context, ids []ID, choice FolderChoice) (SaveOutcome, error)
+	PlanMerge(keep ID, ids []ID) (MergePlan, error)
+	MergeItems(ctx context.Context, keep ID, ids []ID) (SaveOutcome, error)
 	Settings() (Settings, error)
 	UpdateSettings(ctx context.Context, s Settings) (SaveOutcome, error)
 	// DecideUpgrade answers a format request once; declining writes nothing.
@@ -38,13 +49,15 @@ type IVault interface {
 	// SaveAsCopy answers a storage request once with a new vault at to, or declines it when to is empty.
 	SaveAsCopy(ctx context.Context, id uint64, to Location) (SaveOutcome, error)
 
-	// BeginUpload opens a file selection for a form: editor 0 starts a new form, and entry is the secret file
-	// it edits, or nil. A new form drops the selection of the one before it.
-	BeginUpload(editor uint64, entry *EntryID) (UploadRequest, error)
-	// FinishUpload reads and seals the file at source; when it fails, the form's last accepted file stays.
+	// BeginUpload opens a file selection for one credential of a form: editor 0 starts a new form and drops the
+	// one before it, slot 0 is a file credential that has chosen nothing yet, and saved is the one it edits, or nil.
+	BeginUpload(editor, slot uint64, saved *ID) (UploadRequest, error)
+	// CloseSlot drops one file of a form.
+	CloseSlot(editor, slot uint64)
+	// FinishUpload reads and seals the file at source; when it fails, the slot's last accepted file stays.
 	FinishUpload(ctx context.Context, id uint64, source Location) (FileDraft, error)
 	// BeginDownload checks the master password again and allows one download; the caller zeroes master.
-	BeginDownload(ctx context.Context, id EntryID, master []byte) (DownloadRequest, error)
+	BeginDownload(ctx context.Context, credential ID, master []byte) (DownloadRequest, error)
 	// FinishDownload uses the request up, whatever happens, and writes one new file: name in folder.
 	FinishDownload(ctx context.Context, id uint64, folder Location, name string) error
 	// CancelTransfer drops a selection or a download by its request ID; the form's accepted file stays.
@@ -95,22 +108,28 @@ func New(repo IRepositoryVault) IVault {
 // pendingSave is one change on its way to the file; as v.request it waits for one decision by the user.
 type pendingSave struct {
 	UpgradeRequest
-	action     saveAction
-	op         SaveOperation
-	desc       string
-	entry      EntrySummary
-	generation uint64
-	revision   uint64
+	action        saveAction
+	op            SaveOperation
+	desc          string
+	item          ItemSummary
+	credential    ID
+	consumesFiles bool
+	folder        ID
+	generation    uint64
+	revision      uint64
 	// from is the state to go back to when nothing was written.
 	from State
 }
 
-// fileEditor is the open form of a secret file (spec 003 data-model.md FileDraft).
+// fileEditor is an open form with one slot per file credential (research R8).
 type fileEditor struct {
-	id uint64
-	// entry owns what is sealed for this form: the entry being edited, or an ID reserved for the new one.
-	entry      EntryID
-	generation uint64
+	id, generation uint64
+	slots          map[uint64]*fileSlot
+}
+
+// fileSlot is one file credential of a form: the ID it will be saved with, and its last accepted file.
+type fileSlot struct {
+	credential ID
 	selection  *pendingUpload
 	draft      FileDraft
 	staged     StagedFile
@@ -121,12 +140,13 @@ type pendingUpload struct {
 	id       uint64
 	revision uint64
 	consumed bool
+	cancel   context.CancelFunc
 }
 
 // pendingDownload is one approved download; cancel stops it, also while it writes.
 type pendingDownload struct {
 	id         uint64
-	entry      EntryID
+	credential ID
 	generation uint64
 	revision   uint64
 	consumed   bool

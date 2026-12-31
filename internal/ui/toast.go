@@ -14,7 +14,7 @@ import (
 
 // ClipboardToast says what was copied and counts down to the clear: a ring that empties and
 // "Password copied. Clears in 30 s". The ring turns warn for the last 5 seconds. Layer floats it
-// at the bottom centre of a screen.
+// at the bottom centre of a screen, above the buttons there.
 type ClipboardToast struct {
 	Layer *fyne.Container
 	track *canvas.Arc
@@ -79,7 +79,10 @@ func (t *ClipboardToast) Hide() {
 	t.Layer.Hide()
 }
 
-// toastPlace puts the toast at its own size, centred, 16 px above the bottom of the screen.
+// toastLift clears the bottom bar of a page and Add item, which must stay in reach while the toast counts down.
+const toastLift = 92
+
+// toastPlace puts the toast at its own size, centred, above the bottom buttons.
 type toastPlace struct{}
 
 func (toastPlace) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.NewSize(0, 0) }
@@ -88,6 +91,6 @@ func (toastPlace) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	for _, o := range objs {
 		m := o.MinSize()
 		o.Resize(m)
-		o.Move(fyne.NewPos((size.Width-m.Width)/2, size.Height-space4-m.Height))
+		o.Move(fyne.NewPos((size.Width-m.Width)/2, size.Height-toastLift-m.Height))
 	}
 }

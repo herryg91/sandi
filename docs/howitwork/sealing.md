@@ -22,9 +22,11 @@ the vault is unlocked, and is destroyed on lock.
 
 - `Seal(plain, owner)` encrypts with XChaCha20-Poly1305 under the session key:
   `nonce (24) ‖ ciphertext ‖ tag (16)`.
-- The **owner** is the associated data: the entry's 16-byte ID followed by the field name
-  (`password`, `notes`, `text`, `filename` or `file`). The master password's owner is `master`.
-- A sealed value moved to another entry, or from one field to another, does not open (threat T74).
+- The **owner** is the associated data. For notes it uses the item's 16-byte ID. For a password,
+  text, file name or file it uses the credential's ID. Both append the field name. The master
+  password's owner is `master`.
+- A sealed value opens only for its own ID and field. When versions 1 and 2 are read, the item and its
+  single credential get the same ID. Their distinct field names preserve the separation.
 - After a lock, a sealed value kept from before does not open, because the key is gone (T75).
 
 ## Opening for a moment
@@ -39,6 +41,14 @@ the vault is unlocked, and is destroyed on lock.
   overwrites the processor's vector registers: they still hold the last blocks of the plaintext, and
   the system copies them to memory whenever a signal arrives.
 
+## One secret at a time
+
+- **Reveal** and **Copy** open one field of one credential. Opening an item opens its notes, never a secret.
+- Moving, ordering and renaming reuse the sealed values as they are. A merge opens the notes of the items to join them, and
+  no password, text or file.
+- The app keeps one reference to what is readable on screen. Revealing, **Show** in a form and **Generate** first clear the
+  one before.
+
 ## Copies outside Sandi's control
 
 Fyne's text fields, labels and clipboard use Go strings, which cannot be zeroed. These are all of them
@@ -48,8 +58,8 @@ Fyne's text fields, labels and clipboard use Go strings, which cannot be zeroed.
 | | Where | Until |
 |---|---|---|
 | S1 | the master password fields: Create, Unlock and Download | right after they are used, Cancel or a lock |
-| S2 | a revealed password | Hide, leaving the entry or a lock |
-| S3 | the form's password and secret text fields, with their undo steps and pasted or typed edits | Save, Cancel or a lock |
+| S2 | a revealed password | Hide, leaving the item or a lock |
+| S3 | each credential's password and secret text fields, with their undo steps and pasted or typed edits | Save, Cancel or a lock |
 | S4 | a generated password, a revealed secret text | Hide, leaving or a lock |
 | S5 | notes, in the details and in the form | leaving or a lock |
 | S6 | the clipboard, and on Android its Java string | the timed clear, a lock or quitting |

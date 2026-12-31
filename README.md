@@ -21,7 +21,7 @@ that keeps it in sync between your devices. The app never opens a network connec
 **What you see**, after you unlock with your master password. Passwords stay hidden until you press
 **Reveal**, and you can copy one without ever showing it:
 
-![An unlocked vault: the entry list on the left, one login with its password hidden behind dots on the right, and a notice that the copied password clears in 30 seconds](docs/images/vault.png)
+![An unlocked vault: the item list on the left with one item open to its three credentials, one of them on the right with its password hidden behind dots, and a notice that the copied password clears in 30 seconds](docs/images/vault.png)
 
 **What a thief sees**, with a stolen copy of that same vault file:
 
@@ -46,25 +46,25 @@ only readable part is a short header with the settings needed to decrypt, skippe
 
 | 1. Create or open a vault | 2. Unlock it | 3. Add a login, generate its password |
 |---|---|---|
-| ![Welcome screen with Create new vault and Open vault](docs/images/welcome.png) | ![Unlock screen asking for the master password](docs/images/unlock.png) | ![New entry form with the password generator open](docs/images/generator.png) |
+| ![Welcome screen with Create new vault and Open vault](docs/images/welcome.png) | ![Unlock screen asking for the master password](docs/images/unlock.png) | ![New item form with the password generator open](docs/images/generator.png) |
 
 Every name and password in these pictures is made up.
 
 ## Install
 
-**Latest version: 0.3.0** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
+**Latest version: 0.4.0** ([release notes and older versions](https://github.com/herryg91/sandi/releases))
 
-**Update Sandi on all your devices** before creating a vault or adding your first secret text or
-file. Sandi 0.2.3 and earlier cannot open new or upgraded vaults. Existing login-only vaults stay
-compatible until you [approve the upgrade](docs/howitwork/save.md#upgrading-a-version-1-vault).
+**Update Sandi on all your devices** before you save with 0.4.0. Sandi 0.3.0 and earlier cannot open a vault that
+0.4.0 has saved. The first save in an older vault asks before upgrading it.
+[How upgrades save](docs/howitwork/save.md#upgrading-an-older-vault)
 
 | Your device | Download |
 |---|---|
-| macOS, Apple Silicon and Intel | [Sandi-v0.3.0-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-macos-universal.dmg) |
-| Windows 10 and 11, 64-bit | [Sandi-v0.3.0-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-windows-amd64.exe) |
-| Android, almost every phone | [Sandi-v0.3.0-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-android-arm64.apk) |
-| Android, older 32-bit phones | [Sandi-v0.3.0-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.3.0/Sandi-v0.3.0-android-arm.apk) |
-| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.3.0/SHA256SUMS) |
+| macOS, Apple Silicon and Intel | [Sandi-v0.4.0-macos-universal.dmg](https://github.com/herryg91/sandi/releases/download/v0.4.0/Sandi-v0.4.0-macos-universal.dmg) |
+| Windows 10 and 11, 64-bit | [Sandi-v0.4.0-windows-amd64.exe](https://github.com/herryg91/sandi/releases/download/v0.4.0/Sandi-v0.4.0-windows-amd64.exe) |
+| Android, almost every phone | [Sandi-v0.4.0-android-arm64.apk](https://github.com/herryg91/sandi/releases/download/v0.4.0/Sandi-v0.4.0-android-arm64.apk) |
+| Android, older 32-bit phones | [Sandi-v0.4.0-android-arm.apk](https://github.com/herryg91/sandi/releases/download/v0.4.0/Sandi-v0.4.0-android-arm.apk) |
+| Checksums of these files | [SHA256SUMS](https://github.com/herryg91/sandi/releases/download/v0.4.0/SHA256SUMS) |
 
 The builds are not signed with a paid Apple or Microsoft certificate, so your system may warn you
 the first time you open Sandi.
@@ -77,11 +77,11 @@ touched.
 
 ```sh
 cd "$(mktemp -d)" &&
-URL=https://github.com/herryg91/sandi/releases/download/v0.3.0 &&
-curl -fLO $URL/Sandi-v0.3.0-macos-universal.dmg &&
+URL=https://github.com/herryg91/sandi/releases/download/v0.4.0 &&
+curl -fLO $URL/Sandi-v0.4.0-macos-universal.dmg &&
 curl -fLO $URL/SHA256SUMS &&
 grep macos-universal.dmg SHA256SUMS | shasum -a 256 -c &&
-hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.3.0-macos-universal.dmg &&
+hdiutil attach -quiet -nobrowse -mountpoint ./dmg Sandi-v0.4.0-macos-universal.dmg &&
 rm -rf /Applications/Sandi.app &&
 ditto ./dmg/Sandi.app /Applications/Sandi.app &&
 hdiutil detach -quiet ./dmg &&
@@ -156,8 +156,9 @@ account recovery, Sandi is not the right tool yet.
 
 - Create a vault file in any folder, locked with a master password. There is no recovery if you forget it.
 - Open a vault from any folder, and unlock it.
-- Add, view, edit and delete three types of entries: logins, secret texts (up to 64 KB) and secret files
-  (up to 256 KB). See the [entry guide](docs/features/entries.md).
+- Keep everything of one app in one item: up to 20 credentials, each a login, a secret text (up to 64 KB) or a
+  secret file (up to 256 KB). See the [item guide](docs/features/items.md).
+- Sort items into [folders](docs/features/folders.md), move many at once, and merge items that belong together.
 - Search as you type; copy a username or password, and the clipboard clears itself after 10–30 seconds.
 - Generate strong random passwords.
 - Lock with one button, and automatically when idle, asleep or when the screen locks.
@@ -182,7 +183,7 @@ flowchart LR
     K --> Key["256-bit key<br/>(never stored)"]
     Key --> D["XChaCha20-Poly1305<br/>decrypt and verify"]
     F["Vault file<br/>Passwords.sandi"] --> D
-    D --> E["Your entries<br/>(kept sealed in memory)"]
+    D --> E["Your items<br/>(kept sealed in memory)"]
 ```
 
 1. **Create.** You pick a folder and a master password. Sandi writes one file, by default
@@ -198,7 +199,7 @@ flowchart LR
    salt and nonce, written to a temporary file, and swapped in atomically. The previous version is
    kept next to it as `Passwords.sandi.bak`.
 5. **Lock.** Pressing Lock, being idle, sleeping, or locking the screen destroys the session key,
-   drops every entry from memory, and clears the clipboard if it still holds what Sandi copied.
+   drops every item from memory, and clears the clipboard if it still holds what Sandi copied.
 6. **Your other devices.** Sandi does not sync. Put the file in a folder that Google Drive,
    Dropbox, OneDrive or Syncthing already syncs, and open it on the other device. If both devices
    changed it, Sandi notices before saving and asks what to keep; it never overwrites silently.
@@ -214,7 +215,7 @@ password.
 | Strong key | The key comes from your master password through Argon2id with 64 MiB of memory and 3 passes. Sandi refuses master passwords under 12 characters, common or leaked passwords, and ones made mostly of repeats or sequences | Every guess an attacker makes costs the same memory and time; graphics cards and custom chips gain little |
 | Everything encrypted | The whole vault, including titles, websites, usernames, notes and timestamps, is encrypted with XChaCha20-Poly1305. Only an 80-byte header with the settings needed to decrypt is plain | A stolen file reveals nothing about which accounts you have |
 | Tamper-evident | The header is bound to the encryption, so changing any byte of the file makes it refuse to open | Nobody can weaken the settings or slip changes into your vault |
-| Fresh on every save | A new random salt and nonce on every save; the content is padded to whole kilobytes | Two saves never look alike, and the size barely hints at how many entries you have |
+| Fresh on every save | A new random salt and nonce on every save; the content is padded to whole kilobytes | Two saves never look alike, and the size barely hints at how many items you have |
 | No network | The app never opens a network connection: no account, no server, no telemetry, no update check. A build check rejects any new network code, and the Android build declares no permissions at all | There is no server to breach and no way for the app to send your data anywhere |
 | Secrets in memory | Passwords stay sealed in memory under a session key that is destroyed on lock. Other programs running as you are blocked from reading Sandi's memory (Linux and Android; on Windows, generic memory scrapers; on macOS, signed release builds), and crash dumps are turned off | Malware that scrapes memory, or a crash report, does not find your passwords |
 | Clipboard and screen | A copied password is cleared from the clipboard after 10–30 s, on lock and on quit. Passwords are hidden until you reveal them. The window title shows only the vault's file name | Less chance of a password lingering where someone can see it |
@@ -266,7 +267,7 @@ figure):
 - **Physical attacks on memory** (cold boot, DMA) and hibernation files.
 - **Clipboard history tools** of the operating system, which may keep their own copy of what you
   copied.
-- **Entry titles, websites and usernames** may stay in freed memory after a lock until that memory
+- **Item titles, websites and usernames** may stay in freed memory after a lock until that memory
   is reused. Passwords and notes do not.
 - **Changing the master password** is not available yet.
 

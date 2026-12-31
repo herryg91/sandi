@@ -22,7 +22,7 @@ func TestReplace_ChangedOnDiskBlocksSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v.Entries = nil
+	v.Items = nil
 	if err := save(theirs, v); err != nil {
 		t.Fatal(err)
 	}
@@ -45,13 +45,13 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 	theirs := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 	defer theirs.Close()
 	tv, _ := theirs.Open(ctx, loc, []byte(master))
-	tv.Entries = nil
+	tv.Items = nil
 	_ = save(theirs, tv)
 	path := filepath.Join(dir, "pwd.sandi")
 
 	reloaded, err := mine.Reload(ctx)
-	if err != nil || len(reloaded.Entries) != 0 {
-		t.Fatalf("reload: %d entries, %v", len(reloaded.Entries), err)
+	if err != nil || len(reloaded.Items) != 0 {
+		t.Fatalf("reload: %d entries, %v", len(reloaded.Items), err)
 	}
 	_ = save(theirs, tv)
 	theirFile := readFile(t, path)
@@ -72,13 +72,13 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c, err := r.SaveCopy(ctx, vault.SaveOperation{Vault: rv, Check: vault.SaveCheck{Target: vault.FormatTyped}, Authorize: always})
+		c, err := r.SaveCopy(ctx, vault.SaveOperation{Vault: rv, Check: vault.SaveCheck{Target: vault.FormatItems}, Authorize: always})
 		if err != nil {
 			t.Fatal(err)
 		}
 		names = append(names, filestore.Desktop{}.Name(string(c)))
 	}
-	if !strings.HasPrefix(names[0], "pwd (conflict ") || !strings.HasSuffix(names[1], " 2).sandi") {
+	if !strings.HasPrefix(names[0], "pwd (conflict ") || !strings.HasPrefix(names[1], "pwd (conflict ") || names[0] == names[1] {
 		t.Errorf("copy names: %q %q", names[0], names[1])
 	}
 	if !bytes.Equal(readFile(t, path), original) {
@@ -90,7 +90,7 @@ func TestConflict_KeepMineSaveCopyReload(t *testing.T) {
 func TestLeak_NoPlaintextInSiblings(t *testing.T) {
 	repo, _, dir := newVault(t)
 	v, _ := repo.Reload(ctx)
-	if _, err := repo.SaveCopy(ctx, vault.SaveOperation{Vault: v, Check: vault.SaveCheck{Target: vault.FormatTyped}, Authorize: always}); err != nil {
+	if _, err := repo.SaveCopy(ctx, vault.SaveOperation{Vault: v, Check: vault.SaveCheck{Target: vault.FormatItems}, Authorize: always}); err != nil {
 		t.Fatal(err)
 	}
 	names, _ := filepath.Glob(filepath.Join(dir, "*"))
@@ -112,7 +112,7 @@ func TestConflict_CopyKeepsExtension(t *testing.T) {
 		if err := repo.Create(ctx, loc, []byte(master), vault.Vault{Settings: vault.DefaultSettings}); err != nil {
 			t.Fatal(err)
 		}
-		c, err := repo.SaveCopy(ctx, vault.SaveOperation{Vault: vault.Vault{Settings: vault.DefaultSettings}, Check: vault.SaveCheck{Target: vault.FormatTyped}, Authorize: always})
+		c, err := repo.SaveCopy(ctx, vault.SaveOperation{Vault: vault.Vault{Settings: vault.DefaultSettings}, Check: vault.SaveCheck{Target: vault.FormatItems}, Authorize: always})
 		repo.Close()
 		if err != nil {
 			t.Fatal(err)

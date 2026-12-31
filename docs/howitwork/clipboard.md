@@ -12,7 +12,8 @@
    meantime, that is left alone.
 4. **Lock and quit** clear it the same way, at once.
 
-The toast says what was copied and counts down: "Password copied. Clears in 30 s". Because the
+The toast says what was copied and counts down: "Password copied. Clears in 30 s". In an item with
+several credentials it names the credential: "PIN copied". Because the
 clipboard is compared before it is cleared, a secret text can be copied here too
 (`Clipboard.Guarded()` is true).
 
@@ -21,12 +22,12 @@ own **Copy** does, so nothing lands on the clipboard without a timer.
 
 ## Android
 
-A **secret text** is never put on the clipboard here: `Clipboard.Guarded()` is false, so the usecase
-refuses the copy and the screens do not offer it. Since Android 10 an app that is not in front can
-read neither the clipboard nor its description, so it cannot tell its own text from something copied
-later. It could clear on time or spare the user's own copy, but not both
-([measurements](../../specs/003-add-secret-types/validation/platforms.md)). A username or a password
-is copied as before:
+A password, a username and a **short secret text** (one line, at most 1,024 bytes, such as a PIN) can be copied. A longer
+text is refused by the usecase, because `Clipboard.Guarded()` is false, and the screens do not offer it. Since Android 10
+an app that is not in front can read neither the clipboard nor its description, so it cannot tell its own text from
+something copied later. It could clear on time or spare the user's own copy, but not both
+([measurements](../../specs/003-add-secret-types/validation/platforms.md)). For a short code clearing on time is worth more
+([why](../../specs/004-folders-and-items/research.md)).
 
 1. **Copy** puts the value on the clipboard marked sensitive, so the system's clipboard preview
    shows dots. It sets a timer and an alarm for the same moment.

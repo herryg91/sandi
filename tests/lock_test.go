@@ -33,7 +33,7 @@ func TestSideLeak_ClipboardCleared(t *testing.T) {
 }
 
 // A lock leaves no text or file name on screen, on the clipboard or in the widgets that showed them (spec 003 FR-011).
-func TestSideLeak_LockWithTypedEntries(t *testing.T) {
+func TestSideLeak_LockWithTypedItems(t *testing.T) {
 	markers := []string{"fake-text-marker", "fake-file-name", "fake-draft-marker"}
 	held := func(objects []fyne.CanvasObject) (found []string) {
 		for _, o := range objects {
@@ -68,9 +68,9 @@ func TestSideLeak_LockWithTypedEntries(t *testing.T) {
 		}, "fake-text-marker", true},
 		"file details": {func(h *harness) { h.addFile("Key", "fake-file-name", []byte("fake")) }, "fake-file-name", false},
 		"text in the form": {func(h *harness) {
-			h.tap("Add entry")
+			h.tap("Add item")
 			h.tap("Secret Text")
-			h.entries()[2].SetText("fake-draft-marker")
+			h.entries()[3].SetText("fake-draft-marker")
 		}, "fake-draft-marker", true},
 	}
 	for name, c := range cases {
@@ -100,7 +100,7 @@ func TestSideLeak_LockWithTypedEntries(t *testing.T) {
 func TestStory5_UnsavedEditDiscarded(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	test.Type(h.entries()[1], "Half-typed")
 	h.app.LockNow()
 	h.unlock(master)

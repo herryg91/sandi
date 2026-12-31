@@ -59,7 +59,7 @@ and display metadata. Keep a previous selection until a replacement succeeds.
 Require an explicit field allowlist in the domain and usecase. File bytes can
 leave the repository only through a confirmed download.
 
-**Rationale** [Reveal](../../internal/domain/vault/entry.go) and
+**Rationale** [Reveal](../../internal/domain/vault/item.go) and
 [Copy](../../internal/usecase/safekeeping/copy.go) currently fall through to
 Password. [memseal](../../internal/pkg/memseal/memseal.go) already binds values
 to an owner and wipes temporary buffers even when page locking is unavailable.

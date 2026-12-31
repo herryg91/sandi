@@ -11,6 +11,7 @@ import (
 )
 
 const testMaster = "test-only-not-a-real-password"
+const latestVersion uint16 = 3
 
 var sealedOnce []byte
 
@@ -18,7 +19,7 @@ var sealedOnce []byte
 func sealed(t *testing.T) []byte {
 	t.Helper()
 	if sealedOnce == nil {
-		f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster), cryptobox.VersionLogin)
+		f, err := cryptobox.Seal(make([]byte, 1024), []byte(testMaster), latestVersion)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -33,7 +34,7 @@ func TestHeader_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h.Version != 1 || h.Params != cryptobox.DefaultParams {
+	if h.Version != latestVersion || h.Params != cryptobox.DefaultParams {
 		t.Errorf("header: %+v", h)
 	}
 	payload, err := cryptobox.Open(f, []byte(testMaster), nil)
@@ -45,10 +46,10 @@ func TestHeader_RoundTrip(t *testing.T) {
 	}
 }
 
-// T03: the header is the v1 template except for salt and nonce; nothing there can check a guess.
+// T03: the header matches the template except for salt and nonce; nothing there can check a guess.
 func TestLeak_HeaderHasNoVerifier(t *testing.T) {
 	f := sealed(t)
-	template := []byte{'S', 'A', 'N', 'D', 'I', 0, 0, 0, 0, 1, 0, 80, 1, 0, 1, 0, 0, 0, 0, 0, 3, 4, 32}
+	template := []byte{'S', 'A', 'N', 'D', 'I', 0, 0, 0, 0, 3, 0, 80, 1, 0, 1, 0, 0, 0, 0, 0, 3, 4, 32}
 	if !bytes.Equal(f[:23], template) {
 		t.Errorf("header[0:23] = %x, want %x", f[:23], template)
 	}
@@ -113,7 +114,7 @@ func TestTamper_ParamBombRejectedFast(t *testing.T) {
 // T15 (header level): a newer format version is reported as such.
 func TestTamper_NewerVersionUntouched(t *testing.T) {
 	f := sealed(t)
-	for _, v := range []uint16{3, 65535} {
+	for _, v := range []uint16{4, 65535} {
 		binary.BigEndian.PutUint16(f[8:], v)
 		if _, err := cryptobox.ReadHeader(f); !apperror.Is(err, apperror.VaultNewerVersion) {
 			t.Errorf("version %d: %v", v, err)

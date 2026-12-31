@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folders and items · Sandi</title>
+<meta name="claude:search" content="Clickable screen mockups and requirements for folders and items with several credentials in Sandi, an offline password manager. Desktop and Android screens sit side by side in a dark theme with mint accents. Viewers follow five short flows step by step: add, use, change, folders and older vaults.">
+<link rel="stylesheet" href="../../../design-system/project/tokens.css">
+<style>
+@font-face{font-family:"IBM Plex Sans";src:url(../../../internal/ui/fonts/IBMPlexSans-Regular.ttf)}
+@font-face{font-family:"IBM Plex Sans";font-weight:600 900;src:url(../../../internal/ui/fonts/IBMPlexSans-SemiBold.ttf)}
+@font-face{font-family:"IBM Plex Mono";src:url(../../../internal/ui/fonts/IBMPlexMono-Regular.ttf)}
+</style>
+<style>
+/* Page */
+:root{color-scheme:dark}
+*,:before,:after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--vault);color:var(--ink);font:15px/22px var(--font-sans);overflow-x:clip}
+h1,h2,h3,p,ul,figure{margin:0}
+ul{padding:0;list-style:none}
+a{color:var(--key-text);font-weight:600;text-underline-offset:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1240px;margin:auto;padding-inline:20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center;padding-block:22px 18px}
+header img{width:44px;height:44px}
+h1{font-size:32px;line-height:36px;font-weight:600;letter-spacing:-.01em}
+header nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-left:auto}
+#flows{display:flex;flex-wrap:wrap;gap:4px 24px;border-bottom:1px solid var(--line)}
+#flows button{min-height:48px;color:var(--ink-muted);font-weight:600;font-size:16px;border-bottom:3px solid transparent;margin-bottom:-1px}
+#flows [aria-pressed=true]{color:var(--ink);border-color:var(--key)}
+#steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#steps button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px 0 9px;border-radius:999px;color:var(--ink-muted);font-weight:600;font-size:14px}
+#steps button:hover{background:var(--ground)}
+#steps i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--hover);font-size:13px}
+#steps [aria-pressed=true]{background:var(--key-soft);color:var(--key-text)}
+#steps [aria-pressed=true] i{background:var(--key);color:var(--on-key)}
+#say{color:var(--ink-muted);font-size:16px;line-height:24px;max-width:76ch;min-height:48px;margin:12px 0 18px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 374px;gap:28px;align-items:start}
+figcaption{font-size:14px;color:var(--ink-muted);margin-bottom:8px}
+/* App frame */
+.app{position:relative;height:700px;display:flex;flex-direction:column;background:var(--ground);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.phone .app{border:7px solid var(--line);border-radius:36px}
+.top{flex:none;display:flex;align-items:center;gap:8px;height:64px;padding:0 16px}
+.file{display:flex;align-items:center;gap:9px;font:13px var(--font-mono);color:var(--ink-muted);margin-right:auto}
+.file:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--key)}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:316px minmax(0,1fr);gap:16px;padding:0 16px 16px}
+.phone .cols{grid-template-columns:minmax(0,1fr)}
+.side,.pane{display:flex;flex-direction:column;min-height:0}
+.side{gap:10px}
+.pane{background:var(--raised);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.body{flex:1;overflow-y:auto;padding:20px}
+.foot{flex:none;display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+.phone .body{padding:16px}.phone .foot{padding:12px;gap:8px}.phone .foot .b{flex:1 1 auto;padding:0 8px;font-size:14px}
+.idle{margin:auto;color:var(--ink-muted)}
+/* Buttons and fields */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line-strong);border-radius:10px;background:var(--raised);font-weight:600;white-space:nowrap}
+.b:hover{background:var(--hover)}
+.b.key{background:var(--key);border-color:var(--key);color:var(--on-key)}
+.b.red{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
+.b.txt{background:none;border-color:transparent;color:var(--key-text);padding:0 9px}
+.b.ico{background:none;border-color:transparent;color:var(--ink-muted);width:44px;padding:0;flex:none}
+.b:is(.txt,.ico):hover{background:var(--hover)}
+.b:disabled{background:none;border-color:var(--line);color:var(--ink-faint);cursor:not-allowed}
+.b.ico:disabled{border-color:transparent;opacity:.45}
+.grow{flex:1}
+.lab{display:block;font-size:13px;line-height:18px;color:var(--ink-muted);margin:16px 0 6px}
+.cap{font-size:13px;line-height:19px;color:var(--ink-muted)}
+.lab+.cap,.in+.cap{margin-top:6px}
+.in{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--sunken)}
+.in:focus-within{border-color:var(--key)}
+.in>input,.in>textarea{flex:1;border:0;outline:0;background:none;padding:0;min-height:42px}
+.in>textarea{padding:10px 0;resize:none;field-sizing:content;max-height:150px}
+.in>.b:last-child{margin-right:-10px}
+.app ::placeholder{color:var(--ink-faint);opacity:1}
+select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-position:right 20px center,right 14px center;background-repeat:no-repeat}
+.well{display:flex;align-items:center;gap:2px;min-height:48px;padding:2px 4px 2px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunken)}
+.well>:first-child{flex:1;overflow-wrap:anywhere;white-space:pre-wrap;padding:8px 0}
+.well>.clip{padding:0;margin:8px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mono{font:16px/24px var(--font-mono)}
+.dots{letter-spacing:.14em;color:var(--ink-muted);white-space:nowrap!important;overflow:hidden}
+.phone .dots{letter-spacing:.04em}
+.d{color:var(--char-digit)}.s{color:var(--char-symbol)}
+.seg{display:grid;grid-template-columns:repeat(3,auto);gap:4px;padding:4px;border-radius:12px;background:var(--sunken)}
+.seg button{min-height:40px;border:1px solid transparent;border-radius:9px;color:var(--ink-muted);font-weight:600;font-size:14px}
+.phone .seg button{font-size:13px}
+.seg [aria-pressed=true]{background:var(--key-soft);border-color:var(--key);color:var(--key-text)}
+/* List */
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{position:relative;display:flex;align-items:center;gap:6px}
+.cur{flex:1;justify-content:flex-start;padding:0 12px;background:none}
+.n{margin-left:auto;font-weight:400;color:var(--ink-muted)}
+.menu{position:absolute;z-index:3;top:50px;left:0;right:0;padding:6px;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow-pop)}
+.menu button,.pick button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:8px;text-align:left}
+:is(.menu,.pick) button:hover{background:var(--hover)}
+.fold{display:flex}.fold .act{flex:none;width:44px;justify-content:center;color:var(--key-text)}
+.menu [aria-checked=true]{background:var(--key-soft);color:var(--key-text)}
+:is(.menu,.pick) hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.rows{flex:1;overflow-y:auto;margin-inline:-4px;padding-inline:4px}
+.row{display:flex;align-items:center;min-height:56px;margin-bottom:2px;border-radius:10px;padding-right:2px}
+.row:hover{background:var(--hover)}
+.row.on{background:var(--key-soft)}
+.row>:first-child{flex:1;display:flex;align-items:center;gap:12px;align-self:stretch;padding-left:8px;text-align:left;font-weight:600;border-radius:10px}
+.row.sub{min-height:46px}
+.row.sub>:first-child{padding-left:26px;gap:12px;font-weight:400}
+.row.sub svg{width:18px;height:18px;color:var(--ink-muted)}
+.tile{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--hover);color:var(--ink-muted)}
+.on .tile,.tile.key{background:var(--key);color:var(--on-key)}
+.row.on.sub svg{color:var(--key-text)}
+.exp{display:flex;align-items:center;justify-content:center;gap:6px;min-width:56px;height:44px;border-radius:10px;color:var(--ink-muted);font-size:14px}
+.exp:hover{background:var(--hover)}.exp svg{width:18px;height:18px}
+.box{width:22px;height:22px;margin:0 7px;border:2px solid var(--line-strong);border-radius:6px;display:grid;place-items:center;flex:none}
+.on .box{background:var(--key);border-color:var(--key);color:var(--on-key)}
+.box svg{width:15px;height:15px;stroke-width:3}
+.none{padding:16px 8px;color:var(--ink-muted)}
+/* Details */
+.head{display:flex;align-items:center;gap:12px;min-height:48px}
+.head>div{flex:1}
+.head h2,.body>h2,.dlg h2{font-size:22px;line-height:28px;font-weight:600;overflow-wrap:anywhere}
+.up{display:inline-flex;align-items:center;gap:4px;text-align:left}.up:hover{color:var(--key-text)}
+.up svg{color:var(--ink-muted)}
+.sec{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sec h3{flex:1;font-size:17px;line-height:24px;font-weight:600;overflow-wrap:anywhere}
+.sec svg{color:var(--ink-muted)}
+.sec+.lab{margin-top:8px}
+.creds li{display:flex;align-items:center;min-height:48px;border-top:1px solid var(--line)}
+.creds li>button.go{flex:1;display:flex;align-items:center;gap:12px;min-height:48px;text-align:left}
+.creds .go:hover{color:var(--key-text)}
+.creds .cap{margin-left:auto;white-space:nowrap}
+.creds svg{color:var(--ink-muted)}
+.creds .plus,.creds .plus svg{color:var(--key-text);font-weight:600}
+/* Dialogs and toast */
+.veil{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:var(--scrim)}
+.dlg{width:100%;max-width:430px;max-height:100%;overflow-y:auto;padding:20px;background:var(--raised);border:1px solid var(--line-strong);border-radius:16px;box-shadow:var(--shadow-pop)}
+.dlg p{margin-top:8px}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.opt{display:flex;gap:12px;width:100%;margin-top:10px;padding:12px 14px;text-align:left;border:1px solid var(--line-strong);border-radius:10px;background:var(--ground)}
+.opt:before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border:2px solid var(--line-strong);border-radius:50%}
+.opt[aria-checked=true]{border-color:var(--key)}.opt[aria-checked=true]:before{border:6px solid var(--key)}
+.opt b{display:block;font-weight:600}
+.toast{position:absolute;z-index:6;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:10px 18px;font-size:14px;background:var(--raised);border:1px solid var(--line-strong);border-radius:999px;box-shadow:var(--shadow-pop)}
+/* Requirements */
+.req{margin-top:48px;padding-block:40px 56px;background:var(--ground);border-top:1px solid var(--line)}
+.req h2{font-size:26px;line-height:32px;font-weight:600;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;margin-bottom:44px}
+th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-top:1px solid var(--line)}
+thead th{border:0;font-size:17px}tbody th{width:7em;color:var(--key-text)}
+.stories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:32px 40px}
+.stories h3{font-size:18px;line-height:24px;font-weight:600}
+.stories ul{list-style:disc;padding-left:18px;margin-top:8px}.stories li{margin-bottom:6px}
+@media(max-width:1080px){.stage{grid-template-columns:minmax(0,1fr)}.phone{width:min(100%,374px);justify-self:center}}
+@media(max-width:720px){.desktop{display:none}header nav{margin-left:0}.wrap{padding-inline:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<img src="../../../Icon.png" alt=""><h1>Folders and items</h1>
+<nav><a href="#requirements">Requirements</a><a href="../diagrams/user-flows.html">User flows</a><a href="../diagrams/screen-flow.html">Screen flow</a><a class="spec" href="../spec.md">Specification</a></nav>
+</div></header>
+<main>
+<div class="wrap">
+<div id="flows" role="group" aria-label="Flows"></div>
+<div id="steps" role="group" aria-label="Steps"></div>
+<p id="say" aria-live="polite"></p>
+<div class="stage">
+<figure class="desktop"><figcaption>Desktop</figcaption><div id="desktop" class="app"></div></figure>
+<figure class="phone"><figcaption>Android phone</figcaption><div id="phone" class="app"></div></figure>
+</div>
+<p class="cap" style="margin-top:14px">Both screens work and share one sample vault. All names and secrets are made up.</p>
+</div>
+<section class="req" id="requirements"><div class="wrap">
+<h2>Two levels, the same four actions</h2>
+<table>
+<thead><tr><th></th><th>Item: one app or site</th><th>Credential: one login, PIN or file in it</th></tr></thead>
+<tbody>
+<tr><th>Add</th><td>Title, URL, folder, notes and one or more credentials</td><td>With a new item, or later from the item’s page</td></tr>
+<tr><th>View</th><td>What belongs to the item, and the names of its credentials</td><td>The item’s title, URL and notes, and that credential only</td></tr>
+<tr><th>Edit</th><td>Title, URL, folder, notes, order of credentials</td><td>Its name and its content</td></tr>
+<tr><th>Delete</th><td>The item with all its credentials</td><td>That credential only</td></tr>
+</tbody></table>
+<h2>What has to be true</h2>
+<div class="stories">
+<article><h3>Keep everything for one app together</h3><ul><li>An item holds 1 to 20 credentials. Add them with the item or later.</li><li>A credential is a Login, a Secret Text or a Secret File, as today.</li><li>An item with one credential is one row, one page and one Edit, as today.</li></ul></article>
+<article><h3>Show one secret at a time</h3><ul><li>A page shows one credential. Only the Add item form holds several, and it shows one secret at a time.</li><li>Opening the PIN takes the password off the screen.</li><li>Nothing reveals or copies several credentials at once.</li><li>Leaving a form asks first if something you entered would be lost.</li></ul></article>
+<article><h3>Keep the existing vault</h3><ul><li>Old items become items with one credential. Nothing is typed again.</li><li>The upgrade removes text in the URL field that is not a web address, and lists it before you agree.</li><li>The first change you save asks to upgrade. Sandi keeps an encrypted copy for the older version.</li><li>Without the upgrade you can still view and copy.</li></ul></article>
+<article><h3>Separate work from personal</h3><ul><li>Folders are optional and one level deep.</li><li>Deleting a folder keeps its items unless you choose otherwise.</li><li>For true separation, use two vaults.</li></ul></article>
+<article><h3>Tidy up what is already there</h3><ul><li>Move many items to a folder in one save.</li><li>Merge a login with its separate recovery codes, without typing them again.</li></ul></article>
+</div>
+</div></section>
+</main>
+<script>
+{
+/* Icons and small helpers */
+const P={key:'<circle cx="16" cy="8" r="5.5"/><path d="m12 12-9 9v-5l2-2h3v-3l3-3"/>',lines:'<path d="M4 5h16M4 10h12M4 15h16M4 20h9"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/>',stack:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 5.5h12M8 2.5h8"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',all:'<path d="M4 6h16M4 12h16M4 18h16"/>',out:'<rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 4"/>',search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',right:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',bin:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',pen:'<path d="m4 20 1-5L16 4l4 4L9 19z"/>',check:'<path d="m5 13 4 4L19 7"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'}
+const ic=n=>`<svg aria-hidden="true" viewBox="0 0 24 24">${P[n]}</svg>`
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const say=l=>`aria-label="${esc(l)}"`
+const btn=(a,label,cls='',v='',more='')=>`<button class="b ${cls}" data-a="${a}" data-v="${esc(v)}" ${more}>${label}</button>`
+const plural=(n,w)=>n+' '+w+(n===1?'':'s')
+const byTitle=(a,b)=>a.t.localeCompare(b.t)
+
+/* Sample vault */
+const TYPES=['Login','Secret Text','Secret File'],ICON=['key','lines','file'],NAME=['User password','Secret','File'],SECRET=['password','secret','file']
+const login=(u,p,l=NAME[0])=>({k:0,l,u,p}),text=(l,p)=>({k:1,l,u:'',p})
+const BANK={t:'Demo bank',w:'https://bank.example.com',f:'',n:''}
+const seed=bank=>({folders:['Personal','Work'],items:[
+ {id:1,t:'Cloud console',w:'https://cloud.example.com',f:'Work',n:'',creds:[login('ops@example.com','Demo-Prod-481','Production'),login('ops-test@example.com','Demo-Stage-27','Staging')]},
+ {id:2,t:'Code hosting',w:'https://code.example.com',f:'Work',n:'Second factor is on the phone.',creds:[login('sam-dev','Demo-Only-123'),text('Recovery codes','demo-0001\ndemo-0002\ndemo-0003'),{k:2,l:'Deploy key',u:'',p:'demo-key.pem · 2 KB'}]},
+ ...(bank?[{id:3,...BANK,creds:[login('sam','Demo-Bank-905'),text('PIN','000000')].slice(0,bank)}]:[]),
+ {id:4,t:'Home Wi-Fi',w:'http://192.0.2.1',f:'',n:'Router is in the hall.\nGuest network is off.\nRestart it with the small button.\nSupport number is on the box.\nContract ends in May.',creds:[text(NAME[1],'Demo-Wifi-77')]},
+ {id:5,t:'Music',w:'',f:'Personal',n:'',creds:[login('sam@example.com','Demo-Music-31')]},
+ {id:6,t:'Online shop',w:'https://shop.example.com',f:'Personal',n:'',creds:[login('sam@example.com','Demo-Shop-64')]},
+ {id:7,t:'Online shop codes',w:'',f:'',n:'Printed copy in the drawer.',creds:[text(NAME[1],'shop-0001\nshop-0002')]}
+]})
+
+/* State: D is the vault, S is what is on screen. page is null, item, credential or form. */
+let D,S
+const reset=bank=>{D=seed(bank);Object.assign(S,{f:'*',q:'',menu:false,ex:[],page:null,draft:null,rev:false,show:-1,sel:null,dlg:'',opt:0,name:'',ren:false,err:'',toast:''})}
+const item=(id,more)=>({at:'item',id,...more}),credPage=(id,x,via)=>({at:'cred',id,x,via})
+const FLOWS=[
+ ['Add',[
+  ['Add item','What belongs to the item comes first, then its first credential. Save now, or add another credential below it.',()=>{reset(0);A.add();Object.assign(S.draft,BANK);Object.assign(S.draft.creds[0],login('sam','Demo-Bank-905'))}],
+  ['Second credential','Add credential puts another one below, with its own type, name and fields. One Save stores them all. Only one secret can be shown at a time.',()=>{FLOWS[0][1][0][2]();S.draft.creds.push({...text('PIN','000000'),fresh:true});S.at=1}],
+  ['Saved','The item opens with the names of its credentials. In the list each one has its own row and Copy.',()=>{reset(2);S.page=item(3);S.ex=[3]}],
+  ['Add one later','Add credential on the page of an item opens a form for that one credential. What is already stored is not on this screen.',()=>{reset(2);S.page=item(3);S.ex=[3];A.addcred();S.draft.creds[2]={...text('Recovery codes','bank-0001'),fresh:true}}]]],
+ ['Use',[
+  ['Closed list','Items with several credentials are closed at first and show how many they hold. Items with one credential keep Copy on the row.',()=>reset(2)],
+  ['Open in the list','The arrow opens and closes an item. Copy a credential from here without opening it.',()=>{reset(2);S.ex=[3]}],
+  ['One credential','The page starts with the item: title, URL and notes. Below it is the chosen credential only. Choose PIN and the password leaves the screen.',()=>{reset(2);S.ex=[3];S.page=credPage(3,0)}],
+  ['Whole item','Choosing the title shows what belongs to the item and the names of its credentials. No secrets here.',()=>{reset(2);S.ex=[3];S.page=item(3)}],
+  ['Item with one credential','With one credential there is no second level: one row, and one page with everything.',()=>{reset(2);S.page=item(6)}]]],
+ ['Change',[
+  ['Edit credential','Edit credential is on the page of a credential and changes that credential only. An empty secret field keeps the stored one.',()=>{reset(2);S.ex=[1];S.page=credPage(1,0);A.editcred()}],
+  ['Edit item','Edit item is on the page of the item. It changes the title, URL, folder, notes and the order of the credentials. It has no secret fields.',()=>{reset(2);S.ex=[1];S.page=item(1);A.edit()}],
+  ['Delete credential','Deleting a credential leaves the rest of the item as it is.',()=>{reset(2);S.ex=[1];S.page=credPage(1,1);S.dlg='delcred'}],
+  ['Item with one credential','With one credential there is one thing to edit, so the button is just Edit. Its form holds everything, as today.',()=>{reset(2);S.page=item(6);A.edit()}],
+  ['Check the URL','A URL is optional. If there is one, it starts with http:// or https://. Save says what is wrong and keeps the form.',()=>{reset(2);S.page=item(6);A.edit();S.draft.w='Online shop app';A.save()}],
+  ['Unsaved changes','Leaving a form asks first, but only if something would be lost. An untouched form closes at once.',()=>{reset(2);S.page=item(6);A.edit();S.draft.n='Points expire in June.';S.next=['cancel',''];S.dlg='discard'}]]],
+ ['Folders',[
+  ['Choose a folder','The folder choice sits under the search. Create, rename and delete folders here. Every folder has its own Rename and Delete.',()=>{reset(2);S.f='Work';S.menu=true}],
+  ['Move many','Select items and move them to a folder in one save.',()=>{reset(2);S.sel=[4,7]}],
+  ['Delete a folder','Keeping the items is chosen at first. To delete them too, the button says how many.',()=>{reset(2);S.f=S.of='Work';S.dlg='delfolder'}]]],
+ ['Older vaults',[
+  ['Merge','Two items that belong together become one. Choose whose title, URL and folder stay, and check the result first.',()=>{reset(2);S.sel=[6,7];S.dlg='merge';S.opt=6}],
+  ['Upgrade','Asked at the first change you save in a vault from an earlier version. Text in the URL field that is not a web address is listed here and removed.',()=>{reset(1);get(5).w='Music app';get(6).w='shop.example.com';S.page=item(3);S.dlg='upgrade'}]]]
+]
+const go=(flow,step)=>{S={flow,step};FLOWS[flow][1][step][2]();S.step=step}
+
+/* Questions about the vault */
+const get=id=>D.items.find(e=>e.id===id)
+const inFolder=f=>D.items.filter(e=>f==='*'||e.f===f)
+const folderName=f=>f==='*'?'All items':f||'No folder'
+const has=(s,q)=>q.toLowerCase().trim().split(/\s+/).every(w=>s.toLowerCase().includes(w))
+const outer=e=>e.t+'\n'+e.w,inner=e=>e.creds.map(i=>(NAME.includes(i.l)?'':i.l)+'\n'+i.u).join('\n')
+const found=()=>inFolder(S.f).filter(e=>has(outer(e)+'\n'+inner(e),S.q)).sort(byTitle)
+const canCopy=(i,phone)=>i.k===0?!!i.p:i.k===1&&!(phone&&i.p.includes('\n'))
+const isURL=s=>/^https?:\/\/[^\s\/]+(\/\S*)?$/i.test(s),bare=s=>/^[^\s\/:]+\.[^\s\/:]+(:\d+)?(\/\S*)?$/.test(s)
+const web=w=>isURL(w)?w:bare(w)?'https://'+w:''
+const notURL=()=>D.items.filter(e=>e.w&&!isURL(e.w)&&!bare(e.w))
+const ready=()=>S.draft.t.trim()&&S.draft.creds.every(i=>i.l.trim()&&(i.k===0||i.p||i.old))
+const merged=()=>{const all=S.sel.map(get).sort(byTitle),m=all.find(e=>e.id===S.opt)||all[0],rest=all.filter(e=>e!==m)
+ const w=[m,...rest].map(e=>web(e.w)).find(Boolean)||'',moved=e=>e.w&&web(e.w)!==w?web(e.w)||e.w:''
+ return{m,all,rest,w,moved:[m,...rest].map(moved).filter(Boolean),creds:[...m.creds,...rest.flatMap(e=>e.creds.map(i=>({...i,l:e.creds.length>1||!NAME.includes(i.l)?i.l:e.t})))],n:[m,...rest].flatMap(e=>[moved(e),e.n]).filter(Boolean).join('\n\n')}}
+
+/* List */
+function listView(phone){
+ const rows=found(),sel=S.sel,pg=S.page||{},more=S.q&&S.f!=='*'?D.items.filter(e=>has(outer(e)+'\n'+inner(e),S.q)).length-rows.length:0
+ const copy=(e,x)=>canCopy(e.creds[x],phone)?btn('copy','Copy','txt',e.id+':'+x,say(`Copy ${e.creds.length>1?e.creds[x].l:SECRET[e.creds[x].k]} of ${e.t}`)):''
+ const row=e=>{
+  const n=e.creds.length,here=pg.id===e.id
+  if(sel)return `<div class="row ${sel.includes(e.id)?'on':''}"><button data-a="tick" data-v="${e.id}" role="checkbox" aria-checked="${sel.includes(e.id)}"><span class="box">${sel.includes(e.id)?ic('check'):''}</span><span class="name">${esc(e.t)}</span></button>${n>1?`<span class="cap" style="padding-right:12px">${n} credentials</span>`:''}</div>`
+  if(n===1)return `<div class="row ${here?'on':''}"><button data-a="item" data-v="${e.id}" aria-label="${esc(e.t)}, ${TYPES[e.creds[0].k]}"><span class="tile">${ic(ICON[e.creds[0].k])}</span><span class="name">${esc(e.t)}</span></button>${copy(e,0)}</div>`
+  const ex=S.ex.includes(e.id),onCred=here&&pg.x>=0&&ex
+  return `<div class="row ${here&&!onCred?'on':''}"><button data-a="item" data-v="${e.id}" aria-label="${esc(e.t)}, ${n} credentials"><span class="tile">${ic('stack')}</span><span class="name">${esc(e.t)}</span></button><button class="exp" data-a="toggle" data-v="${e.id}" aria-expanded="${ex}" ${say((ex?'Hide':'Show')+' the credentials of '+e.t)}>${n}${ic(ex?'up':'down')}</button></div>`+(ex?e.creds.map((i,x)=>`<div class="row sub ${here&&pg.x===x?'on':''}"><button data-a="cred" data-v="${e.id}:${x}" aria-label="${esc(i.l)}, ${TYPES[i.k]}, ${esc(e.t)}">${ic(ICON[i.k])}<span class="name">${esc(i.l)}</span></button>${copy(e,x)}</div>`).join(''):'')
+ }
+ const mark=f=>ic(f==='*'?'all':f?'folder':'out')
+ const menu=`<div class="menu" role="menu">${(D.folders.length?['*',...D.folders,'']:['*']).map(f=>`<div class="fold"><button role="menuitemradio" aria-checked="${f===S.f}" data-a="folder" data-v="${esc(f)}">${mark(f)}<span class="name">${esc(folderName(f))}</span><span class="n">${inFolder(f).length}</span></button>${f&&f!=='*'?`<button class="act" data-a="rename" data-v="${esc(f)}" ${say('Rename '+f)}>${ic('pen')}</button><button class="act" data-a="trash" data-v="${esc(f)}" ${say('Delete '+f)}>${ic('bin')}</button>`:''}</div>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`
+ return `<div class="side"><label class="in">${ic('search')}<input data-in="q" value="${esc(S.q)}" placeholder="Search" aria-label="Search titles, URLs, credential names and usernames"></label>
+ <div class="bar">${sel?`<b class="grow" style="padding-left:8px">${sel.length} selected</b>${btn('selectall','Select all','txt')}${btn('selectend','Cancel','txt')}`:(`<button class="b cur" data-a="menu" aria-expanded="${S.menu}">${mark(S.f)}<span class="name">${esc(folderName(S.f))}</span><span class="n">${inFolder(S.f).length}</span>${ic('down')}</button>`)+btn('select','Select','txt')+(S.menu?menu:'')}</div>
+ <div class="rows">${rows.map(row).join('')||`<p class="none">${S.q?'No matching items here':'No items here'}</p>`}${more>0?btn('folder',more+' more in All items','txt','*'):''}</div>
+ ${sel?`<div class="bar">${btn('ask','Move to folder','key grow','move',sel.length?'':'disabled')}${btn('ask','Merge','','merge',sel.length>1?'':'disabled')}</div>`:btn('add',ic('plus')+'Add item','key')}</div>`
+}
+
+/* Details: a whole item, or one credential of it */
+const paint=s=>[...s].map(c=>/\d/.test(c)?`<span class="d">${c}</span>`:/[a-z\s]/i.test(c)?esc(c):`<span class="s">${esc(c)}</span>`).join('')
+const well=(label,value,acts='')=>`<span class="lab">${label}</span><div class="well">${value}${acts}</div>`
+function credFields(e,x,phone){
+ const i=e.creds[x],v=e.id+':'+x,what=e.creds.length>1?i.l:SECRET[i.k]
+ if(i.k===2)return well('File',`<span>${esc(i.p)}</span>`,btn('download','Download','txt','',say('Download '+what)))
+ const secret=well(i.k?'Secret':'Password',i.p?`<span class="mono ${S.rev?'':'dots'}">${S.rev?paint(i.p):'••••••••••••'}</span>`:'<span class="cap">No password</span>',i.p?btn('reveal',S.rev?'Hide':'Reveal','txt','',say((S.rev?'Hide ':'Reveal ')+what))+(canCopy(i,phone)?btn('copy','Copy','txt',v,say('Copy '+what)):''):'')
+ if(i.k===1)return secret+(canCopy(i,phone)?'':'<p class="cap" style="margin-top:6px">Text with several lines cannot be copied on this device, because Android does not let Sandi clear it safely.</p>')
+ return well('Username / ID',i.u?`<span>${esc(i.u)}</span>`:'<span class="cap">No username</span>',i.u?btn('copyuser','Copy','txt','',say('Copy username')):'')+secret
+}
+// Every page starts with what belongs to the item. Long notes are cut to three lines, so the credential stays near.
+const long=n=>n.length>180||n.split('\n').length>3
+const itemInfo=e=>(e.w?well('URL',`<span>${esc(e.w)}</span>`):'')+(e.n?well('Notes',`<span class="${long(e.n)&&!S.more?'clip':''}">${esc(e.n)}</span>`,long(e.n)?btn('more',S.more?'Show less':'Show all','txt'):''):'')
+const credHead=i=>`<div class="sec">${ic(ICON[i.k])}<h3>${esc(i.l)}</h3></div>`
+function details(phone){
+ const {id,x,at}=S.page,e=get(id),many=e.creds.length>1,i=e.creds[x||0]
+ const foot=(what,name,edit,del)=>`<div class="foot">${[['Edit',edit,''],['Delete','ask',del]].map(([w,a,v])=>{const l=(w+' '+what).trim();return btn(a,l,'',v,say(l+' '+name))}).join('')}</div>`
+ const head=(icon,title,sub)=>`<div class="head"><span class="tile key">${ic(icon)}</span><div>${title}<p class="cap">${esc(sub)}</p></div></div>`
+ if(at==='cred')return `<div class="body">${head('stack',`<h2><button class="up" data-a="item" data-v="${id}" aria-label="${esc(e.t)}, show the whole item">${esc(e.t)}${ic('right')}</button></h2>`,folderName(e.f))}${itemInfo(e)}${credHead(i)}${credFields(e,x,phone)}</div>${foot('credential',i.l,'editcred','delcred')}`
+ const add=`<li>${`<button class="go plus" data-a="addcred">${ic('plus')}Add credential</button>`}</li>`
+ return `<div class="body">${head(many?'stack':ICON[i.k],`<h2>${esc(e.t)}</h2>`,folderName(e.f))}${itemInfo(e)}${many?'':credHead(i)+credFields(e,0,phone)}
+ ${many?'<span class="lab">Credentials</span>':'<div style="height:20px"></div>'}<ul class="creds">${many?e.creds.map((i,x)=>`<li><button class="go" data-a="cred" data-v="${id}:${x}:item">${ic(ICON[i.k])}<span class="name">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span>${ic('right')}</button></li>`).join(''):''}${add}</ul>${many?'':'<p class="cap">Keep a PIN, recovery codes or another login with this item.</p>'}</div>${foot(many?'item':'',e.t,'edit','delitem')}`
+}
+
+/* Forms: a draft of the whole item, of which each form shows only its own part */
+const input=(label,k,v,ph='')=>`<label><span class="lab">${label}</span><input class="in" data-in="${k}" value="${esc(v)}" placeholder="${ph}" autocomplete="off"></label>`
+function credForm(x){
+ const d=S.draft,i=d.creds[x],ph=i.old?'Unchanged':'',seen=S.show===x,eye=btn('show',ic('eye'),'ico',x,say((seen?'Hide':'Show')+' what you typed for '+i.l))
+ const keep=i.old?'<p class="cap">Leave empty to keep the stored one.</p>':''
+ const type=i.fresh?`<div class="seg">${TYPES.map((t,k)=>`<button data-a="type" data-v="${x}:${k}" aria-pressed="${k===i.k}">${t}</button>`).join('')}</div>`:`<div style="display:flex;gap:10px;align-items:center">${ic(ICON[i.k])}${TYPES[i.k]}</div>`
+ const body=[
+  ()=>input('Username / ID',`i.${x}.u`,i.u)+`<span class="lab">Password</span><div class="in"><input data-in="i.${x}.p" type="${seen?'text':'password'}" value="${esc(i.p)}" placeholder="${ph}" aria-label="Password" autocomplete="off">${eye}${btn('generate','Generate','txt',x)}</div>${keep}`,
+  ()=>`<span class="lab">Secret</span><div class="in" style="align-items:flex-start"><textarea class="mono" rows="1" data-in="i.${x}.p" placeholder="${ph}" aria-label="Secret" style="${seen?'':'-webkit-text-security:disc'}">${esc(i.p)}</textarea>${eye}</div>${keep||'<p class="cap">A PIN, a token or recovery codes. Enter adds a line.</p>'}`,
+  ()=>well('File, up to 256 KB',`<span>${i.p?esc(i.p):'No file selected'}</span>`,btn('upload',i.p?'Upload new file':'Upload file','txt',x))][i.k]()
+ return `<span class="lab">Type</span>${type}${input('Credential name',`i.${x}.l`,i.l)}${body}`
+}
+function form(){
+ const d=S.draft,{mode,x}=S.page
+ const top=()=>input('Title','t',d.t,'Name of the app or site')+input('URL','w',d.w,'https:// (optional)')+`<p class="cap" data-url role="alert" style="color:var(--danger)">${S.err}</p>`+`<label><span class="lab">Folder</span><select class="in" data-in="f">${['',...D.folders].map(f=>`<option value="${esc(f)}" ${f===d.f?'selected':''}>${esc(folderName(f))}</option>`).join('')}<option value="+">New folder…</option></select></label>`
+ const notes=()=>input('Notes','n',d.n,'Optional')
+ const body={
+  add:()=>`<h2>Add item</h2>${top()}${notes()}${d.creds.map((c,x)=>`<div class="sec" data-cred="${x}"><h3>Credential${d.creds.length>1?' '+(x+1):''}</h3>${d.creds.length>1?btn('dropcred','Remove','txt',x,say('Remove credential '+(x+1)+', '+c.l)):''}</div>${credForm(x)}`).join('')}<ul class="creds" style="margin-top:20px"><li><button class="go plus" data-a="morecred">${ic('plus')}Add credential</button></li></ul>`,
+  one:()=>`<h2>Edit ${esc(get(d.id).t)}</h2>${top()}${notes()}<div class="sec"><h3>Credential</h3></div>${credForm(0)}`,
+  item:()=>`<h2>Edit item</h2>${top()}${notes()}<span class="lab">Order of credentials</span><ul class="creds">${d.creds.map((i,n)=>`<li><span class="name grow">${esc(i.l)}</span>${btn('move',ic('up'),'ico',n+':'+(n-1),say(`Move ${i.l} up`)+(n?'':' disabled'))}${btn('move',ic('down'),'ico',n+':'+(n+1),say(`Move ${i.l} down`)+(n<d.creds.length-1?'':' disabled'))}</li>`).join('')}</ul>`,
+  cred:()=>`<h2>Edit credential</h2><p class="cap">${esc(d.t)}</p>${credForm(x)}`,
+  addcred:()=>`<h2>Add credential</h2><p class="cap">${esc(d.t)}</p>${credForm(x)}`}[mode]()
+ return `<div class="body">${body}</div><div class="foot">${btn('save','Save','key','',ready()?'':'disabled')}${btn('cancel','Cancel')}</div>`
+}
+
+/* Dialogs */
+function dialog(){
+ const frame=(title,body,acts)=>`<div class="veil"><div class="dlg" role="dialog" aria-modal="true"><h2>${title}</h2>${body}<div class="acts">${acts.join('')}</div></div></div>`
+ const box=(title,body,...acts)=>frame(title,body,[...acts,btn('close','Cancel')])
+ const opt=(v,t,sub)=>`<button class="opt" role="radio" aria-checked="${S.opt===v}" data-a="opt" data-v="${v}"><span><b>${t}</b><span class="cap">${sub}</span></span></button>`
+ const pg=S.page||{},e=pg.id&&get(pg.id)
+ return{
+  delitem:()=>box(`Delete “${esc(e.t)}”?`,`<p>${e.creds.length>1?`All ${e.creds.length} credentials are removed with it. `:''}This cannot be undone.</p>`,btn('delitem',e.creds.length>1?'Delete item':'Delete','red')),
+  delcred:()=>box(`Delete “${esc(e.creds[pg.x].l)}”?`,`<p>${esc(e.t)} keeps ${e.creds.length===2?'its other credential':'its other '+(e.creds.length-1)+' credentials'}. This cannot be undone.</p>`,btn('delcred','Delete credential','red')),
+  discard(){const[a,v]=S.next,x=parseInt(v)||0,[title,body,yes]=a==='dropcred'?[`Remove credential ${x+1}?`,'What you entered for it is not saved yet.','Remove']:a==='type'?['Change the type?',`What you entered for ${TYPES[S.draft.creds[x].k]} is discarded.`,'Discard and change']:['Discard changes?','What you entered is not saved yet.','Discard']
+  return frame(title,`<p>${body}</p>`,[btn('discard',yes,'red'),btn('close','Keep editing')])},
+ delfolder(){const n=inFolder(S.of).length;return box(`Delete folder “${esc(S.of)}”?`,n?`<p>It has ${plural(n,'item')}.</p><div role="radiogroup">${opt(0,n>1?'Keep the items':'Keep the item',n>1?'They move to No folder':'It moves to No folder')}${opt(1,n>1?'Delete the items too':'Delete the item too','This cannot be undone')}</div>`:'<p>It is empty.</p>',btn('delfolder',S.opt&&n?`Delete folder and ${plural(n,'item')}`:'Delete folder',S.opt&&n?'red':'key'))},
+  folder:()=>box(S.ren?'Rename folder':'New folder',input('Folder name','name',S.name)+'<p class="cap" data-err style="color:var(--danger);min-height:19px"></p>',btn('savefolder',S.ren?'Rename':'Create folder','key')),
+  move:()=>box(`Move ${plural(S.sel.length,'item')}`,`<div class="pick" style="margin-top:10px">${[...D.folders,''].map(f=>`<button data-a="moveto" data-v="${esc(f)}">${ic(f?'folder':'out')}<span class="name">${esc(folderName(f))}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`),
+  merge(){const r=merged();return box(`Merge ${S.sel.length} items`,`<p>Keep the title, URL and folder of</p><div role="radiogroup">${r.all.map(e=>opt(r.m===e?S.opt:e.id,esc(e.t),esc(folderName(e.f)))).join('')}</div><span class="lab">Credentials of the merged item</span><ul class="creds">${r.creds.map(i=>`<li>${ic(ICON[i.k])}<span class="name" style="padding-left:12px">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span></li>`).join('')}</ul>${r.w?`<p class="cap">URL: ${esc(r.w)}</p>`:''}${r.moved.length?`<p class="cap">Added to the notes: ${r.moved.map(esc).join(', ')}</p>`:''}${r.n?'<p class="cap">The notes are joined.</p>':''}`,btn('merge','Merge items','key'))},
+  upgrade(){const l=notURL();return box('Upgrade this vault?',`<p>This version of Sandi saves in a newer vault format. If you cancel, you can still view and copy, but not save changes.</p>${l.length?`<span class="lab">Not a web address, removed from the URL field</span><ul class="creds">${l.map(e=>`<li><span class="name">${esc(e.w)}</span><span class="cap">${esc(e.t)}</span></li>`).join('')}</ul>`:''}<p class="cap">Older versions of Sandi cannot open the upgraded vault. Sandi keeps an encrypted copy of the old vault, with everything in it.</p>`,btn('upgrade','Upgrade and save','key'))}
+ }[S.dlg]()
+}
+
+/* Drawing */
+function render(keep){
+ const press=(l,on,a,v)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`,steps=FLOWS[S.flow][1]
+ document.getElementById('flows').innerHTML=FLOWS.map(([t],i)=>press(t,i===S.flow,'go',i+':0')).join('')
+ document.getElementById('steps').innerHTML=steps.map(([t],i)=>press(`<i>${i+1}</i>${t}`,i===S.step,'go',S.flow+':'+i)).join('')
+ document.getElementById('say').textContent=steps[S.step][1]
+ for(const dev of['desktop','phone']){
+  const el=document.getElementById(dev),phone=dev==='phone',pg=S.page
+  const y=keep?[...el.querySelectorAll('.rows,.body')].map(b=>[b.className,b.scrollTop]):[]
+  const pane=pg?`<div class="pane">${pg.at==='form'?form():details(phone)}</div>`:'<div class="pane"><p class="idle">No item selected</p></div>'
+  const back=pg&&(pg.at==='cred'&&pg.via?get(pg.id).t:'Items')
+  el.innerHTML=`<div class="top">${phone&&pg?(pg.at==='form'?'':btn('back','‹ '+esc(back),'txt'))+'<span class="grow"></span>':'<span class="file">Demo.sandi</span>'}${phone&&pg?'':'<span class="b txt" style="cursor:default">Settings</span>'}<span class="b" style="cursor:default">${ic('lock')}${phone?'':'Lock · '}4:59</span></div><div class="cols">${phone?pg?pane:listView(true):listView(false)+pane}</div>${S.dlg?dialog():''}${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:''}`
+  y.forEach(([c,t])=>{const b=el.querySelector('.'+c);if(b)b.scrollTop=t})
+  const to=S.at&&el.querySelector(`[data-cred="${S.at}"]`);if(to){const b=to.closest('.body');b.scrollTop=to.offsetTop-b.offsetTop}
+ }
+ S.at=0
+}
+
+/* Actions */
+const nums=v=>v.split(':').map(Number)
+const show=page=>Object.assign(S,{page,draft:null,rev:false,show:-1,err:'',more:false})
+const openForm=(mode,x)=>{const from=S.page,d=JSON.parse(JSON.stringify(get(from.id)));d.creds.forEach(i=>{if(i.k<2){i.old=i.p;i.p=''}});Object.assign(S,{draft:d,rev:false,show:-1,page:{at:'form',mode,x,id:d.id,from},start:held(d)})}
+const blank=()=>({k:0,l:NAME[0],u:'',p:'',fresh:true})
+
+const unfold=id=>{if(!S.ex.includes(id))S.ex.push(id)}
+// What a form holds, without empty new credentials. If this differs from the start, leaving the form asks first.
+const typed=c=>c.u||c.p||!NAME.includes(c.l)
+const held=d=>JSON.stringify([d.t.trim(),d.w.trim(),d.f,d.n,d.creds.filter(c=>!c.fresh||typed(c)).map(c=>[c.l,c.u,c.p,c.old])])
+const loses=(a,v)=>{if(!S.draft)return false
+ if(a==='dropcred')return typed(S.draft.creds[v])
+ if(a==='type'){const[x,k]=nums(v),c=S.draft.creds[x];return k!==c.k&&!!(c.u||c.p)}
+ return(['cancel','item','cred','add','select','trash'].includes(a))&&held(S.draft)!==S.start}
+const step=n=>{if(S.flow===0)S.step=n}
+const A={
+ go(v){go(...nums(v))},
+ menu(){S.menu=!S.menu},folder(v){S.f=v;S.menu=false},
+ toggle(v){v=+v;S.ex=S.ex.includes(v)?S.ex.filter(i=>i!==v):[...S.ex,v]},
+ item(v){if(get(+v).creds.length>1&&S.page?.at!=='cred')unfold(+v);show(item(+v))},
+ cred(v){const[id,x]=nums(v);show(credPage(id,x,v.endsWith(':item')))},
+ back(){show(S.page.via?item(S.page.id):null)},
+ reveal(){S.rev=!S.rev},more(){S.more=!S.more},
+ copy(v){const[id,x]=nums(v),e=get(id),w=e.creds.length>1?e.creds[x].l:SECRET[e.creds[x].k];S.toast=w[0].toUpperCase()+w.slice(1)+' copied. Clears in 30 s'},
+ copyuser(){S.toast='Username copied. Clears in 30 s'},
+ download(){S.toast='Asks for the master password first'},
+ add(){Object.assign(S,{sel:null,rev:false,show:-1,draft:{id:0,t:'',w:'',f:S.f==='*'?'':S.f,n:'',creds:[blank()]},page:{at:'form',mode:'add',x:0,from:null}});S.start=held(S.draft);step(0)},
+ addcred(){openForm('addcred',get(S.page.id).creds.length);S.draft.creds.push(blank());step(3)},
+ edit(){get(S.page.id).creds.length>1?openForm('item'):openForm('one',0)},
+ editcred(){openForm('cred',S.page.x)},
+ cancel(){show(S.page.from)},
+ type(v){const[x,k]=nums(v),l=S.draft.creds,o=l[x];l[x]={...blank(),k,l:NAME.includes(o.l)?NAME[k]:o.l};S.show=-1},
+ morecred(){S.at=S.draft.creds.push(blank())-1;S.show=-1;step(1)},dropcred(v){S.draft.creds.splice(v,1);S.show=-1},
+ show(v){S.show=S.show===+v?-1:+v},generate(v){S.draft.creds[v].p='Demo-Generated-456';S.show=+v},upload(v){S.draft.creds[v].p='demo-file.bin · 24 KB'},
+ move(v){const[a,b]=nums(v),l=S.draft.creds;[l[a],l[b]]=[l[b],l[a]]},
+ save(){const d=S.draft,{mode,x}=S.page;d.w=d.w.trim()
+  if(d.w&&!isURL(d.w)&&d.w!==(d.id?get(d.id).w:'')){S.err='Start with http:// or https://, or leave it empty';return}
+  d.t=d.t.trim();d.creds.forEach(i=>{i.p=i.p||i.old||'';delete i.old;delete i.fresh})
+  if(d.id)D.items=D.items.map(e=>e.id===d.id?d:e);else{d.id=1+Math.max(0,...D.items.map(e=>e.id));D.items.push(d)}
+  if(S.f!=='*'&&S.f!==d.f)S.f=d.f
+  const part=mode==='cred'||mode==='addcred';if(d.creds.length>1)unfold(d.id)
+  show(part?credPage(d.id,x):item(d.id));S.toast='Saved';step(mode==='addcred'||mode==='add'?2:S.step)},
+ ask(v){S.dlg=v;S.menu=false;S.opt=v==='merge'?merged().all[0].id:0},opt(v){S.opt=+v},close(){S.menu=!S.sel&&!S.draft&&['folder','delfolder'].includes(S.dlg);S.dlg=S.dlg==='folder'&&S.sel?'move':'';S.ren=false},discard(){const[a,v]=S.next;S.dlg='';if(a==='trash')show(null);A[a](v)},
+ delitem(){D.items=D.items.filter(e=>e.id!==S.page.id);show(null);S.dlg='';S.toast='Item deleted'},
+ delcred(){const{id,x}=S.page;get(id).creds.splice(x,1);show(item(id));S.dlg='';S.toast='Credential deleted'},
+ select(){show(null);S.sel=[];S.menu=false},selectend(){S.sel=null},selectall(){S.sel=found().map(e=>e.id)},
+ tick(v){v=+v;S.sel=S.sel.includes(v)?S.sel.filter(i=>i!==v):[...S.sel,v]},
+ moveto(v){S.sel.forEach(i=>get(i).f=v);S.toast=plural(S.sel.length,'item')+' moved to '+folderName(v);Object.assign(S,{sel:null,dlg:'',f:v})},
+ merge(){const r=merged();Object.assign(r.m,{creds:r.creds,w:r.w,n:r.n});D.items=D.items.filter(e=>!r.rest.includes(e));S.sel=null;S.dlg='';unfold(r.m.id);show(item(r.m.id));S.toast='Items merged'},
+ newfolder(){Object.assign(S,{dlg:'folder',name:'',ren:false,menu:false})},rename(v){Object.assign(S,{dlg:'folder',name:v,ren:v,menu:false})},trash(v){S.of=v;A.ask('delfolder')},
+ savefolder(){const n=S.name.trim(),low=n.toLowerCase(),bad=!n?'Enter a name':n.length>50?'Use at most 50 characters':['all items','no folder'].includes(low)?'This name is reserved':D.folders.some(f=>f.toLowerCase()===low&&f!==S.ren)?'A folder with this name already exists':''
+  if(bad){document.querySelectorAll('[data-err]').forEach(p=>p.textContent=bad);return'stay'}
+  if(S.ren){D.folders=D.folders.map(f=>f===S.ren?n:f);D.items.forEach(e=>{if(e.f===S.ren)e.f=n});if(S.f===S.ren)S.f=n;S.menu=true}else{D.folders.push(n);if(S.sel)A.moveto(n);else if(S.draft)S.draft.f=n;else S.f=n}
+  D.folders.sort((a,b)=>a.localeCompare(b));S.dlg='';S.ren=false},
+ delfolder(){const l=inFolder(S.of);S.toast='Folder deleted'+(l.length?`, ${plural(l.length,'item')} ${S.opt?'deleted':'kept'}`:'');if(S.opt)D.items=D.items.filter(e=>!l.includes(e));else l.forEach(e=>e.f='');D.folders=D.folders.filter(f=>f!==S.of);if(S.f===S.of)S.f='*';S.dlg='';show(null)},
+ upgrade(){notURL().forEach(e=>e.w='');D.items.forEach(e=>{if(e.w&&!isURL(e.w))e.w='https://'+e.w});S.dlg='';S.toast='Vault upgraded. The old copy is kept'}
+}
+const onlyShown=()=>{if(S.sel){const ids=found().map(e=>e.id);S.sel=S.sel.filter(i=>ids.includes(i))}}
+const STAY=['more','morecred','dropcred','toggle','reveal','copy','copyuser','download','show','generate','upload','type','move','tick','opt','ask','close']
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-a]');if(!b)return
+ const{a,v=''}=b.dataset,app=b.closest('.app')
+ S.toast='';if(loses(a,v)){S.next=[a,v];S.dlg='discard';return render(true)}
+ if(A[a](v)==='stay')return
+ onlyShown();render(STAY.includes(a))
+ const same=app&&[...app.querySelectorAll('[data-a]')].find(e=>e.dataset.a===a&&(e.dataset.v||'')===v);same?.focus({preventScroll:true})
+})
+document.addEventListener('input',ev=>{
+ const k=ev.target.dataset.in,v=ev.target.value;if(!k)return
+ if(k==='q'){
+  const dev=ev.target.closest('.app').id,at=ev.target.selectionStart;S.q=v
+  S.ex=v.trim()?found().filter(e=>!has(outer(e),v)).map(e=>e.id):[];onlyShown();render()
+  const q=document.querySelector(`#${dev} [data-in=q]`);q.focus({preventScroll:true});return q.setSelectionRange(at,at)
+ }
+ if(k==='f'&&v==='+'){A.newfolder();return render(true)}
+ if(k==='w'){S.err='';document.querySelectorAll('[data-url]').forEach(e=>e.textContent='')}
+ if(k==='name')S.name=v;else if(k.startsWith('i.')){const[,x,part]=k.split('.');S.draft.creds[x][part]=v}else S.draft[k]=v
+ document.querySelectorAll(`[data-in="${k}"]`).forEach(e=>{if(e!==ev.target)e.value=v})
+ if(S.draft)document.querySelectorAll('[data-a=save]').forEach(b=>b.disabled=!ready())
+})
+go(0,0);render()
+}
+</script>
+</body>
+</html>

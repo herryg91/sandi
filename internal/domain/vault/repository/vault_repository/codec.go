@@ -1,7 +1,10 @@
 package vault_repository
 
 import (
+	"bytes"
 	"encoding/binary"
+	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -11,59 +14,121 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
-// Payload layout shared by both formats, docs/vault-format.md "Payload".
 const (
-	payloadHeader = 15
-	padBlock      = 1024
-	maxPayload    = cryptobox.MaxPayload / padBlock * padBlock
-	// recordHead is the ID and the two timestamps; the typed format adds the kind.
-	recordHead = 16 + 8 + 8
+	payloadHeader  = 15
+	folderHeader   = payloadHeader + 2
+	recordHead     = 16 + 8 + 8
+	itemHead       = recordHead + 16
+	credentialHead = 16 + 1
+	padBlock       = 1024
+	maxPayload     = cryptobox.MaxPayload / padBlock * padBlock
 )
 
-// loginFields is the record of format 1, which holds logins only.
-func loginFields(e *vault.Entry) []wireField {
+var damagedPayload = apperror.New(apperror.VaultWrongPasswordOrDamaged, "")
+
+func itemFields(item *vault.Item) []wireField {
 	return []wireField{
-		{prefix: 4, text: &e.Title, min: 1, max: 4 * vault.MaxTitle, chars: vault.MaxTitle},
-		{prefix: 4, text: &e.URL, max: 4 * vault.MaxURL, chars: vault.MaxURL},
-		{prefix: 4, text: &e.Username, max: 4 * vault.MaxUsername, chars: vault.MaxUsername},
-		{prefix: 4, secret: &e.Password, owner: vault.SecretPassword, max: vault.MaxPassword, opaque: true},
-		{prefix: 4, secret: &e.Notes, owner: vault.SecretNotes, max: vault.MaxNotes},
+		{prefix: 2, text: &item.Title, min: 1, max: 4 * vault.MaxTitle, chars: vault.MaxTitle},
+		{prefix: 4, text: &item.URL, max: 4 * vault.MaxURL, chars: vault.MaxURL},
+		{prefix: 4, secret: &item.Notes, owner: vault.SecretNotes, max: vault.MaxNotes},
 	}
 }
 
-// payloadSize is the padded length of v in the given format, from sealed lengths alone; it checks every limit on the way.
-func payloadSize(v vault.Vault, version uint16) (int, error) {
-	fields, head := loginFields, int64(recordHead)
-	if version == cryptobox.VersionTyped {
-		fields, head = typedFields, recordHead+1
-	}
-	size := int64(payloadHeader)
-	for _, e := range v.Entries {
-		if !e.BodyMatchesKind() || version == cryptobox.VersionLogin && e.Kind != vault.KindLogin {
-			return 0, apperror.New(apperror.EntryKindInvalid, "")
+func credentialFields(c *vault.Credential) []wireField {
+	name := wireField{prefix: 2, text: &c.Name, max: 4 * vault.MaxCredentialName, chars: vault.MaxCredentialName}
+	switch c.Kind {
+	case vault.KindLogin:
+		return []wireField{name,
+			{prefix: 4, text: &c.Username, max: 4 * vault.MaxUsername, chars: vault.MaxUsername},
+			{prefix: 4, secret: &c.Password, owner: vault.SecretPassword, max: vault.MaxPassword, opaque: true},
 		}
-		size += head
-		for _, f := range fields(&e) {
-			var n int64
-			switch {
-			case f.text != nil:
-				n = int64(len(*f.text))
-			case len(*f.secret) > 0 && len(*f.secret) <= memseal.Overhead:
-				return 0, memseal.ErrOpen
-			case len(*f.secret) > 0:
-				n = int64(len(*f.secret)) - memseal.Overhead
+	case vault.KindText:
+		return []wireField{name, {prefix: 4, secret: &c.Text, owner: vault.SecretText, min: 1, max: vault.MaxText}}
+	case vault.KindFile:
+		return []wireField{name,
+			{prefix: 4, secret: &c.FileName, owner: vault.SecretFilename, min: 1, max: cryptobox.MaxPayload, leaf: true},
+			{prefix: 4, secret: &c.File, owner: vault.SecretFile, min: 1, max: vault.MaxFile, opaque: true},
+		}
+	}
+	return nil
+}
+
+func fieldsSize(fields []wireField) (int64, error) {
+	var size int64
+	for _, f := range fields {
+		var n int64
+		switch {
+		case f.text != nil:
+			if !utf8.ValidString(*f.text) || f.chars > 0 && utf8.RuneCountInString(*f.text) > f.chars {
+				return 0, apperror.New(apperror.ItemFieldTooLong, "")
 			}
-			switch {
-			case n < f.min && f.secret != nil:
-				return 0, apperror.New(apperror.EntrySecretRequired, "")
-			case n < f.min:
-				return 0, apperror.New(apperror.EntryTitleRequired, "")
-			case n > f.max && f.min > 0 && f.secret != nil:
-				return 0, apperror.New(apperror.EntrySecretTooLarge, "")
-			case n > f.max:
-				return 0, apperror.New(apperror.EntryFieldTooLong, "")
+			n = int64(len(*f.text))
+		case len(*f.secret) > 0 && len(*f.secret) <= memseal.Overhead:
+			return 0, memseal.ErrOpen
+		case len(*f.secret) > 0:
+			n = int64(len(*f.secret)) - memseal.Overhead
+		}
+		switch {
+		case n < f.min && f.secret != nil:
+			return 0, apperror.New(apperror.ItemSecretRequired, "")
+		case n < f.min:
+			return 0, apperror.New(apperror.ItemTitleRequired, "")
+		case n > f.max && f.min > 0 && f.secret != nil:
+			return 0, apperror.New(apperror.ItemSecretTooLarge, "")
+		case n > f.max:
+			return 0, apperror.New(apperror.ItemFieldTooLong, "")
+		}
+		size += int64(f.prefix) + n
+	}
+	return size, nil
+}
+
+func payloadSize(v vault.Vault, version uint16) (int, error) {
+	if version != cryptobox.VersionItems {
+		return 0, apperror.New(apperror.VaultNewerVersion, "")
+	}
+	if len(v.Items) > vault.MaxItems || len(v.Folders) > vault.MaxFolders {
+		return 0, apperror.New(apperror.VaultCapacityExceeded, "")
+	}
+	folders := make(map[vault.ID]bool, len(v.Folders))
+	size := int64(folderHeader)
+	for i, f := range v.Folders {
+		if f.ID == (vault.ID{}) || folders[f.ID] || !utf8.ValidString(f.Name) ||
+			f.Name == "" || utf8.RuneCountInString(f.Name) > vault.MaxFolderName ||
+			slices.ContainsFunc(v.Folders[:i], func(other vault.Folder) bool { return strings.EqualFold(other.Name, f.Name) }) {
+			return 0, damagedPayload
+		}
+		folders[f.ID] = true
+		size += int64(16 + 2 + len(f.Name))
+	}
+	items := make(map[vault.ID]bool, len(v.Items))
+	credentials := map[vault.ID]bool{}
+	for _, item := range v.Items {
+		if items[item.ID] || item.Folder != (vault.ID{}) && !folders[item.Folder] || item.UpdatedAt.Before(item.CreatedAt) {
+			return 0, damagedPayload
+		}
+		items[item.ID] = true
+		if len(item.Credentials) < 1 {
+			return 0, apperror.New(apperror.ItemCredentialRequired, "")
+		}
+		if len(item.Credentials) > vault.MaxCredentials {
+			return 0, apperror.New(apperror.ItemCredentialsFull, "")
+		}
+		n, err := fieldsSize(itemFields(&item))
+		if err != nil {
+			return 0, err
+		}
+		size += itemHead + n + 1
+		for _, c := range item.Credentials {
+			if credentials[c.ID] || !c.BodyMatchesKind() {
+				return 0, apperror.New(apperror.ItemKindInvalid, "")
 			}
-			size += int64(f.prefix) + n
+			credentials[c.ID] = true
+			n, err := fieldsSize(credentialFields(&c))
+			if err != nil {
+				return 0, err
+			}
+			size += credentialHead + n
 		}
 		if size > maxPayload {
 			return 0, apperror.New(apperror.VaultCapacityExceeded, "")
@@ -72,15 +137,36 @@ func payloadSize(v vault.Vault, version uint16) (int, error) {
 	return int((size + padBlock - 1) / padBlock * padBlock), nil
 }
 
-// encodePayload writes v into locked memory, opening one secret at a time, and hands the payload to fn.
-func encodePayload(v vault.Vault, box *memseal.Box, version uint16, fn func(payload []byte) error) error {
+func writeFields(p []byte, box *memseal.Box, id vault.ID, fields []wireField) (int, error) {
+	at := 0
+	for _, f := range fields {
+		start := at + f.prefix
+		n := 0
+		switch {
+		case f.text != nil:
+			n = copy(p[start:], *f.text)
+		case len(*f.secret) > 0:
+			if err := box.Use(*f.secret, append(id[:], f.owner...), func(plain []byte) error {
+				n = copy(p[start:], plain)
+				return nil
+			}); err != nil {
+				return 0, err
+			}
+		}
+		if f.prefix == 2 {
+			binary.BigEndian.PutUint16(p[at:], uint16(n)) // #nosec G115 -- bounded by field limits
+		} else {
+			binary.BigEndian.PutUint32(p[at:], uint32(n)) // #nosec G115 -- bounded by field limits
+		}
+		at = start + n
+	}
+	return at, nil
+}
+
+func encodePayload(v vault.Vault, box *memseal.Box, version uint16, fn func([]byte) error) error {
 	size, err := payloadSize(v, version)
 	if err != nil {
 		return err
-	}
-	fields := loginFields
-	if version == cryptobox.VersionTyped {
-		fields = typedFields
 	}
 	return memseal.WithLocked(size, func(p []byte) error {
 		clear(p)
@@ -90,58 +176,84 @@ func encodePayload(v vault.Vault, box *memseal.Box, version uint16, fn func(payl
 				flags |= 1 << bit
 			}
 		}
-		binary.BigEndian.PutUint16(p[0:], version)
-		binary.BigEndian.PutUint32(p[2:], uint32(v.Settings.AutoLock/time.Second))       // #nosec G115 -- bounded by Settings.validate and the entry limits before any save
-		binary.BigEndian.PutUint16(p[6:], uint16(v.Settings.ClipboardClear/time.Second)) // #nosec G115 -- bounded by Settings.validate and the entry limits before any save
-		binary.BigEndian.PutUint16(p[8:], uint16(v.Settings.Generator.Length))           // #nosec G115 -- bounded by Settings.validate and the entry limits before any save
+		binary.BigEndian.PutUint16(p, version)
+		binary.BigEndian.PutUint32(p[2:], uint32(v.Settings.AutoLock/time.Second))       // #nosec G115 -- validated Settings
+		binary.BigEndian.PutUint16(p[6:], uint16(v.Settings.ClipboardClear/time.Second)) // #nosec G115 -- validated Settings
+		binary.BigEndian.PutUint16(p[8:], uint16(v.Settings.Generator.Length))           // #nosec G115 -- validated Settings
 		p[10] = flags
-		binary.BigEndian.PutUint32(p[11:], uint32(len(v.Entries))) // #nosec G115 -- bounded by Settings.validate and the entry limits before any save
-		at := payloadHeader
-		for _, e := range v.Entries {
-			at += copy(p[at:], e.ID[:])
-			binary.BigEndian.PutUint64(p[at:], uint64(e.CreatedAt.UnixMilli()))
-			binary.BigEndian.PutUint64(p[at+8:], uint64(e.UpdatedAt.UnixMilli()))
+		binary.BigEndian.PutUint32(p[11:], uint32(len(v.Items)))              // #nosec G115 -- bounded item count
+		binary.BigEndian.PutUint16(p[payloadHeader:], uint16(len(v.Folders))) // #nosec G115 -- bounded folder count
+		at := folderHeader
+		for _, f := range v.Folders {
+			at += copy(p[at:], f.ID[:])
+			binary.BigEndian.PutUint16(p[at:], uint16(len(f.Name))) // #nosec G115 -- bounded folder name
+			at += 2 + copy(p[at+2:], f.Name)
+		}
+		for _, item := range v.Items {
+			at += copy(p[at:], item.ID[:])
+			binary.BigEndian.PutUint64(p[at:], uint64(item.CreatedAt.UnixMilli()))
+			binary.BigEndian.PutUint64(p[at+8:], uint64(item.UpdatedAt.UnixMilli()))
 			at += 16
-			if version == cryptobox.VersionTyped {
-				p[at] = byte(e.Kind)
-				at++
+			at += copy(p[at:], item.Folder[:])
+			n, err := writeFields(p[at:], box, item.ID, itemFields(&item))
+			if err != nil {
+				return err
 			}
-			for _, f := range fields(&e) {
-				start := at + f.prefix
-				n := 0
-				switch {
-				case f.text != nil:
-					n = copy(p[start:], *f.text)
-				case len(*f.secret) > 0:
-					err := box.Use(*f.secret, append(e.ID[:], f.owner...), func(plain []byte) error {
-						n = copy(p[start:], plain)
-						return nil
-					})
-					if err != nil {
-						return err
-					}
+			at += n
+			p[at] = byte(len(item.Credentials)) // #nosec G115 -- bounded credential count
+			at++
+			for _, c := range item.Credentials {
+				at += copy(p[at:], c.ID[:])
+				p[at] = byte(c.Kind)
+				at++
+				n, err := writeFields(p[at:], box, c.ID, credentialFields(&c))
+				if err != nil {
+					return err
 				}
-				if f.prefix == 2 {
-					binary.BigEndian.PutUint16(p[at:], uint16(n)) // #nosec G115 -- checked against f.max above
-				} else {
-					binary.BigEndian.PutUint32(p[at:], uint32(n)) // #nosec G115 -- checked against f.max above
-				}
-				at = start + n
+				at += n
 			}
 		}
 		return fn(p)
 	})
 }
 
-// decodePayload checks every rule of the format the header authenticated and seals each secret as soon as it is read.
-func decodePayload(p []byte, box *memseal.Box, version uint16) (vault.Vault, error) {
-	damaged := apperror.New(apperror.VaultWrongPasswordOrDamaged, "")
-	if len(p) < padBlock || len(p)%padBlock != 0 || binary.BigEndian.Uint16(p[0:]) != version {
-		return vault.Vault{}, damaged
+func readFields(p []byte, box *memseal.Box, id vault.ID, fields []wireField) (at int, short bool, err error) {
+	for _, f := range fields {
+		if len(p)-at < f.prefix {
+			return 0, false, damagedPayload
+		}
+		n := int64(binary.BigEndian.Uint16(p[at:]))
+		if f.prefix == 4 {
+			n = int64(binary.BigEndian.Uint32(p[at:]))
+		}
+		at += f.prefix
+		if n < f.min || n > f.max || n > int64(len(p)-at) {
+			return 0, false, damagedPayload
+		}
+		value := p[at : at+int(n)]
+		at += int(n)
+		if !f.opaque && !utf8.Valid(value) || f.chars > 0 && utf8.RuneCount(value) > f.chars || f.leaf && !leafName(value) {
+			return 0, false, damagedPayload
+		}
+		if f.text != nil {
+			*f.text = string(value)
+		} else if n > 0 {
+			sealed, err := box.Seal(value, append(id[:], f.owner...))
+			if err != nil {
+				return 0, false, err
+			}
+			*f.secret = sealed
+			if f.owner == vault.SecretText {
+				short = vault.ShortText(value)
+			}
+		}
 	}
-	fields, head := loginFields, recordHead
-	if version == cryptobox.VersionTyped {
-		fields, head = typedFields, recordHead+1
+	return at, short, nil
+}
+
+func decodePayload(p []byte, box *memseal.Box, version uint16) (vault.Vault, error) {
+	if len(p) < padBlock || len(p) > maxPayload || len(p)%padBlock != 0 || binary.BigEndian.Uint16(p) != version {
+		return vault.Vault{}, damagedPayload
 	}
 	autoLock := binary.BigEndian.Uint32(p[2:])
 	clip := binary.BigEndian.Uint16(p[6:])
@@ -149,87 +261,117 @@ func decodePayload(p []byte, box *memseal.Box, version uint16) (vault.Vault, err
 	flags := p[10]
 	count := binary.BigEndian.Uint32(p[11:])
 	if autoLock < 60 || autoLock > 3600 || autoLock%60 != 0 || clip < 10 || clip > 30 ||
-		length < vault.MinGenLength || length > vault.MaxGenLength || flags&0x0F == 0 || flags&0xF0 != 0 || count > vault.MaxEntries {
-		return vault.Vault{}, damaged
+		length < vault.MinGenLength || length > vault.MaxGenLength || flags&0x0F == 0 || flags&0xF0 != 0 || count > vault.MaxItems {
+		return vault.Vault{}, damagedPayload
 	}
-	v := vault.Vault{
-		Settings: vault.Settings{
-			AutoLock:       time.Duration(autoLock) * time.Second,
-			ClipboardClear: time.Duration(clip) * time.Second,
-			Generator: vault.GeneratorSettings{
-				Length: int(length), Upper: flags&1 != 0, Lower: flags&2 != 0, Digits: flags&4 != 0, Symbols: flags&8 != 0,
-			},
+	v := vault.Vault{Settings: vault.Settings{
+		AutoLock:       time.Duration(autoLock) * time.Second,
+		ClipboardClear: time.Duration(clip) * time.Second,
+		Generator: vault.GeneratorSettings{
+			Length: int(length), Upper: flags&1 != 0, Lower: flags&2 != 0, Digits: flags&4 != 0, Symbols: flags&8 != 0,
 		},
-		Entries: make([]vault.Entry, 0, min(count, 1024)),
+	}}
+	var at int
+	var err error
+	switch version {
+	case cryptobox.VersionLogin, cryptobox.VersionTyped:
+		at, err = decodeOldItems(p, box, version, int(count), &v)
+	case cryptobox.VersionItems:
+		at, err = decodeItems(p, box, int(count), &v)
+	default:
+		err = damagedPayload
 	}
-	seen := map[vault.EntryID]bool{}
-	at := payloadHeader
-	for range count {
-		if len(p)-at < head {
-			return vault.Vault{}, damaged
-		}
-		e := vault.Entry{Kind: vault.KindLogin}
-		at += copy(e.ID[:], p[at:at+16])
-		created := int64(binary.BigEndian.Uint64(p[at:]))   // #nosec G115 -- a timestamp read back as written; any value is a valid time
-		updated := int64(binary.BigEndian.Uint64(p[at+8:])) // #nosec G115 -- a timestamp read back as written; any value is a valid time
-		at += 16
-		if seen[e.ID] || updated < created {
-			return vault.Vault{}, damaged
-		}
-		seen[e.ID] = true
-		e.CreatedAt = time.UnixMilli(created).UTC()
-		e.UpdatedAt = time.UnixMilli(updated).UTC()
-		if version == cryptobox.VersionTyped {
-			e.Kind = vault.EntryKind(p[at])
-			at++
-		}
-		record := fields(&e)
-		if record == nil {
-			return vault.Vault{}, damaged
-		}
-		for _, f := range record {
-			if len(p)-at < f.prefix {
-				return vault.Vault{}, damaged
-			}
-			n := int64(binary.BigEndian.Uint16(p[at:]))
-			if f.prefix == 4 {
-				n = int64(binary.BigEndian.Uint32(p[at:]))
-			}
-			at += f.prefix
-			if n < f.min || n > f.max || n > int64(len(p)-at) {
-				return vault.Vault{}, damaged
-			}
-			value := p[at : at+int(n)]
-			at += int(n)
-			if !f.opaque && !utf8.Valid(value) || f.chars > 0 && utf8.RuneCount(value) > f.chars || f.leaf && !leafName(value) {
-				return vault.Vault{}, damaged
-			}
-			if f.text != nil {
-				*f.text = string(value)
-				continue
-			}
-			if n == 0 {
-				continue
-			}
-			sealed, err := box.Seal(value, append(e.ID[:], f.owner...))
-			if err != nil {
-				return vault.Vault{}, err
-			}
-			*f.secret = sealed
-		}
-		if e.Kind == vault.KindFile {
-			e.FileSize = len(e.File) - memseal.Overhead
-		}
-		v.Entries = append(v.Entries, e)
+	if err != nil {
+		return vault.Vault{}, err
 	}
-	// Padding: zero bytes up to the next multiple of 1,024, and no further.
-	if len(p)-at >= padBlock {
-		return vault.Vault{}, damaged
-	}
-	for _, b := range p[at:] {
-		if b != 0 {
-			return vault.Vault{}, damaged
-		}
+	if rest := p[at:]; len(rest) >= padBlock || bytes.Count(rest, []byte{0}) != len(rest) {
+		return vault.Vault{}, damagedPayload
 	}
 	return v, nil
+}
+
+func decodeItems(p []byte, box *memseal.Box, count int, v *vault.Vault) (int, error) {
+	nFolders := int(binary.BigEndian.Uint16(p[payloadHeader:]))
+	if nFolders > vault.MaxFolders || nFolders > (len(p)-folderHeader)/19 {
+		return 0, damagedPayload
+	}
+	folders := make(map[vault.ID]bool, nFolders)
+	at := folderHeader
+	for range nFolders {
+		if len(p)-at < 18 {
+			return 0, damagedPayload
+		}
+		folder := vault.Folder{ID: vault.ID(p[at : at+16])}
+		size := int(binary.BigEndian.Uint16(p[at+16:]))
+		at += 18
+		if size < 1 || size > 4*vault.MaxFolderName || size > len(p)-at || folder.ID == (vault.ID{}) || folders[folder.ID] {
+			return 0, damagedPayload
+		}
+		folder.Name = string(p[at : at+size])
+		at += size
+		if !utf8.ValidString(folder.Name) || utf8.RuneCountInString(folder.Name) > vault.MaxFolderName ||
+			slices.ContainsFunc(v.Folders, func(other vault.Folder) bool { return strings.EqualFold(other.Name, folder.Name) }) {
+			return 0, damagedPayload
+		}
+		folders[folder.ID] = true
+		v.Folders = append(v.Folders, folder)
+	}
+	const smallestItem = itemHead + 2 + 1 + 4 + 4 + 1 + credentialHead + 2 + 4 + 1
+	if count > (len(p)-at)/smallestItem {
+		return 0, damagedPayload
+	}
+	v.Items = make([]vault.Item, 0, min(count, 1024))
+	items, credentials := map[vault.ID]bool{}, map[vault.ID]bool{}
+	for range count {
+		if len(p)-at < itemHead {
+			return 0, damagedPayload
+		}
+		item := vault.Item{ID: vault.ID(p[at : at+16]), Folder: vault.ID(p[at+32 : at+48])}
+		created := int64(binary.BigEndian.Uint64(p[at+16:])) // #nosec G115 -- signed Unix milliseconds
+		updated := int64(binary.BigEndian.Uint64(p[at+24:])) // #nosec G115 -- signed Unix milliseconds
+		at += itemHead
+		if items[item.ID] || updated < created || item.Folder != (vault.ID{}) && !folders[item.Folder] {
+			return 0, damagedPayload
+		}
+		items[item.ID] = true
+		item.CreatedAt, item.UpdatedAt = time.UnixMilli(created).UTC(), time.UnixMilli(updated).UTC()
+		n, _, err := readFields(p[at:], box, item.ID, itemFields(&item))
+		if err != nil {
+			return 0, err
+		}
+		at += n
+		if at >= len(p) {
+			return 0, damagedPayload
+		}
+		nCred := int(p[at])
+		at++
+		if nCred < 1 || nCred > vault.MaxCredentials || nCred > (len(p)-at)/(credentialHead+2+4+1) {
+			return 0, damagedPayload
+		}
+		item.Credentials = make([]vault.Credential, 0, nCred)
+		for range nCred {
+			if len(p)-at < credentialHead {
+				return 0, damagedPayload
+			}
+			c := vault.Credential{ID: vault.ID(p[at : at+16]), Kind: vault.CredentialKind(p[at+16])}
+			at += credentialHead
+			fields := credentialFields(&c)
+			if credentials[c.ID] || fields == nil {
+				return 0, damagedPayload
+			}
+			credentials[c.ID] = true
+			n, short, err := readFields(p[at:], box, c.ID, fields)
+			if err != nil {
+				return 0, err
+			}
+			at += n
+			c.Short = short
+			if c.Kind == vault.KindFile {
+				c.FileSize = len(c.File) - memseal.Overhead
+			}
+			item.Credentials = append(item.Credentials, c)
+		}
+		v.Items = append(v.Items, item)
+	}
+	return at, nil
 }

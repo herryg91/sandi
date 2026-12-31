@@ -40,7 +40,7 @@ type fakeRepo struct {
 	onDownload func(vault.DownloadOperation) error
 }
 
-func owner(o vault.SecretOwner) []byte { return append(o.Entry[:], o.Field...) }
+func owner(o vault.SecretOwner) []byte { return append(o.ID[:], o.Field...) }
 
 func (f *fakeRepo) Inspect(context.Context, vault.Location) (string, error) {
 	return "pwd.sandi", f.openErr
@@ -56,17 +56,11 @@ func (f *fakeRepo) Open(context.Context, vault.Location, []byte) (vault.Vault, e
 	}
 	return f.disk, f.openErr
 }
-func (f *fakeRepo) CheckSave(_ context.Context, v vault.Vault, over bool) (vault.SaveCheck, error) {
+func (f *fakeRepo) CheckSave(_ context.Context, _ vault.Vault, over bool) (vault.SaveCheck, error) {
 	f.checks++
 	f.over = over
-	source := cmp.Or(f.format, vault.FormatTyped)
-	check := vault.SaveCheck{Source: source, Target: source}
-	for _, e := range v.Entries {
-		if e.Kind != vault.KindLogin {
-			check.Target = vault.FormatTyped
-		}
-	}
-	return check, f.checkErr
+	format := cmp.Or(f.format, vault.FormatItems)
+	return vault.SaveCheck{Session: format, Source: format, Target: vault.FormatItems}, f.checkErr
 }
 func (f *fakeRepo) Save(_ context.Context, op vault.SaveOperation) (vault.Location, error) {
 	if f.onSave != nil {
@@ -86,7 +80,7 @@ func (f *fakeRepo) Save(_ context.Context, op vault.SaveOperation) (vault.Locati
 	f.disk = op.Vault
 	var kept vault.Location
 	if op.Check.Target > op.Check.Source {
-		kept = "file:///tmp/pwd.sandi.pre-v2.bak"
+		kept = "file:///tmp/pwd.sandi.pre-v3.bak"
 	}
 	f.format = op.Check.Target
 	return kept, nil
@@ -119,9 +113,9 @@ func (f *fakeRepo) Reveal(o vault.SecretOwner, s vault.Secret) ([]byte, error) {
 	}
 	return bytes.Clone(s[len(owner(o)):]), nil
 }
-func (f *fakeRepo) NewEntryID() (vault.EntryID, error) {
+func (f *fakeRepo) NewID() (vault.ID, error) {
 	f.nextID++
-	return vault.EntryID{f.nextID}, nil
+	return vault.ID{f.nextID}, nil
 }
 func (f *fakeRepo) Close() { f.closed++ }
 
@@ -129,7 +123,7 @@ func (f *fakeRepo) Backup(_ context.Context, op vault.BackupOperation) (vault.Lo
 	return f.backup(op)
 }
 
-func (f *fakeRepo) StageFile(_ context.Context, id vault.EntryID, source vault.Location) (vault.StagedFile, error) {
+func (f *fakeRepo) StageFile(_ context.Context, id vault.ID, source vault.Location) (vault.StagedFile, error) {
 	if f.onStage != nil {
 		f.onStage()
 	}
@@ -137,8 +131,8 @@ func (f *fakeRepo) StageFile(_ context.Context, id vault.EntryID, source vault.L
 		return vault.StagedFile{}, f.stageErr
 	}
 	data := f.files[source]
-	name, _ := f.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretFilename}, []byte(source))
-	body, _ := f.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretFile}, data)
+	name, _ := f.Seal(vault.SecretOwner{ID: id, Field: vault.SecretFilename}, []byte(source))
+	body, _ := f.Seal(vault.SecretOwner{ID: id, Field: vault.SecretFile}, data)
 	return vault.StagedFile{Name: string(source), Size: len(data), SealedName: name, SealedFile: body}, nil
 }
 
@@ -149,8 +143,8 @@ func (f *fakeRepo) VerifyMaster(m []byte) error {
 	return nil
 }
 
-func (f *fakeRepo) SuggestName(e vault.Entry) (string, error) {
-	name, err := f.Reveal(vault.SecretOwner{Entry: e.ID, Field: vault.SecretFilename}, e.FileName)
+func (f *fakeRepo) SuggestName(e vault.Credential) (string, error) {
+	name, err := f.Reveal(vault.SecretOwner{ID: e.ID, Field: vault.SecretFilename}, e.FileName)
 	return string(name), err
 }
 
@@ -164,3 +158,6 @@ func (f *fakeRepo) Download(_ context.Context, op vault.DownloadOperation) error
 	}
 	return nil
 }
+
+// rowsOf keeps only the rows of a listing.
+func rowsOf(l vault.Listing, err error) ([]vault.ItemSummary, error) { return l.Rows, err }

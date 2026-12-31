@@ -14,6 +14,7 @@ import (
 var fixtureSecrets = []string{
 	"GitHub", "sam@example.com", "fake-password-1", "fake recovery note", master,
 	"fake-text-marker", "fake-file-name", "fake-file-body",
+	"fake-pin-marker", "sample-credential-name", "sample-folder-name",
 }
 
 // session walks through create, add, reveal, copy, edit, generate, settings, lock and unlock,
@@ -21,13 +22,17 @@ var fixtureSecrets = []string{
 func session(h *harness, check func(step string)) {
 	h.create()
 	check("create")
-	h.tap("Add entry")
+	h.tap("Add item")
 	e := h.entries()
 	// search, title, URL, username, password, notes
 	test.Type(e[1], "GitHub")
 	test.Type(e[3], "sam@example.com")
 	test.Type(e[4], "fake-password-1")
 	test.Type(e[5], "fake recovery note")
+	h.tap("No folder")
+	h.tap("New folder")
+	h.entries()[0].SetText("sample-folder-name")
+	h.tap("Create folder")
 	h.tap("Save")
 	h.waitShows("GitHub")
 	check("add")
@@ -39,7 +44,22 @@ func session(h *harness, check func(step string)) {
 	h.tap("Generate")
 	h.tap("Use password")
 	h.tap("Cancel")
+	h.tap("Discard")
 	check("generate")
+	h.tap("Add credential")
+	h.tap("Secret Text")
+	for _, field := range h.rawEntries() {
+		if field.PlaceHolder == "Credential name" {
+			field.SetText("sample-credential-name")
+		}
+	}
+	h.entries()[1].SetText("fake-pin-marker")
+	h.tap("Save")
+	h.tap("Reveal")
+	if h.shows("fake-password-1") {
+		h.t.Fatal("revealing the PIN exposed a second credential")
+	}
+	check("multi-credential reveal")
 	h.draftText("Codes", "fake-text-marker\n")
 	h.waitShows("Codes")
 	h.tap("Reveal")

@@ -16,7 +16,7 @@ Dependencies point inward. `main.go` builds every layer, in this order:
 2. `hardening.Apply()`: no core dumps; on Linux and Android, not dumpable; on Windows, a process DACL.
 3. Repositories: `vault_repository` over `filestore.Desktop`, `preference_repository` over Fyne's preferences.
 4. Domains: `vault`, `preference`.
-5. Usecases: `access`, `safekeeping`, `setting`, `backup` and `transfer`, with the platform's clipboard and file transfer.
+5. Usecases: `access`, `safekeeping`, `setting`, `backup`, `tidy` and `transfer`, with the platform's clipboard and file transfer.
 6. `ui.Run`, with `syslock.New()` for sleep and screen-lock signals.
 
 ## Packages
@@ -27,6 +27,7 @@ Dependencies point inward. `main.go` builds every layer, in this order:
 | `internal/usecase/access` | usecase | Getting in and out: start, create, open, unlock, lock, auto-lock |
 | `internal/usecase/safekeeping` | usecase | Everyday use: list, view, reveal, copy, add, edit, delete, generate, settle a conflict |
 | `internal/usecase/setting` | usecase | Auto-lock, clipboard and generator settings |
+| `internal/usecase/tidy` | usecase | Folder management, bulk moves and merge preview and confirmation |
 | `internal/usecase/transfer` | usecase | Files in and out: upload into a form, download after the master password |
 | `internal/domain/vault` | domain | The vault's rules and states (NoVault, Locked, Unlocked, Saving, Conflict) |
 | `internal/domain/vault/repository/vault_repository` | repository | The encrypted file: create, inspect, open, save, conflict, and the payload codec |
@@ -56,7 +57,7 @@ Dependencies point inward. `main.go` builds every layer, in this order:
 | repositories | `internal/usecase`, `internal/ui` |
 | `internal/pkg` | `internal/domain`, `internal/usecase`, `internal/ui` |
 
-`ui` may import the `vault` domain for its types (`EntryID`, `EntrySummary`, `Settings`); it calls
+`ui` may import the `vault` domain for its types (`ID`, `ItemSummary`, `Listing`, `Settings`); it calls
 usecases only. `internal/usecase/cases_test.go` fails if a usecase folder is named like a domain,
 or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 
@@ -68,6 +69,7 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 | `safekeeping` | `vault`, `preference` (for "Save mine as a copy", which becomes the last vault) |
 | `setting` | `vault` |
 | `transfer` | `vault` |
+| `tidy` | `vault` |
 | `backup` | `vault` (version checks and a separate storage operation) |
 
 ## The UI and threads
@@ -83,6 +85,25 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 - The clipboard's clear timer also returns to the main thread with `fyne.Do`, because the system
   clipboard may only be used there.
 
+## Item screens
+
+The item page, the credential page and the five forms are put together from four parts:
+
+| Part | File |
+|---|---|
+| Title, folder, URL and notes to read | `item_info.go` |
+| Title, URL, folder and notes to fill in | `item_fields.go` |
+| One credential to fill in, with its type, file slot and Remove | `credential_block.go` |
+| The buttons that stay at the bottom | `bottom_bar.go` |
+
+`details.go` and `form.go` choose the parts and make the one usecase call. `list.go` draws the rows, `selection.go` the bars
+while selecting, `folders.go` the folder menu and its dialogs, `merge.go` the merge dialog.
+
+- `App.clearReadable` hides the one secret that is on screen. Whatever shows a secret calls it first.
+- `App.formChanged` says whether the open form would lose something. Every way out goes through `App.leaveForm`, which asks. A
+  lock does not.
+- Rows of the list are reused, so each update sets the icon, name, spoken name, Copy and target together.
+
 ## The UI kit
 
 The screens follow `specs/001-vault-basics/mockups/requirements.html` and the design tokens in
@@ -91,15 +112,15 @@ entry, the list, the slider and the scroll. Everything else is drawn by `interna
 
 | File | What it holds |
 |---|---|
-| `theme.go` | The colour, spacing, radius and size tokens, the fonts (IBM Plex Sans; Plex Mono Regular and Medium), and the two icons |
+| `theme.go` | The colour, spacing, radius and size tokens, the fonts (IBM Plex Sans; Plex Mono Regular and Medium), and the icons |
 | `layout.go` | Layouts on the spacing tokens: `column`, `row`, `inset`, `capped` (a centred max-width panel), `sized` |
 | `text.go` | `Text`: a line or paragraph in one of the type styles, each line as tall as the style's line height. A wrapping `Text` breaks at spaces; a word wider than the box (a file path, a URL) breaks after `/`, `\` or `-`, and between characters if a piece is still too wide, so it never runs past its box. `NewSecretText` colours digits and symbols |
-| `controls.go` | `Button` (default, key, text, danger and choice styles), `Chip`, `Acknowledge` (the "I understand" box) |
-| `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `KindTile` (the icon of an entry's type), `StrengthMeter`, `EntryRow`, `Modal` and `NewNotice` |
+| `controls.go` | `Button` (default, key, text, danger, choice, row and title styles), `Chip`, `Acknowledge` (the "I understand" box) |
+| `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `KindTile` (the icon of an item's type), `StrengthMeter`, `ItemRow` (an item or one of its credentials), `NewSection` (a line, a head and its action) and `Modal` |
 | `secret_text.go` | `NewSecretEditor` (a masked field of many lines) and `SecretLines` (a revealed text) |
 | `accessibility.go` | The list of what is on screen, for screen readers |
 | `toast.go` | `ClipboardToast`: the countdown ring and "… copied. Clears in N s" |
-| `page.go` | `Page`: the vertical scroll of a screen or of the pane, which the wheel scrolls even over a field |
+| `page.go` | `Page`: the vertical scroll of a screen, a dialog or the pane, which the wheel scrolls even over a field, and which keeps the field in use in view |
 
 Four things in Fyne decide how the kit is built:
 
@@ -107,7 +128,7 @@ Four things in Fyne decide how the kit is built:
   `Acknowledge` return the hand cursor.
 - Fyne caches fonts per theme-override scope, and every `container.NewThemeOverride` is a new
   scope that parses the font files again. The kit uses no override: `Text` draws `canvas.Text`
-  itself, and `Entry` hides the box and border that Fyne's entry draws, so `Input` draws the frame.
+  itself, and `Entry` hides the box and border that Fyne's text field draws, so `Input` draws the frame.
 - The window gives a wheel event to the deepest scrollable object under the pointer, and every
   Fyne entry holds a scroll of its own, so a plain scroll would not move with the pointer over a
   field. `Page` lays a layer over its scroll that takes only the wheel: a multi-line field (Notes)

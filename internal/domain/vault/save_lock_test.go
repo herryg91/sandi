@@ -27,14 +27,14 @@ func TestSaveLock(t *testing.T) {
 			}
 			saved := make(chan error, 1)
 			go func() {
-				_, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "Late"})
+				_, err := v.AddItem(ctx, vault.ItemInput{Title: "Late", Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, Name: "User password"}}})
 				saved <- err
 			}()
 			<-reached
 			if v.State() != vault.StateSaving {
 				t.Errorf("state %s during a save", v.State())
 			}
-			if _, err := v.Summaries(""); err != nil {
+			if _, err := rowsOf(v.ListItems("", nil)); err != nil {
 				t.Errorf("reading during a save: %v", err)
 			}
 			if _, err := v.BeginBackup(ctx, false, false); err == nil {
@@ -54,7 +54,7 @@ func TestSaveLock(t *testing.T) {
 			if allowed != afterAuthorize {
 				t.Errorf("authorized %v", allowed)
 			}
-			if _, err := v.Summaries(""); v.State() != vault.StateLocked || !apperror.Is(err, apperror.VaultLocked) {
+			if _, err := rowsOf(v.ListItems("", nil)); v.State() != vault.StateLocked || !apperror.Is(err, apperror.VaultLocked) {
 				t.Errorf("state %s, entries %v", v.State(), err)
 			}
 		})
@@ -67,7 +67,7 @@ func TestSaveLock_ChangesRunOneAtATime(t *testing.T) {
 	done := make(chan error, 5)
 	for range cap(done) {
 		go func() {
-			_, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "x"})
+			_, err := v.AddItem(ctx, vault.ItemInput{Title: "x", Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, Name: "User password"}}})
 			done <- err
 		}()
 	}
@@ -76,7 +76,7 @@ func TestSaveLock_ChangesRunOneAtATime(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	if got, _ := v.Summaries(""); len(got) != 5 || len(repo.disk.Entries) != 5 {
-		t.Errorf("%d entries in memory, %d on disk", len(got), len(repo.disk.Entries))
+	if got, _ := rowsOf(v.ListItems("", nil)); len(got) != 5 || len(repo.disk.Items) != 5 {
+		t.Errorf("%d entries in memory, %d on disk", len(got), len(repo.disk.Items))
 	}
 }

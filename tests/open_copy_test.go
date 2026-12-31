@@ -5,7 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+
+	"github.com/herryg91/sandi/internal/domain/vault"
+	"github.com/herryg91/sandi/internal/ui"
 )
 
 // Story 2: the next launch opens on the last vault; a wrong password gets the one message;
@@ -83,4 +87,38 @@ func TestWelcome_ShowsSandi(t *testing.T) {
 	if !h.shows("Sandi") {
 		t.Error("Welcome does not show the Sandi wordmark")
 	}
+}
+
+// The notice stays for up to 30 seconds, so it must not cover a button that the user needs next.
+func TestCopy_NoticeLeavesTheButtonsFree(t *testing.T) {
+	bank := login("Alpha", "")
+	bank.Credentials[0].Password = []byte("Demo-1")
+	bank.Credentials = append(bank.Credentials, vault.CredentialInput{Kind: vault.KindText, Name: "PIN", Text: []byte("0000")})
+	h, _ := startWith(t, bank)
+	free := func(where string, names ...string) {
+		t.Helper()
+		var notice fyne.CanvasObject
+		for _, o := range h.objects() {
+			if x, ok := o.(*ui.Text); ok && strings.Contains(x.String(), "Clears in") {
+				notice = o
+			}
+		}
+		if notice == nil {
+			t.Fatalf("%s: no notice", where)
+		}
+		d := fyne.CurrentApp().Driver()
+		bottom := d.AbsolutePositionForObject(notice).Y + notice.Size().Height
+		for _, name := range names {
+			if top := d.AbsolutePositionForObject(h.button(name)).Y; bottom > top {
+				t.Errorf("%s: the notice ends at %.0f, over %q at %.0f", where, bottom, name, top)
+			}
+		}
+	}
+	h.app.Win.Resize(fyne.NewSize(960, 640))
+	h.tap("Show the credentials of Alpha")
+	h.list().Select(1)
+	h.copyPassword()
+	free("page", "Edit credential", "Delete credential", "Add item")
+	h.tap("Edit credential")
+	free("form", "Save", "Cancel")
 }

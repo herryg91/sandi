@@ -10,12 +10,12 @@ import (
 )
 
 func TestUsecasesAreBusinessCases(t *testing.T) {
-	entries, err := os.ReadDir(".")
+	items, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var usecases []string
-	for _, e := range entries {
+	for _, e := range items {
 		if !e.IsDir() {
 			continue
 		}
@@ -29,12 +29,12 @@ func TestUsecasesAreBusinessCases(t *testing.T) {
 		}
 	}
 
-	entries, err = os.ReadDir("../domain")
+	items, err = os.ReadDir("../domain")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var domains []string
-	for _, e := range entries {
+	for _, e := range items {
 		if e.IsDir() {
 			domains = append(domains, e.Name())
 		}

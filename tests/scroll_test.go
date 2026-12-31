@@ -13,7 +13,7 @@ func TestUI_WheelOverFieldScrollsPage(t *testing.T) {
 	h := start(t)
 	h.create()
 	h.app.Win.Resize(fyne.NewSize(800, 420)) // short enough that the form must scroll
-	h.tap("Add entry")
+	h.tap("Add item")
 	title := h.entries()[1] // search, title
 	d := fyne.CurrentApp().Driver()
 	before := d.AbsolutePositionForObject(title)

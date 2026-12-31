@@ -12,7 +12,7 @@ import (
 func TestStory4_Generator(t *testing.T) {
 	h := start(t)
 	h.create()
-	h.tap("Add entry")
+	h.tap("Add item")
 	if h.shows("Generated password") || len(h.buttons("Use password")) != 0 {
 		t.Error("the generator is open before Generate")
 	}
@@ -29,11 +29,12 @@ func TestStory4_Generator(t *testing.T) {
 		t.Error("Use password did not say the password is set")
 	}
 	h.tap("Cancel")
+	h.tap("Discard")
 	if pw.Text != "" {
 		t.Error("Cancel left the generated password in the field")
 	}
 
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Generate")
 	h.copyPassword() // the generator's Copy, the last on screen
 	if got := h.fa.Clipboard().Content(); len(got) != vault.DefaultSettings.Generator.Length {

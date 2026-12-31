@@ -47,7 +47,7 @@ func (b *bridge) tell(a *App) {
 						continue
 					}
 					switch t := s.target.(type) {
-					case *EntryRow:
+					case *ItemRow:
 						t.open()
 					case fyne.Tappable:
 						t.Tapped(&fyne.PointEvent{})

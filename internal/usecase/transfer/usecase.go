@@ -8,12 +8,12 @@ import (
 )
 
 type IUsecase interface {
-	// BeginUpload opens a file selection; editor is 0 for a form's first one, and entry the file entry it edits, or nil.
-	BeginUpload(ctx context.Context, editor uint64, entry *vault.EntryID) (vault.UploadRequest, error)
+	BeginUpload(ctx context.Context, editor, slot uint64, credential *vault.ID) (vault.UploadRequest, error)
+	CloseSlot(editor, slot uint64)
 	// FinishUpload stages the chosen file for the form's Save. context.Canceled means that the answer came too late.
 	FinishUpload(ctx context.Context, id uint64, source vault.Location) (vault.FileDraft, error)
 	// BeginDownload checks the master password again, which it zeroes, and allows one download.
-	BeginDownload(ctx context.Context, id vault.EntryID, master []byte) (vault.DownloadRequest, error)
+	BeginDownload(ctx context.Context, id vault.ID, master []byte) (vault.DownloadRequest, error)
 	// FinishDownload uses the request up. An error means that nothing was written.
 	FinishDownload(ctx context.Context, id uint64, folder vault.Location, name string) (DownloadOutcome, error)
 	// Cancel drops a selection or a download that has not finished; an accepted file stays with its form.

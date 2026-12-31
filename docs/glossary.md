@@ -14,23 +14,24 @@
 | Conflict | The state of a vault whose file changed on another device after it was opened. A save waits until the user picks Reload theirs, Keep mine or Save mine as a copy |
 | Document provider | An Android app that offers files to other apps through the Storage Access Framework: the device's own storage, Dropbox, Google Drive. Sandi saves only to the device's own storage for now |
 | Domain | One business thing with its rules (`vault`, `preference`), behind an `I<Name>` interface |
-| Entry | One thing saved in the vault, with a title and optional notes. Its type is Login (website, username, password), Secret Text or Secret File |
-| Entry type | What an entry holds. It is chosen when the entry is made and never changes after |
-| Format version | The number in the header that says which entries a vault can hold: 1 for logins only, 2 for every type |
+| Item | One app, site or thing saved in the vault: a title, an optional URL, folder and notes, and 1–20 credentials |
+| Credential | A login, secret text or secret file in an item, with its own name. Its type is fixed once saved |
+| Format version | The number in the header that says which payload layout to read: 1 for logins, 2 for typed records, and 3 for items, credentials and folders |
 | Fingerprint | The SHA-256 of the vault file as last opened or saved. A different fingerprint at save time means the file changed elsewhere |
+| Folder | An optional group of items in one vault, with one level. Not a security boundary: one master password opens all |
 | Folder grant | The read and write access to one folder that Android keeps for Sandi across restarts, after the user picks the folder and allows access |
 | Header | The first 80 bytes of the vault file, in plain text: signature, version, key derivation settings, salt, cipher id and nonce |
 | Journal (save) | How Android saves: write `.tmp`, delete `.bak`, rename the vault to `.bak`, rename `.tmp` to the vault. Opening finishes a save that stopped after the third step |
-| Kept copy | `<vault>.pre-v2-<time>.bak`: the version 1 vault that an upgrade leaves next to the new one |
+| Kept copy | `<name>.pre-v3-<date>-<time>.bak`: an exact copy of the version 1 or 2 file kept before its replacement |
 | KDF | Key derivation function; see Argon2id |
 | Last vault | The vault this device opened last. Its location is the only thing Sandi keeps in the device preferences |
-| Lock | Dropping every entry and key from memory and clearing the clipboard; the file on disk is not touched |
+| Lock | Dropping every item and key from memory and clearing the clipboard; the file on disk is not touched |
 | Locked memory | Memory pages the system may not swap to disk (`mlock`, `VirtualLock`). The session key and opened secrets live there |
 | Master password | The one password the user remembers. It is never stored; there is no recovery |
 | Mock-ups | `specs/001-vault-basics/mockups/requirements.html`: every screen as designed. The UI follows it screen by screen |
 | Nonce | A number used once per encryption. The file's nonce is new on every save |
-| Owner | What a sealed secret is bound to: the entry's ID and the field name, or `master`. A sealed value opens only for its owner |
-| Payload | The vault's contents before encryption: settings, then entries, padded to a multiple of 1,024 bytes |
+| Owner | What a sealed secret is bound to: the item ID for notes, the credential ID for its secret fields, or `master` for the master password. A sealed value opens only for its owner |
+| Payload | The vault's contents before encryption: settings and vault records, padded to a multiple of 1,024 bytes |
 | Pending change | During a conflict, the change that waits unsaved, named in the conflict dialog: "Your change: added GitHub" |
 | Process hardening | Settings applied at start so that other programs cannot read Sandi's memory or a core file: not dumpable, no core dumps, and on Windows a restrictive process DACL |
 | Play Protect | Android's built-in app check. At install it warns about an app whose target SDK is more than two versions below the newest Android |
@@ -45,10 +46,10 @@
 | Secure window | An Android window with `FLAG_SECURE`: screenshots and screen recordings are black, and the recent-apps preview is blank |
 | Session key | A random key made at unlock and destroyed at lock. It seals secrets in memory; it is never written anywhere |
 | Signature | The first 8 bytes of every vault file, `SANDI\0\0\0`. A file that does not start with them is not opened |
-| Staged file | A file that was uploaded in a form and is sealed in memory, but not saved with an entry yet |
+| Staged file | A file that was uploaded in a form and is sealed in memory, but not saved with an item yet |
 | Target SDK | The Android version an app says it was built and tested for. Android applies the newer rules (exact alarms, edge-to-edge windows) only to apps that target them. Sandi targets SDK 35 |
 | Third-party notices | `THIRD_PARTY_NOTICES.txt`: the license texts of every module linked into the app, including those in the folders of linked packages, generated by `make notices` |
-| Toast | The note at the bottom of the window after a copy: what was copied and a ring that counts down to the clipboard clear |
-| Type tile | The small icon in front of an entry that shows its type: a key, lines of text or a file |
-| Upgrade | Writing a version 1 vault as version 2, once and only after the user agrees |
-| Vault | One `.sandi` file holding every entry and the vault's settings, encrypted with a key from the master password |
+| Toast | The note after a copy, just above the buttons at the bottom of the window: what was copied and a ring that counts down to the clipboard clear |
+| Type tile | The small icon in front of an item that shows its type: a key, lines of text or a file |
+| Upgrade | Writing version 3 on the first save of an older vault, with the user’s approval |
+| Vault | One `.sandi` file holding every item and the vault's settings, encrypted with a key from the master password |

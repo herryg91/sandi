@@ -28,7 +28,7 @@ func localPath(loc string) (string, bool) {
 }
 
 func (Files) ReadSource(ctx context.Context, loc string, limit int) (string, []byte, error) {
-	unreadable := apperror.New(apperror.EntryFileUnreadable, "")
+	unreadable := apperror.New(apperror.ItemFileUnreadable, "")
 	p, ok := localPath(loc)
 	if !ok {
 		return "", nil, unreadable

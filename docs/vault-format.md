@@ -1,18 +1,20 @@
-# Vault file format, versions 1 and 2
+# Vault file format, versions 1 through 3
 
-The format of a `.sandi` file as Sandi writes and reads it today. Code:
+The format of a `.sandi` file. Code:
 `internal/pkg/cryptobox/header.go` (header, encryption) and
-`internal/domain/vault/repository/vault_repository/codec.go` and `codec_v2.go` (payload). Fixtures:
-`testdata/vault-v1.sandi` and `testdata/vault-v2.sandi`. Diagram of the envelope:
+`internal/domain/vault/repository/vault_repository/codec.go` and `codec_old.go` (payload). Fixtures:
+`testdata/vault-v1.sandi`, `vault-v2.sandi` and `vault-v3.sandi`. Diagram of the envelope:
 [specs/001-vault-basics/diagrams/vault-format.html](../specs/001-vault-basics/diagrams/vault-format.html).
 Why version 2: [spec 003, vault format](../specs/003-add-secret-types/contracts/vault-format.md).
+Why version 3: [spec 004, vault format](../specs/004-folders-and-items/contracts/vault-format.md).
 
 | Version | Holds | Written for |
 |---|---|---|
-| 1 | logins only | a vault that is already version 1, as long as every entry is a login |
-| 2 | logins, secret texts and secret files | every new vault, and a version 1 vault once the user agrees to upgrade it |
+| 1 | logins only | read-only |
+| 2 | one login, secret text or secret file per record | read-only |
+| 3 | items, credentials and folders | new vaults and saves |
 
-The header and the encryption are the same in both. Only the version number and the entries differ.
+All three versions use the same header layout and encryption. The payload follows the format version in the header.
 
 A vault is one file, by convention named `<name>.sandi`. All integers are **big-endian**
 and unsigned unless stated otherwise. The file is an 80-byte plaintext header followed by one
@@ -29,7 +31,7 @@ authenticated ciphertext.
 | Offset | Size | Field | Value | Reader rule |
 |---:|---:|---|---|---|
 | 0 | 8 | signature | `53 41 4E 44 49 00 00 00` (`SANDI\0\0\0`) | different, or file shorter than 8 bytes → `VAULT_NOT_SANDI`; the file is not read further |
-| 8 | 2 | format version | `1` or `2` | greater than 2 → `VAULT_NEWER_VERSION`; 0 → damaged |
+| 8 | 2 | format version | `1`, `2` or `3` | greater than 3 → `VAULT_NEWER_VERSION`; 0 → damaged |
 | 10 | 2 | header length | `80` | must be exactly 80, else damaged |
 | 12 | 1 | KDF id | `1` = Argon2id v1.3 | anything else → damaged |
 | 13 | 4 | Argon2 memory, KiB | `65536` (64 MiB) | 65,536–1,048,576, else damaged |
@@ -68,8 +70,8 @@ ciphertext = XChaCha20-Poly1305.Seal(key, nonce, plaintext = payload, additional
 | 6 | 2 | clipboard clear, seconds | 10–30 |
 | 8 | 2 | generator length | 8–128 |
 | 10 | 1 | generator flags | bit 0 upper, bit 1 lower, bit 2 digits, bit 3 symbols; at least one set; bits 4–7 zero |
-| 11 | 4 | entry count *N* | 0–10,000 |
-| 15 | … | *N* entries | below |
+| 11 | 4 | record count *N* | 0–10,000 |
+| 15 | … | records | layout depends on the version |
 | … | … | padding | zero bytes up to the next multiple of 1,024 bytes; must be all zero |
 
 ### Entry in version 1
@@ -109,7 +111,41 @@ Every entry starts the same way, then the kind says which body follows.
 A secret text is stored exactly as it was entered: line endings, tabs, blank lines and trailing
 spaces included. A secret file stores no path, no source and no type, only its name and its bytes.
 
-### Rules for both versions
+### Item in version 3
+
+A folder count of 2 bytes, 0–100, follows the record count at offset 15. The folders come next, then the items.
+
+| Size | Folder field | Rule |
+|---:|---|---|
+| 16 | ID | random, not all zero; unique among the folders |
+| 2 + n | name | length-prefixed UTF-8; 1–50 characters; unique without regard to case |
+
+| Size | Item field | Rule |
+|---:|---|---|
+| 16 | ID | random; unique among the items |
+| 8 | created at | as in version 1 |
+| 8 | updated at | as in version 1 |
+| 16 | folder | the ID of a folder above, or all zero for no folder |
+| 2 + n | title | length-prefixed UTF-8; 1–200 characters |
+| 4 + n | URL | length-prefixed UTF-8; 0–2,048 characters |
+| 4 + n | notes | length-prefixed UTF-8; 0–10,000 bytes |
+| 1 | credential count | 1–20 |
+| … | credentials | in the user's order |
+
+| Size | Credential field | Rule |
+|---:|---|---|
+| 16 | ID | random; unique among all credentials of the vault |
+| 1 | kind | as in version 2 |
+| 2 + n | name | length-prefixed UTF-8; 0–200 characters; empty stands for the default name of the kind |
+| … | body | as in version 2, but a login has no URL, which belongs to the item |
+
+The reader does not check that a URL is a web address, or that a folder name is one the app would accept today.
+Such rules may change, and the vault must still open.
+
+Reading version 1 or 2 creates one item and one credential per record. They share the old record's ID.
+The item keeps its title, URL, notes and timestamps. The credential keeps its original kind and body.
+
+### Rules for all versions
 
 - A payload that breaks any rule after successful decryption is treated as damaged. That can
   only come from a bug, because the AEAD already proved the bytes came from a writer holding the
@@ -126,15 +162,11 @@ spaces included. A secret file stores no path, no source and no type, only its n
 
 ## Compatibility
 
-- A reader of version *v* opens every version ≤ *v* (Principle V). Every version keeps a fixture in
-  `testdata/` (`vault-v1.sandi`, `vault-v2.sandi`, master password `test-only-not-a-real-password`)
+- A reader of version *v* opens every version ≤ *v* (Principle V). Every released version keeps a fixture in
+  `testdata/` (`vault-v1.sandi`, `vault-v2.sandi`, `vault-v3.sandi`, master password `test-only-not-a-real-password`)
   that must keep opening. The fixtures are frozen: a test pins their SHA-256 and no code writes them.
-- Opening, reloading and backing up never change a version. A login or a settings change on a
-  version 1 vault writes version 1, so an older Sandi still opens it.
-- The first secret text or secret file in a version 1 vault needs version 2. Sandi asks first, keeps
-  the old file as `<name>.pre-v2-<date>-<time>.bak`, and only then replaces the vault
-  ([save](howitwork/save.md#upgrading-a-version-1-vault)).
-- A vault never goes back to version 1, even when its last secret text or file is deleted.
-- Sandi before version 2 answers a version 2 vault with `VAULT_NEWER_VERSION` and changes nothing.
-- Changing any field, algorithm or bound means: a new format version, this document updated, a
-  new fixture, and a migration test (Development Workflow).
+- Opening, reloading and backing up keep the file version. Sandi asks before the first save of
+  a version 1 or 2 vault. Before replacing that file, it keeps its bytes as
+  `<name>.pre-v3-<date>-<time>.bak`. [How upgrades save](howitwork/save.md#upgrading-an-older-vault)
+- Sandi 0.3.0 and earlier answer a version 3 vault with `VAULT_NEWER_VERSION`.
+- A released format change requires a new version, this document updated, a new fixture, and a migration test.

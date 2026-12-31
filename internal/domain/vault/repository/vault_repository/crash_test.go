@@ -23,7 +23,15 @@ func TestHelperSaver(t *testing.T) {
 	if path == "" {
 		t.Skip("helper process only")
 	}
-	repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
+	stage := os.Getenv("SANDI_SAVER_STAGE")
+	store := &faultyStore{before: map[string]func(string) error{}}
+	if stage == "new" || stage == "atomic" {
+		store.before[stage] = func(string) error {
+			os.Exit(91)
+			return nil
+		}
+	}
+	repo := vault_repository.New(store, filestore.Files{})
 	loc := vault.Location(filestore.FileURI(path))
 	v, err := repo.Open(ctx, loc, []byte(master))
 	if err != nil {
@@ -34,10 +42,13 @@ func TestHelperSaver(t *testing.T) {
 		if err := save(repo, withText(t, repo, v)); err != nil {
 			os.Exit(4)
 		}
+		if stage == "published" {
+			os.Exit(91)
+		}
 		return
 	}
 	for gen := 0; ; gen++ {
-		v.Entries = []vault.Entry{{ID: vault.EntryID{1}, Kind: vault.KindLogin, Title: "gen-" + strconv.Itoa(gen), CreatedAt: time.Unix(0, 0), UpdatedAt: time.Unix(0, 0)}}
+		v.Items = []vault.Item{{ID: vault.ID{1}, Title: "gen-" + strconv.Itoa(gen), CreatedAt: time.Unix(0, 0), UpdatedAt: time.Unix(0, 0), Credentials: []vault.Credential{{ID: vault.ID{1}, Kind: vault.KindLogin}}}}
 		if err := save(repo, v); err != nil {
 			os.Exit(4)
 		}
@@ -76,16 +87,16 @@ func TestCrash_InterruptedSaves(t *testing.T) {
 		if err != nil {
 			t.Fatalf("run %d: the vault does not open after a kill: %v", i, err)
 		}
-		if len(v.Entries) != 1 || (v.Entries[0].Title != fixtureSecrets[0] && !strings.HasPrefix(v.Entries[0].Title, "gen-")) {
-			t.Fatalf("run %d: the vault holds a mix: %+v", i, v.Entries)
+		if len(v.Items) != 1 || (v.Items[0].Title != fixtureSecrets[0] && !strings.HasPrefix(v.Items[0].Title, "gen-")) {
+			t.Fatalf("run %d: the vault holds a mix: %+v", i, v.Items)
 		}
 	}
 
-	entries, err := os.ReadDir(dir)
+	items, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range entries {
+	for _, e := range items {
 		name := e.Name()
 		switch {
 		case name == "pwd.sandi", name == "pwd.sandi.bak":
@@ -136,25 +147,60 @@ func TestCrash_InterruptedUpgrades(t *testing.T) {
 		copies := kept(t, path)
 		for _, c := range copies {
 			got := readFile(t, c)
-			if reserved := len(got) == 0 && len(v.Entries) == len(fixtureEntries); !reserved && !bytes.Equal(got, old) {
+			if reserved := len(got) == 0 && len(v.Items) == len(fixtureItems); !reserved && !bytes.Equal(got, old) {
 				t.Fatalf("run %d: the kept copy %s has %d bytes that are not the old vault", i, filepath.Base(c), len(got))
 			}
 		}
-		switch len(v.Entries) {
-		case len(fixtureEntries):
+		switch len(v.Items) {
+		case len(fixtureItems):
 			if !bytes.Equal(readFile(t, path), old) {
 				t.Fatalf("run %d: the old vault changed without an upgrade", i)
 			}
-		case len(fixtureEntries) + 1:
+		case len(fixtureItems) + 1:
 			upgraded++
 			if len(copies) != 1 {
 				t.Fatalf("run %d: upgraded with %d kept copies", i, len(copies))
 			}
 		default:
-			t.Fatalf("run %d: %d entries", i, len(v.Entries))
+			t.Fatalf("run %d: %d entries", i, len(v.Items))
 		}
 	}
 	if upgraded == 0 || upgraded == 60 {
 		t.Errorf("%d of 60 upgrades finished: the kills missed the write", upgraded)
+	}
+}
+
+func TestCrash_UpgradePublicationBoundaries(t *testing.T) {
+	old := readFile(t, fixtureV2Path)
+	for _, c := range []struct {
+		stage   string
+		version uint16
+		copies  int
+	}{{"new", 2, 0}, {"atomic", 2, 1}, {"published", 3, 1}} {
+		t.Run(c.stage, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "old.sandi")
+			if err := os.WriteFile(path, old, 0600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(os.Args[0], "-test.run=^TestHelperSaver$")
+			cmd.Env = append(os.Environ(), "SANDI_SAVER_VAULT="+path, "SANDI_SAVER_UPGRADE=1", "SANDI_SAVER_STAGE="+c.stage)
+			if out, err := cmd.CombinedOutput(); cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 91 {
+				t.Fatalf("helper: %v, %s", err, out)
+			}
+			repo := vault_repository.New(filestore.Desktop{}, filestore.Files{})
+			t.Cleanup(repo.Close)
+			v, err := repo.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(master))
+			want := len(fixtureV2Items)
+			if c.version == 3 {
+				want++
+			}
+			if err != nil || version(t, path) != c.version || len(v.Items) != want {
+				t.Fatalf("interrupted vault: %d items, %v", len(v.Items), err)
+			}
+			copies := kept(t, path)
+			if len(copies) != c.copies || c.copies == 1 && !bytes.Equal(readFile(t, copies[0]), old) {
+				t.Errorf("kept files: %v", copies)
+			}
+		})
 	}
 }

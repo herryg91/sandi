@@ -12,14 +12,21 @@ import (
 func (a *App) Upgrade(req vault.UpgradeRequest, done func(vault.SaveOutcome), failed func(msg string)) {
 	yes := NewButton("Upgrade and save", ButtonKey, nil)
 	cancel := NewButton("Cancel", ButtonDefault, nil)
-	m := NewModal(a.Win,
+	content := []fyne.CanvasObject{
 		NewText(TextDialogTitle, "Upgrade this vault?").Wrap(),
-		NewText(TextBody, "Older versions of Sandi cannot open the updated vault.").Wrap(),
-		NewText(TextMuted, "Sandi keeps a separate encrypted copy of the vault as it is now. That copy still opens in your previous version.").Wrap(),
-		container.New(inset{top: space1}, container.New(row{gap: space3}, yes, cancel)),
-	)
+		NewText(TextMuted, "This version of Sandi saves in a newer vault format. If you cancel, you can still view and copy, but not save changes.").Wrap(),
+	}
+	if removed := a.removedURLs(req); removed != nil {
+		content = append(content, removed)
+	}
+	older := "Older versions of Sandi cannot open the upgraded vault."
+	if req.KeepsCopy {
+		older += " Sandi keeps an encrypted copy of the old vault, with everything in it."
+	}
+	content = append(content, NewText(TextCaption, older).Wrap())
+	content = append(content, dialogBar(yes, cancel))
 	cancel.OnTapped = func() {
-		m.Close()
+		a.closeDialog()
 		_, _ = a.cases.Safekeeping.DecideUpgrade(a.ctx, req.ID, false)
 		failed("")
 	}
@@ -28,14 +35,14 @@ func (a *App) Upgrade(req vault.UpgradeRequest, done func(vault.SaveOutcome), fa
 		a.save(yes, func() (vault.SaveOutcome, error) {
 			return a.cases.Safekeeping.DecideUpgrade(a.ctx, req.ID, true)
 		}, func(out vault.SaveOutcome) {
-			m.Close()
+			a.closeDialog()
 			done(out)
 		}, func(msg string) {
-			m.Close()
+			a.closeDialog()
 			failed(msg)
 		})
 	}
-	a.open(m)
+	a.open(NewModal(a.Win, content...))
 }
 
 // SaveElsewhere tells that the vault cannot be replaced safely where it is, and offers a new vault
@@ -58,6 +65,9 @@ func (a *App) SaveElsewhere(req vault.UpgradeRequest, done func(vault.SaveOutcom
 	for _, t := range texts {
 		content = append(content, NewText(TextMuted, t).Wrap())
 	}
+	if removed := a.removedURLs(req); removed != nil {
+		content = append(content, removed)
+	}
 	choose := NewButton("Save as a copy", ButtonKey, func() {
 		a.VaultFile("Save as a copy", "Save copy", nil, a.name, func(save *Button, _ fyne.ListableURI, _ string, loc vault.Location) {
 			a.save(save, func() (vault.SaveOutcome, error) {
@@ -75,6 +85,19 @@ func (a *App) SaveElsewhere(req vault.UpgradeRequest, done func(vault.SaveOutcom
 		a.closeDialog()
 		decline()
 	})
-	content = append(content, container.New(inset{top: space1}, container.New(row{gap: space3}, choose, cancel)))
+	content = append(content, dialogBar(choose, cancel))
 	a.open(NewModal(a.Win, content...))
+}
+
+// removedURLs lists what the upgrade takes out of the URL fields; nil without any.
+func (a *App) removedURLs(req vault.UpgradeRequest) fyne.CanvasObject {
+	if len(req.RemovedURLs) == 0 {
+		return nil
+	}
+	list := container.New(column{gap: space2})
+	for _, removed := range req.RemovedURLs {
+		list.Add(container.New(column{}, NewText(TextSmall, removed.Text).Wrap(), NewText(TextCaption, removed.Title).Wrap()))
+	}
+	box := container.New(upTo{height: 144}, container.NewVScroll(list))
+	return NewField("Not a web address, removed from the URL field", box)
 }

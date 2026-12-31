@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2/test"
@@ -29,11 +30,11 @@ func (s *unsafeStore) CheckSafe(loc string) error {
 
 func (h *harness) draftText(title, text string) {
 	h.t.Helper()
-	h.tap("Add entry")
+	h.tap("Add item")
 	h.tap("Secret Text")
 	e := h.entries()
 	e[1].SetText(title)
-	e[2].SetText(text)
+	e[3].SetText(text)
 	h.tap("Save")
 }
 
@@ -66,7 +67,7 @@ func TestUpgrade_AskThenKeepOldCopy(t *testing.T) {
 	if !bytes.Equal(readFile(t, path), before) {
 		t.Fatal("Cancel changed the vault")
 	}
-	if e := h.entries(); e[1].Text != "Codes" || e[2].Text != "DEMO-01\n" || h.button("Save").Disabled() {
+	if e := h.entries(); e[1].Text != "Codes" || e[3].Text != "DEMO-01\n" || h.button("Save").Disabled() {
 		t.Fatal("Cancel did not return to the draft")
 	}
 	h.tap("Save")
@@ -74,7 +75,7 @@ func TestUpgrade_AskThenKeepOldCopy(t *testing.T) {
 	h.waitShows("Vault upgraded")
 	h.tap("OK")
 	h.waitShows("Codes")
-	kept, _ := filepath.Glob(filepath.Join(h.home, "Old.sandi.pre-v2-*.bak"))
+	kept, _ := filepath.Glob(filepath.Join(h.home, "Old.sandi.pre-v3-*.bak"))
 	if len(kept) != 1 || !bytes.Equal(readFile(t, kept[0]), before) {
 		t.Fatalf("the old vault was not kept as it was: %v", kept)
 	}
@@ -100,12 +101,19 @@ func TestUpgrade_LockDropsRequest(t *testing.T) {
 	}
 }
 
-// A login on an old vault saves without a question.
-func TestUpgrade_LoginNeedsNone(t *testing.T) {
-	h, _ := startV1(t, filestore.Desktop{})
-	h.add("New login", "sam", "fake-password-1")
-	if h.shows("Upgrade this vault?") {
-		t.Error("a login asked for an upgrade")
+func TestUpgrade_LoginAsks(t *testing.T) {
+	h, path := startV1(t, filestore.Desktop{})
+	h.tap("Add item")
+	h.entries()[1].SetText("New login")
+	h.tap("Save")
+	h.waitShows("Upgrade this vault?")
+	if h.shows("Not a web address") {
+		t.Fatal("the upgrade showed an empty removed URL list")
+	}
+	h.tap("Upgrade and save")
+	h.waitShows("Vault upgraded")
+	if version(readFile(t, path)) != 3 {
+		t.Fatal("a confirmed login save did not upgrade the vault")
 	}
 }
 
@@ -122,14 +130,14 @@ func TestUpgrade_UnsafeStorageSavesElsewhere(t *testing.T) {
 	h.tap("Save as a copy")
 	h.waitShows("File name")
 	h.tap("Cancel")
-	if e := h.entries(); e[2].Text != "DEMO-01" {
+	if e := h.entries(); e[3].Text != "DEMO-01" {
 		t.Fatal("cancelling the folder lost the draft")
 	}
 
 	h.tap("Save")
 	h.copyTo("Old.sandi")
 	h.waitShows("A file with this name already exists")
-	if e := h.entries(); e[2].Text != "DEMO-01" || !bytes.Equal(readFile(t, path), before) {
+	if e := h.entries(); e[3].Text != "DEMO-01" || !bytes.Equal(readFile(t, path), before) {
 		t.Fatal("a failed copy lost the draft or changed the vault")
 	}
 	h.tap("Save")
@@ -150,7 +158,9 @@ func TestUpgrade_UnsafeStorageInConflict(t *testing.T) {
 	store := &unsafeStore{}
 	h, path := startV1(t, store)
 	store.loc = filestore.FileURI(path)
-	changeOnOtherDevice(t, path, "Theirs")
+	if err := os.WriteFile(path, readFile(t, "../testdata/vault-v2.sandi"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	theirs := readFile(t, path)
 	h.draftText("Codes", "DEMO-01")
 	h.waitShows("Unable to upgrade this vault")
@@ -171,7 +181,11 @@ func TestUpgrade_UnsafeStorageInConflict(t *testing.T) {
 // The same version on unsafe storage says nothing about upgrades.
 func TestUpgrade_SameVersionUnsafe(t *testing.T) {
 	store := &unsafeStore{}
-	h, path := startV1(t, store)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	h := startOn(t, test.NewTempApp(t), home, store)
+	path := h.create()
 	store.loc = filestore.FileURI(path)
 	h.tap("Settings")
 	h.entries()[0].SetText("7")
@@ -183,5 +197,125 @@ func TestUpgrade_SameVersionUnsafe(t *testing.T) {
 	h.tap("Cancel")
 	if h.entries()[0].Text != "7" {
 		t.Error("the settings draft was lost")
+	}
+}
+
+func TestUpgrade_RemovedURLAndDraft(t *testing.T) {
+	before := legacyURLSample(t)
+	h, path := startLegacy(t, filestore.Desktop{}, before, "Demo music")
+	h.list().Select(0)
+	h.waitShows("Music app")
+	h.tap("Reveal")
+	h.copyPassword()
+	if h.shows("Upgrade this vault?") || !bytes.Equal(readFile(t, path), before) {
+		t.Fatal("reading or copying changed the vault")
+	}
+	h.tap("Edit")
+	h.entries()[1].SetText("Renamed sample")
+	h.tap("Save")
+	h.waitShows("Upgrade this vault?")
+	h.waitShows("Music app")
+	if !h.speaks("Music app") {
+		t.Errorf("the removed URL is not read out: %v", h.spoken())
+	}
+	h.waitShows("Renamed sample")
+	h.tap("Cancel")
+	if h.entries()[1].Text != "Renamed sample" || h.entries()[2].Text != "Music app" ||
+		!bytes.Equal(readFile(t, path), before) {
+		t.Fatal("declining lost the draft or changed the file")
+	}
+	h.tap("Save")
+	h.waitShows("Music app")
+	h.tap("Upgrade and save")
+	h.waitShows("Vault upgraded")
+	h.tap("OK")
+	old := openCopy(t, path)
+	rows, err := rowsOf(old.ListItems("", nil))
+	if err != nil || len(rows) != 1 || rows[0].URL != "" || rows[0].Title != "Renamed sample" {
+		t.Fatalf("after upgrade: %+v, %v", rows, err)
+	}
+	copies, _ := filepath.Glob(filepath.Join(h.home, "Old.sandi.pre-v3-*.bak"))
+	if len(copies) != 1 || !bytes.Equal(readFile(t, copies[0]), before) {
+		t.Fatal("the previous file was not kept intact")
+	}
+	h.add("Another item", "", "")
+	if h.shows("Upgrade this vault?") {
+		t.Fatal("a v3 vault asked to upgrade")
+	}
+}
+
+// An upgrade beside an open form changes the stored URL: a URL that was not touched in the form is no reason to refuse it.
+func TestUpgrade_BesideAnOpenForm(t *testing.T) {
+	h, path := startLegacy(t, filestore.Desktop{}, legacyURLSample(t), "Demo music")
+	h.list().Select(0)
+	h.tap("Edit")
+	h.entries()[1].SetText("Renamed sample")
+	h.tap("All items")
+	h.tap("New folder")
+	h.entries()[0].SetText("Work")
+	h.tap("Create folder")
+	h.waitShows("Upgrade this vault?")
+	h.tap("Upgrade and save")
+	h.waitShows("Vault upgraded")
+	h.tap("OK")
+	h.tap("Save")
+	rows, err := rowsOf(openCopy(t, path).ListItems("", nil))
+	if err != nil || len(rows) != 1 || rows[0].URL != "" || rows[0].Title != "Renamed sample" {
+		t.Fatalf("after the edit: %+v, %v", rows, err)
+	}
+	h.tap("Edit")
+	h.entries()[2].SetText("https://demo.example")
+	h.tap("Save")
+	if rows, err = rowsOf(openCopy(t, path).ListItems("", nil)); err != nil || rows[0].URL != "https://demo.example" {
+		t.Fatalf("after a new URL: %+v, %v", rows, err)
+	}
+}
+
+func TestUpgrade_InvalidURLKeepsForm(t *testing.T) {
+	h := start(t)
+	h.create()
+	h.tap("Add item")
+	h.entries()[1].SetText("New login")
+	h.entries()[2].SetText("shop.example.com")
+	h.tap("Save")
+	h.waitShows("Start with http:// or https://")
+	if h.entries()[2].Text != "shop.example.com" || h.button("Save").Disabled() {
+		t.Fatal("invalid URL lost the draft")
+	}
+	h.entries()[2].SetText("HTTPS://shop.example.com")
+	h.tap("Save")
+	h.waitShows("New login")
+}
+
+// A merge as the first change of an older vault: its preview, the question and the result say the same (FR-024).
+func TestUpgrade_MergeIsTheFirstSave(t *testing.T) {
+	before := legacyURLSample(t, "Demo radio", "Demo video")
+	h, path := startLegacy(t, filestore.Desktop{}, before, "Demo music")
+	h.tap("Select")
+	h.tap("Select Demo music, Login")
+	h.tap("Select Demo radio, Login")
+	h.tap("Merge")
+	h.waitShows("Added to the notes: Music app")
+	h.tap("Merge items")
+	h.waitShows("Upgrade this vault?")
+	if !h.shows("Demo video") || !bytes.Equal(readFile(t, path), before) {
+		t.Fatal("the question misses the other URL, or the vault changed before the answer")
+	}
+	h.tap("Upgrade and save")
+	h.waitShows("Vault upgraded")
+	h.tap("OK")
+	saved := openCopy(t, path)
+	rows, err := rowsOf(saved.ListItems("", nil))
+	if err != nil || len(rows) != 2 || rows[0].Title != "Demo music" || rows[0].URL != "" || len(rows[0].Credentials) != 2 || rows[1].URL != "" {
+		t.Fatalf("after the merge: %+v, %v", rows, err)
+	}
+	notes, err := saved.Reveal(rows[0].ID, vault.SecretNotes)
+	if err != nil || strings.Count(string(notes), "Music app") != 2 {
+		t.Fatalf("notes %q, %v", notes, err)
+	}
+	for _, c := range rows[0].Credentials {
+		if pw, err := saved.Reveal(c.ID, vault.SecretPassword); err != nil || string(pw) != "example-password" {
+			t.Errorf("%s: password %q, %v", c.Name, pw, err)
+		}
 	}
 }

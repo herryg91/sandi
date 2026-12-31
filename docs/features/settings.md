@@ -22,4 +22,4 @@ Choose **Settings** in the top bar. The page first shows **Vault file**: where t
 as a whole path (on Android as a file manager shows it). Type the minutes and seconds into their fields, set the
 generator's length and switch its character types on or off, then choose **Save**. A new value
 applies at once. A value out of range is refused with its range, and nothing is saved.
-**Cancel** goes back to the entry list.
+**Cancel** goes back to the item list.

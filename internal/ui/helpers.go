@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/mobile"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/pkg/apperror"
@@ -84,9 +85,7 @@ func (a *App) versionText() *Text {
 	return NewText(TextCaption, "Version "+a.cases.Version).Center()
 }
 
-// wipe clears the secrets of the screen being left and closes its dialog (S1, S3, S4, S5). A form
-// left this way is not unsaved work: blanking its fields fires their OnChanged, which marks the
-// form dirty, so dirty is cleared after. locked reads dirty before it calls wipe.
+// wipe clears the previous screen's secrets and closes its dialog.
 func (a *App) wipe() {
 	if a.cancelBackupScreen != nil {
 		a.cancelBackupScreen()
@@ -110,7 +109,9 @@ func (a *App) wipe() {
 		s.Wipe()
 	}
 	a.secrets = nil
-	a.dirty = false
+	a.formChanged, a.formSaves = nil, false
+	a.back, a.backLabel, a.fromItem = nil, "", false
+	a.clearReadable()
 	clear(a.generated)
 	a.generated = nil
 	a.closeDialog()
@@ -124,9 +125,11 @@ func (a *App) wipe() {
 func (a *App) locked() {
 	a.session++
 	a.interrupted = a.interrupted || a.saves > 0
-	a.discarded = a.discarded || a.dirty || a.unsaved
-	a.saves, a.dirty, a.unsaved = 0, false, false
-	a.entries, a.list, a.rows, a.pane, a.shown = nil, nil, nil, nil, nil
+	a.discarded = a.discarded || a.formChanged != nil && a.formChanged() || a.unsaved
+	a.saves, a.unsaved = 0, false
+	a.listing, a.query, a.folder = vault.Listing{}, "", nil
+	a.list, a.listRows, a.rows, a.expanded, a.selection = nil, nil, nil, nil, nil
+	a.pane, a.shown, a.shownCredential = nil, nil, nil
 	a.toast.Hide()
 	a.Unlock()
 }
@@ -153,7 +156,7 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 				// The user left the screen meanwhile: the result must not take them back.
 				done = func(vault.SaveOutcome) {
 					if a.list != nil {
-						a.search.OnChanged(a.search.Text)
+						a.reload()
 					}
 				}
 				failed = func(msg string) {
@@ -169,12 +172,9 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 				a.SaveElsewhere(*out.Upgrade, done, failed)
 			case err == nil || out.Retained:
 				a.unsaved = out.Retained
-				// On another screen, dirty is about that screen's own work.
-				if a.screen == screen {
-					a.dirty = false
-				}
 				if out.Moved != "" {
 					a.loc, a.name = out.Moved, fileName(out.Moved)
+					a.Win.SetTitle("Sandi — " + a.name)
 				}
 				done(out)
 				switch {
@@ -186,7 +186,9 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 					a.notify("Vault upgraded", "The vault from before is kept, encrypted, as "+shortPath(out.Kept)+". Older versions of Sandi can open that copy only.")
 				}
 			case apperror.Is(err, apperror.VaultChangedOnDisk):
+				own := a.formSaves && a.screen == screen
 				failed("")
+				a.formSaves = own
 				a.Conflict("")
 			default:
 				failed(message(err))
@@ -225,7 +227,8 @@ func (a *App) closeDialog() {
 
 // notify opens a notice the user must read, such as a save that failed.
 func (a *App) notify(title, msg string) {
-	a.open(NewNotice(a.Win, title, msg))
+	a.open(NewModal(a.Win, NewText(TextDialogTitle, title).Wrap(), NewText(TextMuted, msg).Wrap(),
+		container.New(row{gap: space3}, NewButton("OK", ButtonKey, a.closeDialog))))
 }
 
 // show puts a screen on the window: ground behind it, the screen padding around it, and the
@@ -245,7 +248,7 @@ func (a *App) topBar() fyne.CanvasObject {
 	dot := canvas.NewCircle(tok.key)
 	name := NewText(TextName, a.name).Truncate()
 	vname := container.New(row{gap: space2, grow: name}, container.New(sized{width: 8, height: 8}, dot), name)
-	settings := NewButton("Settings", ButtonText, a.Settings)
+	settings := NewButton("Settings", ButtonText, func() { a.leaveForm(a.Settings) })
 	a.lock = NewButton("Lock", ButtonDefault, a.LockNow)
 	a.lock.Icon, a.lock.said = iconLock, "Lock"
 	a.countdown()
@@ -267,16 +270,106 @@ func (a *App) countdown() {
 }
 
 // showPane puts a view in the detail pane on desktop, or full screen with a way back on the phone.
-func (a *App) showPane(view fyne.CanvasObject) *Page {
+func (a *App) showPane(view fyne.CanvasObject, bar ...fyne.CanvasObject) *Page {
 	scroll := NewPage(container.New(inset{ringRoom, ringRoom, ringRoom, ringRoom}, view))
+	if a.back == nil {
+		a.back, a.backLabel = a.Main, "Items"
+	}
+	bodyWithBar := fyne.CanvasObject(scroll)
+	if len(bar) != 0 {
+		bodyWithBar = container.NewBorder(nil, bar[0], nil, nil, scroll)
+	}
 	if a.mobile || a.pane == nil {
-		back := NewButton("‹ Entries", ButtonText, a.Main)
-		body := container.New(inset{-ringRoom, -ringRoom, -ringRoom, -ringRoom}, scroll)
+		label := []rune(a.backLabel)
+		if len(label) > 24 {
+			label = append(label[:23:23], '…')
+		}
+		back := NewButton("‹ "+string(label), ButtonText, func() { a.leaveForm(a.back) })
+		body := container.New(inset{-ringRoom, -ringRoom, -ringRoom, -ringRoom}, bodyWithBar)
 		a.show(tok.ground, container.New(column{gap: 14, grow: body}, a.topBar(), container.New(row{}, back), body))
 		return scroll
 	}
-	a.pane.Objects = []fyne.CanvasObject{scroll}
+	a.pane.Objects = []fyne.CanvasObject{bodyWithBar}
 	a.pane.Refresh()
 	a.describe()
 	return scroll
+}
+
+// clearReadable hides what can be read on screen, before another secret is shown or the screen goes.
+func (a *App) clearReadable() {
+	if hide := a.hideReadable; hide != nil {
+		a.hideReadable = nil
+		hide()
+	}
+}
+
+// confirmEdit asks before something entered is lost.
+func (a *App) confirmEdit(title, note, action string, confirm func()) {
+	keep := NewButton("Keep editing", ButtonDefault, a.closeDialog)
+	discard := NewButton(action, ButtonDanger, func() { a.closeDialog(); confirm() })
+	a.open(NewModal(a.Win, NewText(TextDialogTitle, title).Wrap(), NewText(TextMuted, note).Wrap(),
+		dialogBar(discard, keep)))
+}
+
+// leaveForm goes on to next, and asks first if the open form would lose something.
+func (a *App) leaveForm(next func()) {
+	if a.formChanged == nil || !a.formChanged() {
+		next()
+		return
+	}
+	a.confirmEdit("Discard changes?", "What you entered is not saved yet.", "Discard", next)
+}
+
+// goBack is Back on Android: it leads where the button at the top does. A dialog waits for one of its own answers.
+func (a *App) goBack() {
+	if a.dialog != nil {
+		return
+	}
+	if a.back != nil {
+		a.leaveForm(a.back)
+		return
+	}
+	if d, ok := fyne.CurrentApp().Driver().(mobile.Driver); ok {
+		d.GoBack()
+	}
+}
+
+// focusButton gives a button the keyboard focus, but not on a phone: there Fyne opens the on-screen keyboard for
+// anything with the focus, and the next tap only closes it again.
+func (a *App) focusButton(b fyne.Focusable) {
+	if !a.mobile {
+		a.Win.Canvas().Focus(b)
+	}
+}
+
+// scrollBox lets the long part of a dialog scroll, so its title and buttons stay on screen.
+func (a *App) scrollBox(content fyne.CanvasObject) fyne.CanvasObject {
+	height := max(144, a.Win.Canvas().Size().Height-300)
+	scroll := container.NewVScroll(container.New(inset{ringRoom, ringRoom, ringRoom, ringRoom}, content))
+	return container.New(inset{-ringRoom, -ringRoom, -ringRoom, -ringRoom}, container.New(upTo{height: height}, scroll))
+}
+
+// credentialName tells credentials with the same name in one item apart by position: "Password, 2 of 3".
+func credentialName(item vault.ItemSummary, c vault.CredentialSummary) string {
+	at, same := 0, 0
+	for _, other := range item.Credentials {
+		if other.Name == c.Name {
+			same++
+			if other.ID == c.ID {
+				at = same
+			}
+		}
+	}
+	if same < 2 {
+		return c.Name
+	}
+	return fmt.Sprintf("%s, %d of %d", c.Name, at, same)
+}
+
+// plural is a number of things: "1 item", "2 items".
+func plural(n int, thing string) string {
+	if n == 1 {
+		return "1 " + thing
+	}
+	return fmt.Sprintf("%d %ss", n, thing)
 }

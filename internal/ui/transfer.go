@@ -69,7 +69,7 @@ func fileSize(n int) string {
 
 // Download takes a plaintext copy of a file out of the vault: warning and master password, folder, name,
 // and only then the write (spec 003 contracts/ui.md "Confirmations"). Every step can stop it.
-func (a *App) Download(id vault.EntryID) {
+func (a *App) Download(id vault.ID) {
 	master := NewPasswordEntry("")
 	a.secrets = append(a.secrets, master)
 	bad := NewText(TextError, "").Wrap()
@@ -187,7 +187,7 @@ func uploadMessage(err error, kept bool) string {
 		return ""
 	case kept:
 		return message(err) + ". Your previous selection is unchanged."
-	case apperror.Is(err, apperror.EntrySecretTooLarge):
+	case apperror.Is(err, apperror.ItemSecretTooLarge):
 		return message(err) + ". Choose a smaller file."
 	}
 	return message(err) + "."

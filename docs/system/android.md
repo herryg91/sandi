@@ -45,7 +45,7 @@ The fyne tool compiles no Java, so `scripts/apk-relink.sh` adds the classes in `
 | Class | What it does |
 |---|---|
 | `BackupProvider` | Serves one encrypted snapshot to the app chosen in Share |
-| `SecureInput` | The hidden field that the keyboard types into: exact text, password mode, no learning, nothing for accessibility services ([sealing](../howitwork/sealing.md#copies-outside-sandis-control)) |
+| `SecureInput` | The hidden field that the keyboard types into: exact text, password mode, no learning, nothing for accessibility services. Tells Fyne when the keyboard comes or goes ([sealing](../howitwork/sealing.md#copies-outside-sandis-control)) |
 | `TransferPicker` | A private activity that opens the system's file or folder picker and holds its one-time access ([files in and out](../howitwork/file-transfer.md)) |
 | `ScreenReader` | One empty view over each thing on screen, for TalkBack ([screen readers](../howitwork/screen-readers.md)) |
 
@@ -116,8 +116,16 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 
 - Tested on the Android 15 emulator only. A test on a physical phone, and the unlock time on a
   mid-range phone (SC-003), are still to do.
-- **Copy of a secret text is off on Android.** On Android 15 the clipboard could not be proven to clear on
-  time while another app is in front ([clipboard](../howitwork/clipboard.md)).
+- **Only a short secret text on one line can be copied on Android.** On Android 15 the clipboard could not be proven
+  to clear on time while another app is in front ([clipboard](../howitwork/clipboard.md)).
+- Fyne reads how much room the keyboard takes only when the layout changes, and from Android 15 on the keyboard changes no layout.
+  `SecureInput` therefore makes Fyne read it again each time the keyboard comes or goes, and `Page` scrolls the field in use into view.
+  It calls Fyne's private method `updateLayout`: check it with every new Fyne version.
+- Fyne gives a field the focus, and so opens the keyboard, when the finger touches it, and gives a movement that starts there to the
+  scroll inside the field. In Sandi a field takes the focus when a tap ends (`Entry.TouchDown`), and `fieldDrag` hands the movement
+  to the page. Notes with more text to show that way scroll first.
+- Fyne opens the on-screen keyboard for anything that has the focus, also a button, and the next tap then only
+  closes the keyboard. So on Android Sandi gives the focus to text fields only (`focusButton` in `internal/ui`).
 - `mNativeHandle` is a non-SDK field. Android 15 allows it at target SDK 35 (the window has
   `FLAG_SECURE` on the emulator); check it on every new Android release and every new target SDK.
 - Target SDK 35 was tested on the Android 15 emulator: icon and name in the launcher, the screens

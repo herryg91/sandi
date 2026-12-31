@@ -4,8 +4,8 @@
 
 **Design** · [Vault Backup](../../specs/002-drive-backup/spec.md)
 
-A backup is a dated copy of the saved encrypted vault. It includes entries
-of every type, files included, and settings. It keeps the format version of the vault, so a backup of a
+A backup is a dated copy of the saved encrypted vault. It includes folders, items
+with all their credentials, files included, and settings. It keeps the format version of the vault, so a backup of a
 vault that was never upgraded opens in the earlier versions too. It uses the password that unlocked the vault when the copy was
 made. Backing up leaves the working file and its automatic previous version
 in place.
@@ -35,8 +35,9 @@ Sandi gives the selected app temporary read access to the encrypted copy.
 Keep sharing destinations private and use a receiver you trust. A receiver
 can keep any bytes it has copied.
 
-The copy that an upgrade keeps next to the vault (`<name>.pre-v2-<time>.bak`) is not a dated backup: it is
-the vault as it was before its first secret text or file. See [Save](../howitwork/save.md).
+A version 3 upgrade that replaces an older file keeps an exact copy named
+`<name>.pre-v3-<date>-<time>.bak`. Dated backups keep the format of the saved vault at the time you create them.
+[How upgrades save](../howitwork/save.md#upgrading-an-older-vault)
 
 ## Use a backup later
 

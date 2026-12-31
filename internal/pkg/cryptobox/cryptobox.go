@@ -12,9 +12,9 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
-// Seal writes a vault file of the given version, with a fresh salt and nonce and a fresh KDF run (research R5).
+// Seal writes a version 3 vault file, with a fresh salt and nonce and a fresh KDF run (research R5).
 func Seal(payload, master []byte, version uint16) ([]byte, error) {
-	if version < VersionLogin || version > VersionTyped {
+	if version != VersionItems {
 		return nil, apperror.New(apperror.VaultNewerVersion, "")
 	}
 	if len(payload) > MaxPayload {

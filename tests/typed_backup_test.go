@@ -67,23 +67,27 @@ func TestTypedBackup_AllTypes(t *testing.T) {
 	}
 
 	v := openCopy(t, copied)
-	list, _ := v.Summaries("")
+	list, _ := rowsOf(v.ListItems("", nil))
 	if len(list) != 3 {
-		t.Fatalf("%d entries in the backup", len(list))
+		t.Fatalf("%d items in the backup", len(list))
 	}
 	out := t.TempDir()
 	for _, e := range list {
-		switch e.Kind {
+		item, err := v.Item(e.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch item.Credentials[0].Kind {
 		case vault.KindLogin:
-			if pw, err := v.Reveal(e.ID, vault.SecretPassword); err != nil || string(pw) != "fake-password-1" || e.Username != "sam@example.com" {
+			if pw, err := v.Reveal(e.Credentials[0].ID, vault.SecretPassword); err != nil || string(pw) != "fake-password-1" || item.Credentials[0].Username != "sam@example.com" {
 				t.Errorf("login: %q, %v", pw, err)
 			}
 		case vault.KindText:
-			if got, err := v.Reveal(e.ID, vault.SecretText); err != nil || string(got) != text {
+			if got, err := v.Reveal(e.Credentials[0].ID, vault.SecretText); err != nil || string(got) != text {
 				t.Errorf("text: %d bytes, %v", len(got), err)
 			}
 		case vault.KindFile:
-			req, err := v.BeginDownload(ctx, e.ID, []byte(master))
+			req, err := v.BeginDownload(ctx, e.Credentials[0].ID, []byte(master))
 			if err != nil || req.Name != "id 演.key" {
 				t.Fatalf("%+v, %v", req, err)
 			}
@@ -95,7 +99,7 @@ func TestTypedBackup_AllTypes(t *testing.T) {
 			}
 		}
 	}
-	if _, err := v.DeleteEntry(ctx, list[0].ID); err != nil {
+	if _, err := v.DeleteItem(ctx, list[0].ID); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(readFile(t, path), saved) {
@@ -103,15 +107,13 @@ func TestTypedBackup_AllTypes(t *testing.T) {
 	}
 }
 
-// A version 1 vault stays one, with its settings and fields, through a login edit, a settings change and a backup.
+// A backup made from version 1 preserves its format, settings and item fields.
 func TestTypedBackup_Version1(t *testing.T) {
 	ctx := context.Background()
 	h, path := startV1(t, filestore.Desktop{})
 	before := openCopy(t, path)
-	was, _ := before.Summaries("")
+	was, _ := rowsOf(before.ListItems("", nil))
 	settings, _ := before.Settings()
-	h.add("New login", "", "")
-	h.waitShows("New login")
 	copied := h.backup()
 	if v := version(readFile(t, copied)); v != 1 {
 		t.Errorf("the backup has version %d", v)
@@ -120,33 +122,33 @@ func TestTypedBackup_Version1(t *testing.T) {
 	if got, _ := after.Settings(); got != settings {
 		t.Errorf("settings %+v, were %+v", got, settings)
 	}
-	now, _ := after.Summaries("")
-	if len(now) != len(was)+1 {
-		t.Fatalf("%d entries, were %d", len(now), len(was))
+	now, _ := rowsOf(after.ListItems("", nil))
+	if len(now) != len(was) {
+		t.Fatalf("%d items, were %d", len(now), len(was))
 	}
 	for _, old := range was {
-		a, _ := before.Entry(old.ID)
-		b, err := after.Entry(old.ID)
-		if err != nil || a.Title != b.Title || a.URL != b.URL || a.Username != b.Username || !a.CreatedAt.Equal(b.CreatedAt) || !a.UpdatedAt.Equal(b.UpdatedAt) {
+		a, _ := before.Item(old.ID)
+		b, err := after.Item(old.ID)
+		if err != nil || a.Title != b.Title || a.URL != b.URL || a.Credentials[0].Username != b.Credentials[0].Username || !a.CreatedAt.Equal(b.CreatedAt) || !a.UpdatedAt.Equal(b.UpdatedAt) {
 			t.Errorf("%q changed: %v", old.Title, err)
 		}
-		for _, field := range []vault.SecretField{vault.SecretPassword, vault.SecretNotes} {
-			x, _ := before.Reveal(old.ID, field)
-			y, _ := after.Reveal(old.ID, field)
+		for field, id := range map[vault.SecretField]vault.ID{vault.SecretPassword: a.Credentials[0].ID, vault.SecretNotes: old.ID} {
+			x, _ := before.Reveal(id, field)
+			y, _ := after.Reveal(id, field)
 			if !bytes.Equal(x, y) {
 				t.Errorf("%q: another %s", old.Title, field)
 			}
 		}
 	}
 	// Changing the copy to a newer version leaves the original at version 1.
-	out, err := after.AddEntry(ctx, vault.EntryInput{Kind: vault.KindText, Title: "Codes", Text: []byte("x")})
+	out, err := after.AddItem(ctx, vault.ItemInput{Title: "Codes", Credentials: []vault.CredentialInput{{Kind: vault.KindText, Text: []byte("x"), Name: "Secret"}}})
 	if err != nil || out.Upgrade == nil {
 		t.Fatalf("%+v, %v", out, err)
 	}
 	if _, err := after.DecideUpgrade(ctx, out.Upgrade.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	if version(readFile(t, copied)) != 2 || version(readFile(t, path)) != 1 {
+	if version(readFile(t, copied)) != 3 || version(readFile(t, path)) != 1 {
 		t.Error("the upgrade of the copy is missing, or reached the original")
 	}
 }
@@ -203,5 +205,45 @@ func TestTypedBackup_NeedsASavedVault(t *testing.T) {
 	store.broken = false
 	if _, err := os.Stat(path); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A backup keeps the folders, an empty one too, and every credential of an item in its order.
+func TestTypedBackup_FoldersAndCredentials(t *testing.T) {
+	h, path := startWith(t, login("Loose", ""), vault.ItemInput{
+		Title: "Demo bank", URL: "https://bank.example.com", Notes: []byte("sample note"), Folder: vault.FolderChoice{Name: "Work"},
+		Credentials: []vault.CredentialInput{
+			{Kind: vault.KindText, Name: "PIN", Text: []byte("1234")},
+			{Kind: vault.KindLogin, Name: "User password", Username: "sam", Password: []byte("fake-password-1")},
+		},
+	})
+	h.tap("All items")
+	h.tap("New folder")
+	h.entries()[0].SetText("Empty")
+	h.tap("Create folder")
+	h.button("Empty")
+	copied := h.backup()
+	if !bytes.Equal(readFile(t, copied), readFile(t, path)) {
+		t.Fatal("the backup is not the saved file")
+	}
+	v := openCopy(t, copied)
+	list, err := v.ListItems("bank", nil)
+	if err != nil || len(list.Folders) != 2 || list.Folders[0].Name != "Empty" || list.Folders[1].Count != 1 || len(list.Rows) != 1 {
+		t.Fatalf("%+v, %v", list, err)
+	}
+	row := list.Rows[0]
+	if row.Folder != list.Folders[1].ID || len(row.Credentials) != 2 || row.Credentials[0].Name != "PIN" {
+		t.Fatalf("%+v", row)
+	}
+	for _, c := range []struct {
+		id    vault.ID
+		field vault.SecretField
+		want  string
+	}{
+		{row.ID, vault.SecretNotes, "sample note"}, {row.Credentials[0].ID, vault.SecretText, "1234"}, {row.Credentials[1].ID, vault.SecretPassword, "fake-password-1"},
+	} {
+		if got, err := v.Reveal(c.id, c.field); err != nil || string(got) != c.want {
+			t.Errorf("%s: %q, %v", c.field, got, err)
+		}
 	}
 }

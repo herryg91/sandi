@@ -9,7 +9,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
-// The sealed master password's owner; entry owners are 16 bytes or longer, so they never collide with it.
+// The sealed master password's owner; item and credential owners are 16 bytes or longer, so they never collide with it.
 var ownerMaster = []byte("master")
 
 type repository struct {

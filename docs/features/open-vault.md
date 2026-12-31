@@ -37,12 +37,11 @@ working file. See [Back up a vault](backup.md).
 
 ## Vaults from earlier versions
 
-A vault made by Sandi 0.2.3 or earlier opens as it is, and opening it changes nothing. It stays readable
-by those versions while it holds only logins. Adding the first secret text or secret file asks to upgrade
-it: see [Entries](entries.md) and [the file format](../vault-format.md).
+Sandi opens version 1 and 2 vaults without changing their bytes. The first save asks to
+upgrade the vault to version 3. Sandi keeps a copy of the older file before it replaces it.
+[How the upgrade works](../howitwork/save.md#upgrading-an-older-vault)
 
-An older Sandi answers "This vault needs a newer version of Sandi" to an upgraded vault, and leaves the
-file alone.
+Sandi 0.3.0 and earlier show “This vault needs a newer version of Sandi” when you open a version 3 vault.
 
 ## Messages
 

@@ -1,37 +1,25 @@
 # Search and copy
 
-**Spec**: [001](../../specs/001-vault-basics/spec.md) Story 2, [003](../../specs/003-add-secret-types/spec.md) · **Screens**: Entry list, Entry details
+**Spec**: [001](../../specs/001-vault-basics/spec.md) Story 1, [004](../../specs/004-folders-and-items/spec.md) Story 1 · **Screen**: Item list
 
 ## Search
 
-Type in the search field above the list ("Search title, website, username"). The list filters as
-you type:
+Type part of a title, URL, username or credential name. With several words, each one must be found somewhere in the item, not
+all in the same place. Case is ignored. Passwords, texts, notes, file names and default credential names, such as
+"User password", are not searched.
 
-- each word you type must appear in the title, the website or the username;
-- case does not matter;
-- passwords, secret texts, notes, and the names and contents of files are never searched;
-- results are sorted by title, then by username.
+- Items are sorted by title. An item is found once, however many of its credentials match.
+- An item opens by itself if the search found one of its credentials. It closes when the search changes.
+- In a [folder](folders.md), **2 more in All items** shows the matches outside it.
 
 ## Copy
 
-- **Copy** on a row of the list copies that entry's password or secret text without opening it.
-- In an entry's details, **Copy** next to the username, the password or the text copies it.
-- A file cannot be copied; it is [downloaded](entries.md#download-a-file).
+- In the list, an item with one credential and each credential of an opened item have a **Copy** button.
+- On a page you can also copy the username of a login.
+- A credential without a password has no Copy. Neither has a file: [download](items.md#download-a-file) it.
 
-A toast at the bottom says what was copied and counts down, with a ring that empties: "Password
-copied. Clears in 30 s". When the time is up, the clipboard is cleared if it still holds that
-value. Locking or quitting clears it at once. How it works:
-[clipboard](../howitwork/clipboard.md).
+A notice names what was copied and counts down until the clipboard is cleared, after 10 to 30 seconds
+([settings](settings.md)). How it works: [clipboard](../howitwork/clipboard.md).
 
-## With a screen reader
-
-Each row is read as its title and type, for example "Mail, Login", and its copy button as "Copy password
-of Mail". See [Screen readers](../howitwork/screen-readers.md).
-
-## Limits
-
-- **On Android a secret text cannot be copied**, and its details say so. Android does not let an app
-  in the background check what is on the clipboard, so Sandi could not clear the text on time without
-  the risk of wiping something the user copied meanwhile. Reveal still shows it.
-- The clear time is 10–30 seconds, set in [settings](settings.md).
-- System clipboard history tools may keep their own copy.
+On Android a Secret Text can be copied if it is one line of at most 1,024 bytes, such as a PIN. Longer ones, such as
+recovery codes, have no Copy, and their page says why. **Reveal** shows them.

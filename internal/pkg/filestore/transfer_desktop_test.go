@@ -37,13 +37,13 @@ func TestFilesReadSource(t *testing.T) {
 		loc  string
 		code apperror.Code
 	}{
-		"over the limit":   {write("big", append(data, 1)), apperror.EntrySecretTooLarge},
-		"empty":            {write("empty", nil), apperror.EntrySecretRequired},
-		"missing":          {FileURI(filepath.Join(dir, "missing")), apperror.EntryFileUnreadable},
-		"folder":           {FileURI(dir), apperror.EntryFileUnreadable},
-		"another computer": {"file://server/share/x", apperror.EntryFileUnreadable},
-		"web address":      {"https://example.com/x", apperror.EntryFileUnreadable},
-		"no location":      {"", apperror.EntryFileUnreadable},
+		"over the limit":   {write("big", append(data, 1)), apperror.ItemSecretTooLarge},
+		"empty":            {write("empty", nil), apperror.ItemSecretRequired},
+		"missing":          {FileURI(filepath.Join(dir, "missing")), apperror.ItemFileUnreadable},
+		"folder":           {FileURI(dir), apperror.ItemFileUnreadable},
+		"another computer": {"file://server/share/x", apperror.ItemFileUnreadable},
+		"web address":      {"https://example.com/x", apperror.ItemFileUnreadable},
+		"no location":      {"", apperror.ItemFileUnreadable},
 	} {
 		if _, got, err := (Files{}).ReadSource(ctx, tc.loc, len(data)); !apperror.Is(err, tc.code) || got != nil {
 			t.Errorf("%s: %d bytes, %v", name, len(got), err)

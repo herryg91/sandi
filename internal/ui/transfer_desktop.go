@@ -23,7 +23,7 @@ func (p filePicker) File(answer func(vault.Location, error)) func() {
 	d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
 		switch {
 		case err != nil:
-			answer("", apperror.New(apperror.EntryFileUnreadable, ""))
+			answer("", apperror.New(apperror.ItemFileUnreadable, ""))
 		case r == nil:
 			answer("", nil)
 		default:

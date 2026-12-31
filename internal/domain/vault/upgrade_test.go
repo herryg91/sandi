@@ -9,7 +9,7 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/apperror"
 )
 
-var textInput = vault.EntryInput{Kind: vault.KindText, Title: "Codes", Text: []byte("fake text")}
+var textInput = vault.ItemInput{Title: "Codes", Credentials: []vault.CredentialInput{{Kind: vault.KindText, Text: []byte("fake text"), Name: "Secret"}}}
 
 // onV1 is an unlocked vault whose file has the older format.
 func onV1(t *testing.T) (vault.IVault, *fakeRepo) {
@@ -21,28 +21,25 @@ func onV1(t *testing.T) (vault.IVault, *fakeRepo) {
 
 func TestUpgrade_AsksOnceThenSaves(t *testing.T) {
 	v, repo := onV1(t)
-	if out, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "L"}); err != nil || out.Upgrade != nil || repo.format != vault.FormatLogin {
-		t.Fatalf("a login on v1: %+v %v", out, err)
-	}
-	out, err := v.AddEntry(ctx, textInput)
-	if err != nil || out.Upgrade == nil || out.Upgrade.Reason != vault.ReasonFormat || out.Upgrade.From != vault.FormatLogin || out.Upgrade.To != vault.FormatTyped {
+	out, err := v.AddItem(ctx, textInput)
+	if err != nil || out.Upgrade == nil || out.Upgrade.Reason != vault.ReasonFormat || out.Upgrade.From != vault.FormatLogin || out.Upgrade.To != vault.FormatItems {
 		t.Fatalf("a text on v1: %+v %v", out, err)
 	}
-	if got, _ := v.Summaries(""); len(repo.saved) != 1 || len(got) != 1 || v.State() != vault.StateUnlocked {
+	if got, _ := rowsOf(v.ListItems("", nil)); len(repo.saved) != 0 || len(got) != 0 || v.State() != vault.StateUnlocked {
 		t.Fatalf("before the decision: %d saves, %d entries, %s", len(repo.saved), len(got), v.State())
 	}
 	id := out.Upgrade.ID
 	out, err = v.DecideUpgrade(ctx, id, true)
-	if err != nil || out.Kept == "" || out.Entry.Title != "Codes" || out.Entry.ID == (vault.EntryID{}) {
+	if err != nil || out.Kept == "" || out.Item.Title != "Codes" || out.Item.ID == (vault.ID{}) {
 		t.Fatalf("approve: %+v %v", out, err)
 	}
-	if got, _ := v.Summaries(""); len(repo.saved) != 2 || len(got) != 2 {
+	if got, _ := rowsOf(v.ListItems("", nil)); len(repo.saved) != 1 || len(got) != 1 {
 		t.Errorf("after the approval: %d saves, %d entries", len(repo.saved), len(got))
 	}
-	if _, err := v.DecideUpgrade(ctx, id, true); !errors.Is(err, context.Canceled) || len(repo.saved) != 2 {
+	if _, err := v.DecideUpgrade(ctx, id, true); !errors.Is(err, context.Canceled) || len(repo.saved) != 1 {
 		t.Errorf("a second approval: %v, %d saves", err, len(repo.saved))
 	}
-	if out, err := v.AddEntry(ctx, textInput); err != nil || out.Upgrade != nil {
+	if out, err := v.AddItem(ctx, textInput); err != nil || out.Upgrade != nil {
 		t.Errorf("the next text asks again: %+v %v", out, err)
 	}
 }
@@ -64,7 +61,7 @@ func TestUpgrade_StaleOrDeclined(t *testing.T) {
 			}
 		},
 		"replaced by a newer request": func(t *testing.T, v vault.IVault, _ uint64) {
-			if out, err := v.AddEntry(ctx, textInput); err != nil || out.Upgrade == nil {
+			if out, err := v.AddItem(ctx, textInput); err != nil || out.Upgrade == nil {
 				t.Fatalf("%+v %v", out, err)
 			}
 		},
@@ -76,7 +73,7 @@ func TestUpgrade_StaleOrDeclined(t *testing.T) {
 		},
 	} {
 		v, repo := onV1(t)
-		out, err := v.AddEntry(ctx, textInput)
+		out, err := v.AddItem(ctx, textInput)
 		if err != nil || out.Upgrade == nil {
 			t.Fatal(err)
 		}
@@ -91,8 +88,8 @@ func TestUpgrade_StaleOrDeclined(t *testing.T) {
 func TestUpgrade_UnsafeStorageOffersCopy(t *testing.T) {
 	v, repo := onV1(t)
 	repo.checkErr = apperror.New(apperror.VaultUnsafeStorage, "")
-	out, err := v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "L"})
-	if err != nil || out.Upgrade == nil || out.Upgrade.Reason != vault.ReasonStorage || out.Upgrade.To != vault.FormatLogin {
+	out, err := v.AddItem(ctx, vault.ItemInput{Title: "L", Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, Name: "User password"}}})
+	if err != nil || out.Upgrade == nil || out.Upgrade.Reason != vault.ReasonStorage || out.Upgrade.To != vault.FormatItems {
 		t.Fatalf("unsafe: %+v %v", out, err)
 	}
 	if _, err := v.DecideUpgrade(ctx, out.Upgrade.ID, true); !errors.Is(err, context.Canceled) {
@@ -110,15 +107,15 @@ func TestUpgrade_UnsafeStorageOffersCopy(t *testing.T) {
 		t.Errorf("backup after a blocked save: %v", err)
 	}
 
-	out, _ = v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "L"})
+	out, _ = v.AddItem(ctx, vault.ItemInput{Title: "L", Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, Name: "User password"}}})
 	repo.saveErr = apperror.New(apperror.VaultExists, "")
 	if _, err := v.SaveAsCopy(ctx, out.Upgrade.ID, "file:///tmp/new.sandi"); !apperror.Is(err, apperror.VaultExists) || v.Location() != was || v.State() != vault.StateUnlocked {
 		t.Errorf("failed copy: %v, location %q, %s", err, v.Location(), v.State())
 	}
 	repo.saveErr = nil
-	out, _ = v.AddEntry(ctx, vault.EntryInput{Kind: vault.KindLogin, Title: "L"})
+	out, _ = v.AddItem(ctx, vault.ItemInput{Title: "L", Credentials: []vault.CredentialInput{{Kind: vault.KindLogin, Name: "User password"}}})
 	done, err := v.SaveAsCopy(ctx, out.Upgrade.ID, "file:///tmp/new.sandi")
-	if err != nil || done.Moved != "file:///tmp/new.sandi" || v.Location() != done.Moved || done.Entry.Title != "L" {
+	if err != nil || done.Moved != "file:///tmp/new.sandi" || v.Location() != done.Moved || done.Item.Title != "L" {
 		t.Errorf("copy: %+v %v, location %q", done, err, v.Location())
 	}
 }
@@ -126,13 +123,13 @@ func TestUpgrade_UnsafeStorageOffersCopy(t *testing.T) {
 // Without its separate copy of the old vault the upgrade stops and offers a copy elsewhere instead.
 func TestUpgrade_BackupFailedOffersCopy(t *testing.T) {
 	v, repo := onV1(t)
-	out, _ := v.AddEntry(ctx, textInput)
+	out, _ := v.AddItem(ctx, textInput)
 	repo.saveErr = apperror.New(apperror.VaultUpgradeBackupFailed, "")
 	again, err := v.DecideUpgrade(ctx, out.Upgrade.ID, true)
 	if err != nil || again.Upgrade == nil || again.Upgrade.Reason != vault.ReasonStorage || again.Upgrade.ID == out.Upgrade.ID {
 		t.Fatalf("%+v %v", again, err)
 	}
-	if got, _ := v.Summaries(""); len(got) != 0 {
+	if got, _ := rowsOf(v.ListItems("", nil)); len(got) != 0 {
 		t.Error("the change was kept although nothing was saved")
 	}
 }
@@ -141,7 +138,7 @@ func TestUpgrade_BackupFailedOffersCopy(t *testing.T) {
 func TestUpgrade_ConflictKeepsAsking(t *testing.T) {
 	v, repo := unlocked(t)
 	repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
-	if _, err := v.AddEntry(ctx, textInput); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+	if _, err := v.AddItem(ctx, textInput); !apperror.Is(err, apperror.VaultChangedOnDisk) {
 		t.Fatal(err)
 	}
 	repo.saveErr = nil
@@ -156,5 +153,60 @@ func TestUpgrade_ConflictKeepsAsking(t *testing.T) {
 	out, _ = v.KeepMine(ctx)
 	if _, err := v.DecideUpgrade(ctx, out.Upgrade.ID, true); err != nil || v.State() != vault.StateUnlocked || len(repo.savedOver) != 1 || v.PendingChange() != "" {
 		t.Errorf("approved: %v, %s, %d saves over", err, v.State(), len(repo.savedOver))
+	}
+}
+
+func TestUpgrade_URLsRemainInTheDraftUntilWriteSucceeds(t *testing.T) {
+	for _, fail := range []apperror.Code{apperror.VaultSaveFailed, apperror.VaultChangedOnDisk} {
+		t.Run(string(fail), func(t *testing.T) {
+			v, repo := onV1(t)
+			removedID, normalizedID := vault.ID{50}, vault.ID{51}
+			repo.disk.Items = []vault.Item{
+				{ID: removedID, Title: "Demo music", URL: "Music app", Credentials: []vault.Credential{{ID: removedID, Kind: vault.KindLogin}}},
+				{ID: normalizedID, Title: "Demo shop", URL: "shop.example.com", Credentials: []vault.Credential{{ID: normalizedID, Kind: vault.KindLogin}}},
+			}
+			if err := v.Open(ctx, v.Location(), []byte(master)); err != nil {
+				t.Fatal(err)
+			}
+			check := func(req *vault.UpgradeRequest) {
+				t.Helper()
+				want := vault.RemovedURL{Title: "Demo music", Text: "Music app"}
+				if req == nil || len(req.RemovedURLs) != 1 || req.RemovedURLs[0] != want {
+					t.Fatalf("upgrade request %+v, want %v", req, want)
+				}
+			}
+			out, err := v.AddItem(ctx, textInput)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check(out.Upgrade)
+			repo.saveErr = apperror.New(fail, "")
+			if _, err := v.DecideUpgrade(ctx, out.Upgrade.ID, true); !apperror.Is(err, fail) {
+				t.Fatalf("save: %v", err)
+			}
+			for id, want := range map[vault.ID]string{removedID: "Music app", normalizedID: "shop.example.com"} {
+				if item, err := v.Item(id); err != nil || item.URL != want {
+					t.Fatalf("the held URL changed: %q (%v)", item.URL, err)
+				}
+			}
+			repo.saveErr = nil
+			if fail == apperror.VaultChangedOnDisk {
+				out, err = v.KeepMine(ctx)
+			} else {
+				out, err = v.UpdateSettings(ctx, vault.DefaultSettings)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			check(out.Upgrade)
+			if _, err := v.DecideUpgrade(ctx, out.Upgrade.ID, true); err != nil {
+				t.Fatal(err)
+			}
+			for id, want := range map[vault.ID]string{removedID: "", normalizedID: "https://shop.example.com"} {
+				if item, err := v.Item(id); err != nil || item.URL != want {
+					t.Fatalf("saved URL: %q, want %q (%v)", item.URL, want, err)
+				}
+			}
+		})
 	}
 }

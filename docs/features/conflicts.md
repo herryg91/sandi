@@ -7,7 +7,8 @@
 When the vault file was changed elsewhere since you opened it (another computer through a synced
 folder, for example), Sandi does not overwrite it. Your change waits, and the dialog **This vault
 was changed on another device** names it, for example "Your change: added GitHub. Nothing has been
-saved yet." It offers three choices, each with a line under it:
+saved yet." A change of many items, such as
+a move, a merge or a deleted folder, waits as one: "moved 12 items to Work". It offers three choices, each with a line under it:
 
 | Choice | Line under it | Result |
 |---|---|---|
@@ -15,10 +16,11 @@ saved yet." It offers three choices, each with a line under it:
 | **Keep mine** | Theirs becomes the backup | Your version is saved over theirs. Their file is kept as `<name>.sandi.bak` |
 | **Save mine as a copy** | The original file is untouched | Your version is saved as `<name> (conflict YYYY-MM-DD HHMM).sandi` next to theirs (the copy keeps the vault's own extension, or none if it has none) and becomes the open vault |
 
-If your change is the vault's first secret text or secret file and their file is still in the older
-format, **Keep mine** first asks **Upgrade this vault?** and keeps their file in a separate copy too
-([save](../howitwork/save.md#upgrading-a-version-1-vault)). **Cancel** there brings the three
-choices back.
+If your open vault or their file is version 1 or 2, **Keep mine** asks **Upgrade this vault?**. It keeps a separate copy when their file is version 1 or 2. **Save mine as a copy** also asks if your open vault was older. **Cancel** returns to the three choices.
+[How upgrades save](../howitwork/save.md#upgrading-an-older-vault)
+
+If the change was a new or renamed folder and a form is open beside the list, the form stays open with what you typed, whatever
+you choose. After **Reload theirs**, saving an edit replaces what the other device changed in the same fields.
 
 If the file changes once more while you decide, Sandi asks again. If the folder cannot replace the
 vault safely, it offers to save your version in another folder.

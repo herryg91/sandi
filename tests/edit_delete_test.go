@@ -20,6 +20,7 @@ func TestStory3_EditAndDelete(t *testing.T) {
 	// search, title, URL, username, password, notes
 	e[1].SetText("Changed")
 	h.tap("Cancel")
+	h.tap("Discard")
 	if h.shows("Changed") || !h.shows("GitHub") {
 		t.Fatal("Cancel kept the edit")
 	}
@@ -44,7 +45,7 @@ func TestStory3_EditAndDelete(t *testing.T) {
 		t.Fatal("cancelling the delete removed the entry")
 	}
 	h.tap("Delete")
-	h.tap("Delete entry")
+	h.tap("Delete")
 	if h.list().Length() != 0 {
 		t.Error("the entry was not deleted")
 	}

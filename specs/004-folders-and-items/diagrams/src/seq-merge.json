@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Merge items without opening secrets",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/004-folders-and-items/diagrams/seq-merge.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screen",
+      "sublabel": "User action"
+    },
+    {
+      "id": "uc",
+      "type": "backend",
+      "label": "Tidy",
+      "sublabel": "One call"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Rules and state"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Sealed session"
+    },
+    {
+      "id": "io",
+      "type": "database",
+      "label": "File",
+      "sublabel": "On this device"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "ui",
+      "to": "uc",
+      "label": "Selected items, one to keep",
+      "y": 180
+    },
+    {
+      "id": "m2",
+      "from": "uc",
+      "to": "v",
+      "label": "Plan the merge",
+      "y": 211
+    },
+    {
+      "id": "m3",
+      "from": "v",
+      "to": "ui",
+      "label": "Resulting credentials",
+      "y": 242,
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "ui",
+      "to": "uc",
+      "label": "Merge items",
+      "y": 273
+    },
+    {
+      "id": "m5",
+      "from": "uc",
+      "to": "v",
+      "label": "Merge",
+      "y": 304
+    },
+    {
+      "id": "m6",
+      "from": "v",
+      "to": "ui",
+      "label": "Over a limit: name it, stop",
+      "y": 335,
+      "variant": "security"
+    },
+    {
+      "id": "m7",
+      "from": "v",
+      "to": "repo",
+      "label": "Open notes, one at a time",
+      "y": 366
+    },
+    {
+      "id": "m8",
+      "from": "repo",
+      "to": "v",
+      "label": "Notes only",
+      "y": 397,
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "v",
+      "to": "repo",
+      "label": "Seal the joined notes",
+      "y": 428
+    },
+    {
+      "id": "m10",
+      "from": "repo",
+      "to": "v",
+      "label": "Sealed for the kept item",
+      "y": 459,
+      "variant": "return"
+    },
+    {
+      "id": "m11",
+      "from": "v",
+      "to": "repo",
+      "label": "Save once, all or nothing",
+      "y": 490,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m12",
+      "from": "repo",
+      "to": "io",
+      "label": "Replace the file",
+      "y": 521,
+      "variant": "emphasis"
+    },
+    {
+      "id": "m13",
+      "from": "io",
+      "to": "repo",
+      "label": "Done or failed",
+      "y": 552,
+      "variant": "return"
+    },
+    {
+      "id": "m14",
+      "from": "repo",
+      "to": "v",
+      "label": "New vault, or none of it",
+      "y": 583,
+      "variant": "return"
+    },
+    {
+      "id": "m15",
+      "from": "v",
+      "to": "ui",
+      "label": "One item, open in the list",
+      "y": 614,
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Credentials",
+      "items": [
+        "They move with their own ID and sealed value. No password, text or file is opened."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Same path for",
+      "items": [
+        "Move to folder and Delete folder: one new vault, one save. An older vault asks to upgrade first."
+      ]
+    }
+  ]
+}

@@ -7,7 +7,8 @@ are in [specs/](../specs/).
 
 - [Create a vault](features/create-vault.md)
 - [Open a vault](features/open-vault.md)
-- [Entries: logins, secret texts and secret files](features/entries.md)
+- [Items and their credentials: add, view, edit, merge](features/items.md)
+- [Folders, and moving many items](features/folders.md)
 - [Search and copy](features/search-and-copy.md)
 - [Password generator](features/generator.md)
 - [Locking](features/locking.md)

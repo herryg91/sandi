@@ -15,8 +15,12 @@ state and its place. The list says that a password is there, never what it is.
 
 | On screen | What is said |
 |---|---|
-| An entry in the list | its title and type: "Mail, Login" |
-| Copy in the list | what it copies: "Copy password of Mail" |
+| An item in the list | its title and type, "Mail, Login", or "Demo bank, 2 credentials" |
+| The arrow of an item | "Show the credentials of Demo bank", or "Hide …" |
+| A credential in the list | its name, type and item: "PIN, Secret Text, Demo bank" |
+| Two credentials with the same name | their place too: "PIN, 1 of 2" |
+| Copy in the list | what it copies: "Copy password of Mail", "Copy PIN of Demo bank" |
+| Reveal and Copy on a page | the credential, "Reveal PIN", or "Reveal password" if the item has only one |
 | A button, a chip, the "I understand" box | its name, then "selected", "on", "checked" or "unavailable" when it applies |
 | A field | its label, then "empty" or what it holds: "Username / ID, edit field, sam" |
 | A field with a secret | "Password, edit field, filled, hidden", never the text or its length |
@@ -25,6 +29,8 @@ state and its place. The list says that a password is there, never what it is.
 | Notes in the details | "Shown on screen", never the text |
 
 - Only what is in view is listed: rows that are scrolled away, and the screen behind a dialog, are not.
+- The focus follows the work in a form: a new credential gets it on its type, **Remove** gives it to the next one, and
+  **Move up** and **Move down** keep it on the moved credential and say its new place.
 - The Lock button is "Lock". Its countdown is left out, or it would be read every second.
 - The list is made again when the screen changes and at least once a second. A lock replaces it with the
   unlock screen's list.

@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Layers for folders, items and credentials",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "specs/004-folders-and-items/diagrams/architecture.html",
+    "legend": {
+      "mode": "hidden"
+    },
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Screens",
+      "sublabel": "List, pages and forms",
+      "row": 1,
+      "col": 0,
+      "icon": "frontend"
+    },
+    {
+      "id": "safe",
+      "type": "backend",
+      "label": "Safekeeping",
+      "sublabel": "Items and credentials",
+      "row": 0,
+      "col": 1,
+      "icon": "key"
+    },
+    {
+      "id": "tidy",
+      "type": "backend",
+      "label": "Tidy",
+      "sublabel": "Folders, move and merge",
+      "row": 1,
+      "col": 1,
+      "icon": "filter",
+      "tag": "NEW"
+    },
+    {
+      "id": "transfer",
+      "type": "backend",
+      "label": "Transfer",
+      "sublabel": "Several files per form",
+      "row": 2,
+      "col": 1,
+      "icon": "sync"
+    },
+    {
+      "id": "clip",
+      "type": "external",
+      "label": "Clipboard",
+      "sublabel": "Short text on Android",
+      "row": 0,
+      "col": 2,
+      "icon": "doc"
+    },
+    {
+      "id": "vault",
+      "type": "security",
+      "label": "Vault domain",
+      "sublabel": "Folder, Item, Credential",
+      "row": 1,
+      "col": 2,
+      "icon": "lock",
+      "tag": "CHANGED"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Vault repository",
+      "sublabel": "Seals and saves",
+      "row": 1,
+      "col": 3,
+      "icon": "server"
+    },
+    {
+      "id": "codec",
+      "type": "backend",
+      "label": "Codec",
+      "sublabel": "Reads v1–v3, writes v3",
+      "row": 0,
+      "col": 3,
+      "icon": "terminal",
+      "tag": "CHANGED"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Vault file",
+      "sublabel": "Atomic save, kept copy",
+      "row": 2,
+      "col": 3,
+      "icon": "database"
+    }
+  ],
+  "connections": [
+    {
+      "from": "ui",
+      "to": "safe",
+      "label": "Use",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ui",
+      "to": "tidy",
+      "label": "Tidy up"
+    },
+    {
+      "from": "ui",
+      "to": "transfer",
+      "label": "Files"
+    },
+    {
+      "from": "safe",
+      "to": "clip",
+      "label": "Copy one secret",
+      "variant": "security"
+    },
+    {
+      "from": "safe",
+      "to": "vault",
+      "label": "One operation",
+      "variant": "emphasis"
+    },
+    {
+      "from": "tidy",
+      "to": "vault",
+      "label": "One operation"
+    },
+    {
+      "from": "transfer",
+      "to": "vault",
+      "label": "Request ID"
+    },
+    {
+      "from": "vault",
+      "to": "repo",
+      "label": "Whole new vault",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repo",
+      "to": "codec",
+      "label": "Encode or read"
+    },
+    {
+      "from": "repo",
+      "to": "store",
+      "label": "Ciphertext",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "What is new",
+      "items": [
+        "The tidy usecase, and Folder, Item and Credential in place of Entry.",
+        "No new domain, repository or dependency."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Unchanged",
+      "items": [
+        "Access, setting and backup, and the encryption, are as in the release before."
+      ]
+    }
+  ]
+}

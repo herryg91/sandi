@@ -9,7 +9,7 @@ import (
 )
 
 // StageFile reads without r.mu, which Lock waits for, and seals only for the session it started in.
-func (r *repository) StageFile(ctx context.Context, entry vault.EntryID, source vault.Location) (vault.StagedFile, error) {
+func (r *repository) StageFile(ctx context.Context, credential vault.ID, source vault.Location) (vault.StagedFile, error) {
 	r.mu.Lock()
 	box := r.box
 	r.mu.Unlock()
@@ -24,13 +24,13 @@ func (r *repository) StageFile(ctx context.Context, entry vault.EntryID, source 
 	leaf := []byte(name)
 	defer clear(leaf)
 	if len(leaf) == 0 || len(data) == 0 || !leafName(leaf) {
-		return vault.StagedFile{}, apperror.New(apperror.EntryFileUnreadable, "")
+		return vault.StagedFile{}, apperror.New(apperror.ItemFileUnreadable, "")
 	}
-	sealedName, err := box.Seal(leaf, append(entry[:], vault.SecretFilename...))
+	sealedName, err := box.Seal(leaf, append(credential[:], vault.SecretFilename...))
 	if err != nil {
 		return vault.StagedFile{}, apperror.New(apperror.VaultLocked, "")
 	}
-	sealedFile, err := box.Seal(data, append(entry[:], vault.SecretFile...))
+	sealedFile, err := box.Seal(data, append(credential[:], vault.SecretFile...))
 	if err != nil {
 		return vault.StagedFile{}, apperror.New(apperror.VaultLocked, "")
 	}

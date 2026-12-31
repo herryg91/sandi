@@ -100,7 +100,7 @@ func ofVault(name, vaultName string) bool {
 // readFile returns the content of a regular file, 1 to limit bytes that did not change while they were
 // read, and closes it.
 func readFile(ctx context.Context, f *os.File, limit int) ([]byte, error) {
-	unreadable := apperror.New(apperror.EntryFileUnreadable, "")
+	unreadable := apperror.New(apperror.ItemFileUnreadable, "")
 	before, err := f.Stat()
 	if err != nil || !before.Mode().IsRegular() {
 		_ = f.Close()
@@ -139,11 +139,11 @@ func readWhole(ctx context.Context, r io.Reader, limit int) ([]byte, error) {
 	case ctx.Err() != nil:
 		err = ctx.Err()
 	case n > limit:
-		err = apperror.New(apperror.EntrySecretTooLarge, "File exceeds the 256 KB limit")
+		err = apperror.New(apperror.ItemSecretTooLarge, "File exceeds the 256 KB limit")
 	case err != io.EOF:
-		err = apperror.New(apperror.EntryFileUnreadable, "")
+		err = apperror.New(apperror.ItemFileUnreadable, "")
 	case n == 0:
-		err = apperror.New(apperror.EntrySecretRequired, "An empty file cannot be saved")
+		err = apperror.New(apperror.ItemSecretRequired, "An empty file cannot be saved")
 	default:
 		return buf[:n], nil
 	}

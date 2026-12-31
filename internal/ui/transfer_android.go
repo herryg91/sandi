@@ -19,13 +19,13 @@ func (a *App) systemPicker() Picker { return filePicker{} }
 func (filePicker) File(answer func(vault.Location, error)) func() {
 	done, err := androidx.PickDocument(false, func(loc string) {
 		if _, ok := saf.ParseDocument(loc); loc != "" && !ok {
-			answer("", apperror.New(apperror.EntryFileUnreadable, "Choose a file from internal storage or an SD card"))
+			answer("", apperror.New(apperror.ItemFileUnreadable, "Choose a file from internal storage or an SD card"))
 			return
 		}
 		answer(vault.Location(loc), nil)
 	})
 	if err != nil {
-		answer("", apperror.New(apperror.EntryFileUnreadable, ""))
+		answer("", apperror.New(apperror.ItemFileUnreadable, ""))
 	}
 	return done
 }

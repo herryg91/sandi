@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -28,11 +29,11 @@ type speaker interface {
 
 func (b *Button) speech() (string, fyne.AccessibleRole) {
 	label := b.AccessibilityLabel()
-	if b.said != "" {
-		label = b.said
-	}
 	if b.Sub != "" {
 		label += ". " + b.Sub
+	}
+	if b.said != "" {
+		label = b.said
 	}
 	if b.Selected {
 		label += ", selected"
@@ -77,8 +78,14 @@ func (in *Input) speech() (string, fyne.AccessibleRole) {
 	}
 }
 
-func (r *EntryRow) speech() (string, fyne.AccessibleRole) {
+func (r *ItemRow) speech() (string, fyne.AccessibleRole) {
 	return r.name, fyne.AccessibleRoleButton
+}
+
+func (a *App) announce(label string) {
+	a.describe()
+	a.spoken = append(a.spoken, Spoken{Label: label, Role: fyne.AccessibleRoleText})
+	a.bridge.tell(a)
 }
 
 func onOff(on bool, yes, no string) string {
@@ -129,22 +136,30 @@ func (a *App) spokenIn(o fyne.CanvasObject, at, pos fyne.Position, view fyne.Siz
 		inside = v.Objects
 	case *Page:
 		inside, pos, view = []fyne.CanvasObject{v.scroll.Content}, at, v.Size()
+	case *container.Scroll:
+		inside, pos, view = []fyne.CanvasObject{v.Content}, at, v.Size()
 	case *Modal:
 		inside = []fyne.CanvasObject{v.body}
 	case *Input:
 		inside = []fyne.CanvasObject{v.trail}
 	case *widget.List:
-		// Rows are used again for other entries. The driver finds a row inside the list only while it is in use.
+		// Rows are used again for other items. The driver finds a row inside the list only while it is in use.
 		d := fyne.CurrentApp().Driver()
 		within := func(o fyne.CanvasObject) fyne.Position {
 			return d.AbsolutePositionForObject(o).Subtract(d.AbsolutePositionForObject(v))
 		}
-		rows := slices.DeleteFunc(slices.Clone(a.rows), func(r *EntryRow) bool {
+		rows := slices.DeleteFunc(slices.Clone(a.rows), func(r *ItemRow) bool {
 			return d.CanvasForObject(r) == nil || within(r).X < 0
 		})
-		slices.SortFunc(rows, func(x, y *EntryRow) int { return cmp.Compare(within(x).Y, within(y).Y) })
+		slices.SortFunc(rows, func(x, y *ItemRow) int { return cmp.Compare(within(x).Y, within(y).Y) })
 		for _, r := range rows {
 			row := a.spokenIn(r, at.Add(within(r)), at, v.Size())
+			if len(row) > 0 && r.pick.Visible() {
+				row = append(row, a.spokenIn(r.pick, d.AbsolutePositionForObject(r.pick), at, v.Size())...)
+			}
+			if len(row) > 0 && r.fold.Visible() {
+				row = append(row, a.spokenIn(r.fold, d.AbsolutePositionForObject(r.fold), at, v.Size())...)
+			}
 			if len(row) > 0 && r.copy.Visible() {
 				row = append(row, a.spokenIn(r.copy, at.Add(within(r.copy)), at, v.Size())...)
 			}

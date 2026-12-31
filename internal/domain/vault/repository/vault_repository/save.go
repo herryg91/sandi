@@ -3,7 +3,6 @@ package vault_repository
 import (
 	"context"
 	"crypto/sha256"
-	"slices"
 	"time"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
@@ -15,17 +14,16 @@ import (
 // maxKeptName leaves room within a 255-byte file name for the date and number of a kept copy and its temporary name.
 const maxKeptName = 200
 
-// CheckSave picks the lowest format that holds v and never goes below the file it replaces (spec 003 vault-format.md).
+// CheckSave plans a version 3 save against the expected file.
 func (r *repository) CheckSave(_ context.Context, v vault.Vault, over bool) (vault.SaveCheck, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.box == nil {
 		return vault.SaveCheck{}, apperror.New(apperror.VaultLocked, "")
 	}
-	check := vault.SaveCheck{Source: r.format, Target: r.format, Fingerprint: r.fingerprint}
-	needed := vault.FormatLogin
-	if slices.ContainsFunc(v.Entries, func(e vault.Entry) bool { return e.Kind != vault.KindLogin }) {
-		needed = vault.FormatTyped
+	check := vault.SaveCheck{Session: r.format, Source: r.format, Target: vault.FormatItems, Fingerprint: r.fingerprint}
+	if _, err := payloadSize(v, uint16(check.Target)); err != nil {
+		return check, err
 	}
 	verified := true
 	if over {
@@ -43,18 +41,14 @@ func (r *repository) CheckSave(_ context.Context, v vault.Vault, over bool) (vau
 			}
 		}
 		// Only a file this session can open may be archived as the old vault and replaced by a newer format.
-		if verified && max(r.format, needed) > check.Source {
-			verified = !check.Missing && r.box.Use(r.master, ownerMaster, func(master []byte) error {
+		if verified && !check.Missing && check.Target > check.Source {
+			verified = r.box.Use(r.master, ownerMaster, func(master []byte) error {
 				return memseal.WithLocked(len(theirs), func(buf []byte) error {
 					_, err := cryptobox.Open(theirs, master, buf)
 					return err
 				})
 			}) == nil
 		}
-	}
-	check.Target = max(r.format, check.Source, needed)
-	if _, err := payloadSize(v, uint16(check.Target)); err != nil {
-		return check, err
 	}
 	if !verified {
 		return check, apperror.New(apperror.VaultUnsafeStorage, "")
@@ -81,12 +75,12 @@ func (r *repository) Save(_ context.Context, op vault.SaveOperation) (vault.Loca
 		return "", context.Canceled
 	}
 	var kept vault.Location
-	if op.Check.Target > op.Check.Source {
+	if !op.Check.Missing && op.Check.Target > op.Check.Source {
 		name := r.store.Name(string(r.loc))
 		if len(name) > maxKeptName {
 			name = "vault"
 		}
-		kept, err = r.writeSibling(name+".pre-v2-"+time.Now().Format("20060102-150405"), "-", ".bak", old)
+		kept, err = r.writeSibling(name+".pre-v3-"+time.Now().Format("20060102-150405"), "-", ".bak", old)
 		if err != nil {
 			return "", apperror.New(apperror.VaultUpgradeBackupFailed, "")
 		}

@@ -37,3 +37,17 @@ func TestUpgrade_LastVaultMovesOnlyOnSuccess(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgrade_ApprovedConflictCopyIsRemembered(t *testing.T) {
+	const original, copy = "file:///tmp/old.sandi", "file:///tmp/copy.sandi"
+	fv := &fakeVault{approvedCopy: copy, upgrade: &vault.UpgradeRequest{ID: 1}}
+	pref := &fakePref{last: original}
+	u := safekeeping.New(fv, pref, &fakeClip{})
+	result, err := u.ResolveConflict(ctx, safekeeping.ConflictSaveCopy)
+	if err != nil || result.Upgrade == nil || pref.last != original {
+		t.Fatalf("asking changed the last vault: %+v %v %q", result, err, pref.last)
+	}
+	if out, err := u.DecideUpgrade(ctx, result.Upgrade.ID, true); err != nil || out.Moved != copy || pref.last != copy {
+		t.Errorf("approved copy: %+v %v %q", out, err, pref.last)
+	}
+}

@@ -51,7 +51,7 @@ func TestBackupSavedCiphertext(t *testing.T) {
 	copyRepo := vault_repository.New(store, filestore.Files{})
 	t.Cleanup(copyRepo.Close)
 	copyVault, err := copyRepo.Open(ctx, target, []byte(master))
-	if err != nil || len(copyVault.Entries) != 1 || copyVault.Entries[0].Title != fixtureSecrets[0] {
+	if err != nil || len(copyVault.Items) != 1 || copyVault.Items[0].Title != fixtureSecrets[0] {
 		t.Fatalf("opening copied vault: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "pwd.sandi"), []byte("changed"), 0600); err != nil {
@@ -109,13 +109,13 @@ func TestBackupLockWhileReading(t *testing.T) {
 
 func BenchmarkBackup(b *testing.B) {
 	for _, fixture := range []struct {
-		name    string
-		entries int
-		notes   int
+		name  string
+		items int
+		notes int
 	}{
 		{"small", 2, 40},
 		{"typical", 250, 160},
-		{"entry-limit", vault.MaxEntries, 153},
+		{"entry-limit", vault.MaxItems, 153},
 		{"near-size-limit", 6500, vault.MaxNotes},
 	} {
 		b.Run(fixture.name, func(b *testing.B) {
@@ -131,18 +131,22 @@ func BenchmarkBackup(b *testing.B) {
 			}
 			note := bytes.Repeat([]byte("x"), fixture.notes)
 			stamp := time.Now().UTC()
-			for i := range fixture.entries {
-				id, err := repo.NewEntryID()
+			for i := range fixture.items {
+				id, err := repo.NewID()
 				if err != nil {
 					b.Fatal(err)
 				}
-				notes, err := repo.Seal(vault.SecretOwner{Entry: id, Field: vault.SecretNotes}, note)
+				notes, err := repo.Seal(vault.SecretOwner{ID: id, Field: vault.SecretNotes}, note)
 				if err != nil {
 					b.Fatal(err)
 				}
-				data.Entries = append(data.Entries, vault.Entry{
-					ID: id, Kind: vault.KindLogin, Title: fmt.Sprintf("Synthetic entry %d", i), Username: "test",
-					Notes: notes, CreatedAt: stamp, UpdatedAt: stamp,
+				data.Items = append(data.Items, vault.Item{
+					ID:          id,
+					Title:       fmt.Sprintf("Synthetic entry %d", i),
+					Notes:       notes,
+					CreatedAt:   stamp,
+					UpdatedAt:   stamp,
+					Credentials: []vault.Credential{{ID: id, Kind: vault.KindLogin, Username: "test"}},
 				})
 			}
 			if err := save(repo, data); err != nil {
@@ -193,27 +197,28 @@ func TestBackupKeepsVersion(t *testing.T) {
 		file    func(t *testing.T) []byte
 	}{
 		"version 1": {cryptobox.VersionLogin, func(t *testing.T) []byte { return readFile(t, fixturePath) }},
-		"all types": {cryptobox.VersionTyped, func(t *testing.T) []byte {
+		"version 2": {cryptobox.VersionTyped, func(t *testing.T) []byte { return readFile(t, fixtureV2Path) }},
+		"all types": {cryptobox.VersionItems, func(t *testing.T) []byte {
 			repo, _, dir := newVault(t)
 			v := vault.Vault{Settings: vault.Settings{AutoLock: 10 * time.Minute, ClipboardClear: 20 * time.Second, Generator: vault.DefaultSettings.Generator}}
 			now := time.Now().UTC()
-			for _, kind := range []vault.EntryKind{vault.KindLogin, vault.KindText, vault.KindFile} {
-				id, _ := repo.NewEntryID()
+			for _, kind := range []vault.CredentialKind{vault.KindLogin, vault.KindText, vault.KindFile} {
+				id, _ := repo.NewID()
 				seal := func(field vault.SecretField, plain string) vault.Secret {
-					s, err := repo.Seal(vault.SecretOwner{Entry: id, Field: field}, []byte(plain))
+					s, err := repo.Seal(vault.SecretOwner{ID: id, Field: field}, []byte(plain))
 					if err != nil {
 						t.Fatal(err)
 					}
 					return s
 				}
-				e := vault.Entry{ID: id, Kind: kind, Title: "Fake", CreatedAt: now, UpdatedAt: now}
+				e := vault.Item{ID: id, Title: "Fake", CreatedAt: now, UpdatedAt: now, Credentials: []vault.Credential{{ID: id, Kind: kind}}}
 				switch kind {
 				case vault.KindText:
-					e.Text = seal(vault.SecretText, "fake\ttext\n")
+					e.Credentials[0].Text = seal(vault.SecretText, "fake\ttext\n")
 				case vault.KindFile:
-					e.FileSize, e.FileName, e.File = 9, seal(vault.SecretFilename, "fake.key"), seal(vault.SecretFile, "fake\x00file")
+					e.Credentials[0].FileSize, e.Credentials[0].FileName, e.Credentials[0].File = 9, seal(vault.SecretFilename, "fake.key"), seal(vault.SecretFile, "fake\x00file")
 				}
-				v.Entries = append(v.Entries, e)
+				v.Items = append(v.Items, e)
 			}
 			if err := save(repo, v); err != nil {
 				t.Fatal(err)
@@ -241,15 +246,15 @@ func TestBackupKeepsVersion(t *testing.T) {
 				t.Fatalf("the backup is not the saved file: %v", err)
 			}
 			other, got := open(t, target)
-			if got.Settings != want.Settings || len(got.Entries) != len(want.Entries) {
-				t.Fatalf("the backup holds %+v and %d entries", got.Settings, len(got.Entries))
+			if got.Settings != want.Settings || len(got.Items) != len(want.Items) {
+				t.Fatalf("the backup holds %+v and %d entries", got.Settings, len(got.Items))
 			}
-			got.Entries = got.Entries[1:]
+			got.Items = got.Items[1:]
 			if err := save(other, got); err != nil {
 				t.Fatal(err)
 			}
 			changed, err := store.Read(string(target), cryptobox.MaxFileSize)
-			if err != nil || binary.BigEndian.Uint16(changed[8:]) != c.version {
+			if err != nil || binary.BigEndian.Uint16(changed[8:]) != cryptobox.VersionItems {
 				t.Errorf("the changed copy has another version: %v", err)
 			}
 			if !bytes.Equal(readFile(t, path), saved) {

@@ -28,18 +28,31 @@ const (
 	MasterPasswordWeak            Code = "MASTER_PASSWORD_WEAK"
 	MasterPasswordMismatch        Code = "MASTER_PASSWORD_MISMATCH"
 	MasterPasswordNotAcknowledged Code = "MASTER_PASSWORD_NOT_ACKNOWLEDGED"
-	EntryTitleRequired            Code = "ENTRY_TITLE_REQUIRED"
-	EntryFieldTooLong             Code = "ENTRY_FIELD_TOO_LONG"
-	EntryNotFound                 Code = "ENTRY_NOT_FOUND"
+	ItemTitleRequired             Code = "ENTRY_TITLE_REQUIRED"
+	ItemFieldTooLong              Code = "ENTRY_FIELD_TOO_LONG"
+	ItemNotFound                  Code = "ENTRY_NOT_FOUND"
 	GeneratorNoCharset            Code = "GENERATOR_NO_CHARSET"
 	GeneratorLengthRange          Code = "GENERATOR_LENGTH_RANGE"
 	SettingsOutOfRange            Code = "SETTINGS_OUT_OF_RANGE"
 	ClipboardUnavailable          Code = "CLIPBOARD_UNAVAILABLE"
 
-	EntryKindInvalid         Code = "ENTRY_KIND_INVALID"
-	EntrySecretRequired      Code = "ENTRY_SECRET_REQUIRED"
-	EntrySecretTooLarge      Code = "ENTRY_SECRET_TOO_LARGE"
-	EntryFileUnreadable      Code = "ENTRY_FILE_UNREADABLE"
+	ItemKindInvalid          Code = "ENTRY_KIND_INVALID"
+	ItemSecretRequired       Code = "ENTRY_SECRET_REQUIRED"
+	ItemSecretTooLarge       Code = "ENTRY_SECRET_TOO_LARGE"
+	ItemFileUnreadable       Code = "ENTRY_FILE_UNREADABLE"
+	FolderNameInvalid        Code = "FOLDER_NAME_INVALID"
+	FolderNameReserved       Code = "FOLDER_NAME_RESERVED"
+	FolderExists             Code = "FOLDER_EXISTS"
+	FolderNotFound           Code = "FOLDER_NOT_FOUND"
+	FolderLimit              Code = "FOLDER_LIMIT"
+	MergeNotesTooLong        Code = "MERGE_NOTES_TOO_LONG"
+	MergeSelectionInvalid    Code = "MERGE_SELECTION_INVALID"
+	CredentialNotFound       Code = "CREDENTIAL_NOT_FOUND"
+	ItemOrderInvalid         Code = "ITEM_ORDER_INVALID"
+	CredentialNameRequired   Code = "CREDENTIAL_NAME_REQUIRED"
+	ItemURLInvalid           Code = "ITEM_URL_INVALID"
+	ItemCredentialsFull      Code = "ITEM_CREDENTIALS_FULL"
+	ItemCredentialRequired   Code = "ITEM_CREDENTIAL_REQUIRED"
 	VaultCapacityExceeded    Code = "VAULT_CAPACITY_EXCEEDED"
 	VaultUnsafeStorage       Code = "VAULT_UNSAFE_STORAGE"
 	VaultUpgradeBackupFailed Code = "VAULT_UPGRADE_BACKUP_FAILED"
@@ -74,19 +87,32 @@ var Messages = map[Code]string{
 	MasterPasswordWeak:            "Master password is too weak",
 	MasterPasswordMismatch:        "Passwords do not match",
 	MasterPasswordNotAcknowledged: "Tick the box to confirm you understand the master password cannot be recovered",
-	EntryTitleRequired:            "Title is required",
-	EntryFieldTooLong:             "A field is too long",
-	EntryNotFound:                 "This entry no longer exists",
+	ItemTitleRequired:             "Title is required",
+	ItemFieldTooLong:              "A field is too long",
+	ItemNotFound:                  "This item no longer exists",
 	GeneratorNoCharset:            "Choose at least one character type",
 	GeneratorLengthRange:          "Length must be between 8 and 128",
 	SettingsOutOfRange:            "A setting is out of range",
 	ClipboardUnavailable:          "Could not use the clipboard",
 
-	EntryKindInvalid:         "This action does not apply to this type of entry",
-	EntrySecretRequired:      "Add the content to save",
-	EntrySecretTooLarge:      "The content is over the size limit",
-	EntryFileUnreadable:      "Could not read the whole file. Choose another file on this device",
-	VaultCapacityExceeded:    "The vault would be larger than 64 MB. Remove or shorten an entry, then save again",
+	ItemKindInvalid:          "This action does not apply to this type of item",
+	ItemSecretRequired:       "Add the content to save",
+	ItemSecretTooLarge:       "The content is over the size limit",
+	ItemFileUnreadable:       "Could not read the whole file. Choose another file on this device",
+	FolderNameInvalid:        "Enter a name of 1 to 50 characters",
+	FolderNameReserved:       "The name is reserved",
+	FolderExists:             "A folder already uses that name",
+	FolderNotFound:           "This folder no longer exists",
+	FolderLimit:              "The vault can hold at most 100 folders",
+	MergeNotesTooLong:        "The joined notes would be too long. Shorten them first.",
+	MergeSelectionInvalid:    "Select at least two items and choose which one to keep",
+	CredentialNotFound:       "This credential no longer exists",
+	ItemOrderInvalid:         "The order must include each credential once",
+	CredentialNameRequired:   "Give the credential a name",
+	ItemURLInvalid:           "Start with http:// or https://, or leave it empty",
+	ItemCredentialsFull:      "An item can hold at most 20 credentials",
+	ItemCredentialRequired:   "An item needs at least one credential",
+	VaultCapacityExceeded:    "The vault would be larger than 64 MB. Remove or shorten an item, then save again",
 	VaultUnsafeStorage:       "This location doesn't support safe vault saves. Your original vault is unchanged. Choose another folder",
 	VaultUpgradeBackupFailed: "Could not keep a copy of the old vault, so it was not upgraded. Your original vault is unchanged",
 	DownloadPasswordInvalid:  "Wrong master password. Nothing was downloaded",
@@ -96,7 +122,7 @@ var Messages = map[Code]string{
 	DownloadUncertain:        "A file may remain. Check the destination before trying again.",
 }
 
-// Error is a user-visible error. Msg never holds a path, an entry title or a secret.
+// Error is a user-visible error. Msg never holds a path, a title or a secret.
 type Error struct {
 	Code Code
 	Msg  string

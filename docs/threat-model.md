@@ -9,15 +9,15 @@ The scenarios and their reasons are in
 tests in a Linux container), **CI** (runs only in the GitHub workflow), **manual** (a step in
 [quickstart.md](../specs/001-vault-basics/quickstart.md)), or **not written** yet.
 
-Test vaults hold fake entries only, with the master password `test-only-not-a-real-password`.
+Test vaults hold fake items only, with the master password `test-only-not-a-real-password`.
 
 ## If the vault file leaks, what does the attacker get?
 
 | They learn | They do not learn |
 |---|---|
-| It is a Sandi vault, and its format version: 2 means that it can hold texts and files, not that it does | Any title, type, site, username, password, note, text, file or file name |
-| The KDF settings (64 MiB, 3 iterations) and this save's salt and nonce | How many entries there are, to within the 1 KiB padding |
-| The file size, rounded to 1 KiB | When entries were made or changed (timestamps are inside the ciphertext) |
+| It is a Sandi vault, and its format version: 3 supports items with several credentials and folders | Any title, credential or folder name, type, URL, username, password, note, text, file or file name |
+| The KDF settings (64 MiB, 3 iterations) and this save's salt and nonce | How many items there are, to within the 1 KiB padding |
+| The file size, rounded to 1 KiB | When items were made or changed (timestamps are inside the ciphertext) |
 
 To read anything, they must guess the master password. The file holds no password hash, so each
 guess costs one full Argon2id run: 64 MiB of memory and a fixed amount of work. The table below
@@ -44,7 +44,7 @@ has already leaked, and that feature is a follow-up anyway.
 | T03 | A password hash or verifier in the header | `TestLeak_HeaderHasNoVerifier` | macOS, Linux |
 | T04 | A wrong guess costs a full key derivation | `TestTamper_SameErrorSameTime`: a wrong password takes at least 90% of the key derivation and decryption of a right one (decoding and sealing, which only follow success, are left out of the comparison) | macOS, Linux |
 | T05 | 1,000 saves of the same content give 1,000 different salts, nonces and ciphertexts | `TestLeak_FreshSaltNoncePerSave` (skipped by `-short`; about 35 s) | macOS |
-| T06 | Vaults with 1 and 3 short entries have the same size | `TestLeak_PaddingHidesCount` | macOS, Linux |
+| T06 | Vaults with 1 and 3 short items have the same size | `TestLeak_PaddingHidesCount` | macOS, Linux |
 | T07 | The writer never writes less than 64 MiB / 3 iterations | `TestLeak_ParamsAtLeastFloor` | macOS, Linux |
 
 ## B. Tampered file: refuse, and say the same thing
@@ -56,7 +56,7 @@ has already leaked, and that feature is a follow-up anyway.
 | T12 | Bytes appended | `TestTamper_Append` | macOS, Linux |
 | T13 | KDF settings lowered in the header | `TestTamper_DowngradeRejectedFast` | macOS, Linux |
 | T14 | KDF settings raised to 4 GiB / 2³² iterations | `TestTamper_ParamBombRejectedFast` | macOS, Linux |
-| T15 | Version set above 2: "needs a newer version", file unchanged. Versions 1 and 2 swapped: refused like any other change | `TestTamper_NewerVersionUntouched`, `TestTamper_VersionSwapped` | macOS, Linux |
+| T15 | A version above 3 gives “needs a newer version” and leaves the file intact. Swapping supported versions fails authentication | `TestTamper_NewerVersionUntouched`, `TestTamper_VersionSwapped` | macOS, Linux |
 | T16 | Header from one vault, ciphertext from another | `TestTamper_Splice` | macOS, Linux |
 | T17 | Wrong password and tampered file: same code, same message, times within 10% | `TestTamper_SameErrorSameTime` | macOS, Linux |
 | T18 | Random bytes into the header and payload decoders | `FuzzDecodeHeader`, `FuzzDecodePayload` | macOS (10 s each in `make test-crypto`) |
@@ -64,7 +64,7 @@ has already leaked, and that feature is a follow-up anyway.
 **T10, as built**: a flipped bit gives "Wrong master password or damaged vault file" everywhere
 except in two places, which give their own message as [vault-format.md](vault-format.md) says:
 the signature bytes ("This file is not a Sandi vault") and the version bytes when the result is
-higher than 1 ("This vault needs a newer version of Sandi"). Neither reveals anything about the
+higher than 3 ("This vault needs a newer version of Sandi"). Neither reveals anything about the
 contents.
 
 **T04 and T17, how they are timed**: the test runs the three cases (right password, wrong
@@ -138,7 +138,7 @@ memory and window-station functions), and `netguard` itself.
 | T71 | Windows: same-user `OpenProcess(PROCESS_VM_READ)` | `TestHarden_WindowsDACL` | CI (Windows) |
 | T72 | macOS release: hardened runtime, no `get-task-allow` | `make mac-check` (checks `build/darwin/entitlements.plist`, then the signed app) | not run: needs a Developer ID to sign (`make mac-app mac-sign SIGN_ID=…`) |
 | T73 | Key pages are locked and excluded from core files (`/proc/self/smaps`) | `TestMemseal_LockedPages` | Linux |
-| T74 | A sealed value moved to another entry or field does not open | `TestMemseal_BoundToOwner` | macOS, Linux |
+| T74 | A sealed value opens only for its item or credential ID and field | `TestMemseal_BoundToOwner` | macOS, Linux |
 | T75 | After a lock, sealed values do not open and the key page is zero | `TestMemseal_DestroyZeroes` | macOS, Linux |
 
 **T71, as tested**: the helper process drops `SeDebugPrivilege` before it calls `OpenProcess`.
@@ -151,7 +151,7 @@ How the in-memory protection works: [sealing](howitwork/sealing.md).
 **T34, as built**: the scan reads every anonymous mapping of a child process (heap, stacks, locked
 pages) that opens the v1 fixture, and then a vault with a text and a file, through the real domain and
 repository. It reveals and downloads everything. Passwords, notes, texts and file contents are never found.
-A file's **name** is not found until the download asks for it, and is a string from then on. Entry **titles** are still found after lock: they are ordinary Go strings while the
+A file's **name** is not found until the download asks for it, and is a string from then on. Item **titles**, and the names of folders and credentials, are still found after lock: they are ordinary Go strings while the
 vault is unlocked, and Go does not clear memory when it frees it. They stay until the memory is
 reused. The test reports this rather than failing.
 
@@ -182,13 +182,16 @@ file on its own, and never leaves a plaintext temporary file.
 
 How it works: [files in and out](howitwork/file-transfer.md).
 
+The first version 3 save of an older vault requires approval. A save that replaces version 1 or 2 keeps an encrypted copy of that file.
+[How upgrades save](howitwork/save.md#upgrading-an-older-vault)
+
 ## Not covered
 
 - A downloaded copy, the original of an uploaded file, and what sync or backup tools keep of them.
 - **Rollback**: someone with write access to the vault's folder can put back an older genuine
   copy. It opens without a warning, and changes made since then are lost ([research R20](../specs/001-vault-basics/research.md), T22).
   Users should protect their cloud account with a strong password and two-factor login.
-- An app that the user allowed to read the screen as an accessibility tool sees titles, websites,
+- An app that the user allowed to read the screen as an accessibility tool sees titles, URLs,
   usernames and file names on screen while the vault is open. It is not told passwords, notes, texts or file contents.
 - Malware running as admin or root, a kernel driver, or a rooted phone: it can read the
   temporary key or record the master password as it is typed ([research R21](../specs/001-vault-basics/research.md)).
@@ -198,4 +201,4 @@ How it works: [files in and out](howitwork/file-transfer.md).
 - Keyloggers: the master password is captured before it reaches Sandi.
 - A master password the user reuses on another site that leaks.
 - Someone who watches the screen while a password is revealed.
-- Entry titles, URLs and usernames left in freed memory after a lock, until it is reused (T34).
+- Item titles, URLs, usernames, and folder and credential names left in freed memory after a lock, until it is reused (T34).
