@@ -120,7 +120,7 @@ entry, the list, the slider and the scroll. Everything else is drawn by `interna
 | `secret_text.go` | `NewSecretEditor` (a masked field of many lines) and `SecretLines` (a revealed text) |
 | `accessibility.go` | The list of what is on screen, for screen readers |
 | `toast.go` | `ClipboardToast`: the countdown ring and "… copied. Clears in N s" |
-| `page.go` | `Page`: the vertical scroll of a screen or of the pane, which the wheel scrolls even over a field |
+| `page.go` | `Page`: the vertical scroll of a screen, a dialog or the pane, which the wheel scrolls even over a field, and which keeps the field in use in view |
 
 Four things in Fyne decide how the kit is built:
 

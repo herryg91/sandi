@@ -9,7 +9,7 @@ import (
 
 // itemFields is the part of a form that belongs to the item: title, URL, folder and notes.
 type itemFields struct {
-	content           *fyne.Container
+	content, urlField *fyne.Container
 	title, url, notes *Entry
 	urlErr            *Text
 	pick              *Button
@@ -51,9 +51,10 @@ func (a *App) newItemFields(start vault.ItemSummary, notes []byte) *itemFields {
 	})
 	f.pick.Tail = iconDown
 	choose(vault.FolderChoice{ID: start.Folder})
+	f.urlField = NewField("URL", NewInput(f.url, nil, nil), f.urlErr)
 	f.content = container.New(column{gap: space4},
 		NewField("Title", NewInput(f.title, nil, nil)),
-		NewField("URL", NewInput(f.url, nil, nil), f.urlErr),
+		f.urlField,
 		NewField("Folder", f.pick),
 		NewField("Notes", NewInput(f.notes, nil, nil)),
 	)

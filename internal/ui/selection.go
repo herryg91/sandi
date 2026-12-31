@@ -16,12 +16,8 @@ func (a *App) refreshBars() {
 	defer a.bar.Refresh()
 	defer a.bottom.Refresh()
 	if a.selection == nil {
-		choice := fyne.CanvasObject(container.New(sized{width: 1, height: 1}))
-		if len(a.listing.Folders) > 0 {
-			folder := a.folderRow(a.folder, a.folderMenu)
-			folder.Tail = iconDown
-			choice = folder
-		}
+		choice := a.folderRow(a.folder, a.folderMenu)
+		choice.Tail = iconDown
 		choose := NewButton("Select", ButtonText, func() {
 			a.leaveForm(func() {
 				a.clearPage()

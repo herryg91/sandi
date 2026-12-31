@@ -95,6 +95,7 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .menu{position:absolute;z-index:3;top:50px;left:0;right:0;padding:6px;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow-pop)}
 .menu button,.pick button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:8px;text-align:left}
 :is(.menu,.pick) button:hover{background:var(--hover)}
+.fold{display:flex}.fold .act{flex:none;width:44px;justify-content:center;color:var(--key-text)}
 .menu [aria-checked=true]{background:var(--key-soft);color:var(--key-text)}
 :is(.menu,.pick) hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .rows{flex:1;overflow-y:auto;margin-inline:-4px;padding-inline:4px}
@@ -238,9 +239,9 @@ const FLOWS=[
   ['Check the URL','A URL is optional. If there is one, it starts with http:// or https://. Save says what is wrong and keeps the form.',()=>{reset(2);S.page=item(6);A.edit();S.draft.w='Online shop app';A.save()}],
   ['Unsaved changes','Leaving a form asks first, but only if something would be lost. An untouched form closes at once.',()=>{reset(2);S.page=item(6);A.edit();S.draft.n='Points expire in June.';S.next=['cancel',''];S.dlg='discard'}]]],
  ['Folders',[
-  ['Choose a folder','The folder choice sits under the search. Create, rename and delete folders here. It is hidden until the first folder exists.',()=>{reset(2);S.f='Work';S.menu=true}],
+  ['Choose a folder','The folder choice sits under the search. Create, rename and delete folders here. Every folder has its own Rename and Delete.',()=>{reset(2);S.f='Work';S.menu=true}],
   ['Move many','Select items and move them to a folder in one save.',()=>{reset(2);S.sel=[4,7]}],
-  ['Delete a folder','Keeping the items is chosen at first. To delete them too, the button says how many.',()=>{reset(2);S.f='Work';S.dlg='delfolder'}]]],
+  ['Delete a folder','Keeping the items is chosen at first. To delete them too, the button says how many.',()=>{reset(2);S.f=S.of='Work';S.dlg='delfolder'}]]],
  ['Older vaults',[
   ['Merge','Two items that belong together become one. Choose whose title, URL and folder stay, and check the result first.',()=>{reset(2);S.sel=[6,7];S.dlg='merge';S.opt=6}],
   ['Upgrade','Asked at the first change you save in a vault from an earlier version. Text in the URL field that is not a web address is listed here and removed.',()=>{reset(1);get(5).w='Music app';get(6).w='shop.example.com';S.page=item(3);S.dlg='upgrade'}]]]
@@ -275,9 +276,9 @@ function listView(phone){
   return `<div class="row ${here&&!onCred?'on':''}"><button data-a="item" data-v="${e.id}" aria-label="${esc(e.t)}, ${n} credentials"><span class="tile">${ic('stack')}</span><span class="name">${esc(e.t)}</span></button><button class="exp" data-a="toggle" data-v="${e.id}" aria-expanded="${ex}" ${say((ex?'Hide':'Show')+' the credentials of '+e.t)}>${n}${ic(ex?'up':'down')}</button></div>`+(ex?e.creds.map((i,x)=>`<div class="row sub ${here&&pg.x===x?'on':''}"><button data-a="cred" data-v="${e.id}:${x}" aria-label="${esc(i.l)}, ${TYPES[i.k]}, ${esc(e.t)}">${ic(ICON[i.k])}<span class="name">${esc(i.l)}</span></button>${copy(e,x)}</div>`).join(''):'')
  }
  const mark=f=>ic(f==='*'?'all':f?'folder':'out')
- const menu=`<div class="menu" role="menu">${['*',...D.folders,''].map(f=>`<button role="menuitemradio" aria-checked="${f===S.f}" data-a="folder" data-v="${esc(f)}">${mark(f)}<span class="name">${esc(folderName(f))}</span><span class="n">${inFolder(f).length}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button>${S.f&&S.f!=='*'?`<button data-a="rename">${ic('pen')}<span class="name">Rename ${esc(S.f)}</span></button><button data-a="ask" data-v="delfolder">${ic('bin')}<span class="name">Delete ${esc(S.f)}</span></button>`:''}</div>`
+ const menu=`<div class="menu" role="menu">${(D.folders.length?['*',...D.folders,'']:['*']).map(f=>`<div class="fold"><button role="menuitemradio" aria-checked="${f===S.f}" data-a="folder" data-v="${esc(f)}">${mark(f)}<span class="name">${esc(folderName(f))}</span><span class="n">${inFolder(f).length}</span></button>${f&&f!=='*'?`<button class="act" data-a="rename" data-v="${esc(f)}" ${say('Rename '+f)}>${ic('pen')}</button><button class="act" data-a="trash" data-v="${esc(f)}" ${say('Delete '+f)}>${ic('bin')}</button>`:''}</div>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`
  return `<div class="side"><label class="in">${ic('search')}<input data-in="q" value="${esc(S.q)}" placeholder="Search" aria-label="Search titles, URLs, credential names and usernames"></label>
- <div class="bar">${sel?`<b class="grow" style="padding-left:8px">${sel.length} selected</b>${btn('selectall','Select all','txt')}${btn('selectend','Cancel','txt')}`:(D.folders.length?`<button class="b cur" data-a="menu" aria-expanded="${S.menu}">${mark(S.f)}<span class="name">${esc(folderName(S.f))}</span><span class="n">${inFolder(S.f).length}</span>${ic('down')}</button>`:'<span class="grow"></span>')+btn('select','Select','txt')+(S.menu?menu:'')}</div>
+ <div class="bar">${sel?`<b class="grow" style="padding-left:8px">${sel.length} selected</b>${btn('selectall','Select all','txt')}${btn('selectend','Cancel','txt')}`:(`<button class="b cur" data-a="menu" aria-expanded="${S.menu}">${mark(S.f)}<span class="name">${esc(folderName(S.f))}</span><span class="n">${inFolder(S.f).length}</span>${ic('down')}</button>`)+btn('select','Select','txt')+(S.menu?menu:'')}</div>
  <div class="rows">${rows.map(row).join('')||`<p class="none">${S.q?'No matching items here':'No items here'}</p>`}${more>0?btn('folder',more+' more in All items','txt','*'):''}</div>
  ${sel?`<div class="bar">${btn('ask','Move to folder','key grow','move',sel.length?'':'disabled')}${btn('ask','Merge','','merge',sel.length>1?'':'disabled')}</div>`:btn('add',ic('plus')+'Add item','key')}</div>`
 }
@@ -342,7 +343,7 @@ function dialog(){
   delcred:()=>box(`Delete “${esc(e.creds[pg.x].l)}”?`,`<p>${esc(e.t)} keeps ${e.creds.length===2?'its other credential':'its other '+(e.creds.length-1)+' credentials'}. This cannot be undone.</p>`,btn('delcred','Delete credential','red')),
   discard(){const[a,v]=S.next,x=parseInt(v)||0,[title,body,yes]=a==='dropcred'?[`Remove credential ${x+1}?`,'What you entered for it is not saved yet.','Remove']:a==='type'?['Change the type?',`What you entered for ${TYPES[S.draft.creds[x].k]} is discarded.`,'Discard and change']:['Discard changes?','What you entered is not saved yet.','Discard']
   return frame(title,`<p>${body}</p>`,[btn('discard',yes,'red'),btn('close','Keep editing')])},
- delfolder(){const n=inFolder(S.f).length;return box(`Delete folder “${esc(S.f)}”?`,n?`<p>It has ${plural(n,'item')}.</p><div role="radiogroup">${opt(0,n>1?'Keep the items':'Keep the item',n>1?'They move to No folder':'It moves to No folder')}${opt(1,n>1?'Delete the items too':'Delete the item too','This cannot be undone')}</div>`:'<p>It is empty.</p>',btn('delfolder',S.opt&&n?`Delete folder and ${plural(n,'item')}`:'Delete folder',S.opt&&n?'red':'key'))},
+ delfolder(){const n=inFolder(S.of).length;return box(`Delete folder “${esc(S.of)}”?`,n?`<p>It has ${plural(n,'item')}.</p><div role="radiogroup">${opt(0,n>1?'Keep the items':'Keep the item',n>1?'They move to No folder':'It moves to No folder')}${opt(1,n>1?'Delete the items too':'Delete the item too','This cannot be undone')}</div>`:'<p>It is empty.</p>',btn('delfolder',S.opt&&n?`Delete folder and ${plural(n,'item')}`:'Delete folder',S.opt&&n?'red':'key'))},
   folder:()=>box(S.ren?'Rename folder':'New folder',input('Folder name','name',S.name)+'<p class="cap" data-err style="color:var(--danger);min-height:19px"></p>',btn('savefolder',S.ren?'Rename':'Create folder','key')),
   move:()=>box(`Move ${plural(S.sel.length,'item')}`,`<div class="pick" style="margin-top:10px">${[...D.folders,''].map(f=>`<button data-a="moveto" data-v="${esc(f)}">${ic(f?'folder':'out')}<span class="name">${esc(folderName(f))}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`),
   merge(){const r=merged();return box(`Merge ${S.sel.length} items`,`<p>Keep the title, URL and folder of</p><div role="radiogroup">${r.all.map(e=>opt(r.m===e?S.opt:e.id,esc(e.t),esc(folderName(e.f)))).join('')}</div><span class="lab">Credentials of the merged item</span><ul class="creds">${r.creds.map(i=>`<li>${ic(ICON[i.k])}<span class="name" style="padding-left:12px">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span></li>`).join('')}</ul>${r.w?`<p class="cap">URL: ${esc(r.w)}</p>`:''}${r.moved.length?`<p class="cap">Added to the notes: ${r.moved.map(esc).join(', ')}</p>`:''}${r.n?'<p class="cap">The notes are joined.</p>':''}`,btn('merge','Merge items','key'))},
@@ -381,7 +382,7 @@ const held=d=>JSON.stringify([d.t.trim(),d.w.trim(),d.f,d.n,d.creds.filter(c=>!c
 const loses=(a,v)=>{if(!S.draft)return false
  if(a==='dropcred')return typed(S.draft.creds[v])
  if(a==='type'){const[x,k]=nums(v),c=S.draft.creds[x];return k!==c.k&&!!(c.u||c.p)}
- return(['cancel','item','cred','add','select'].includes(a)||a==='ask'&&v==='delfolder')&&held(S.draft)!==S.start}
+ return(['cancel','item','cred','add','select','trash'].includes(a))&&held(S.draft)!==S.start}
 const step=n=>{if(S.flow===0)S.step=n}
 const A={
  go(v){go(...nums(v))},
@@ -410,19 +411,19 @@ const A={
   if(S.f!=='*'&&S.f!==d.f)S.f=d.f
   const part=mode==='cred'||mode==='addcred';if(d.creds.length>1)unfold(d.id)
   show(part?credPage(d.id,x):item(d.id));S.toast='Saved';step(mode==='addcred'||mode==='add'?2:S.step)},
- ask(v){S.dlg=v;S.menu=false;S.opt=v==='merge'?merged().all[0].id:0},opt(v){S.opt=+v},close(){S.dlg='';S.ren=false},discard(){const[a,v]=S.next;S.dlg='';if(a==='ask')show(null);A[a](v)},
+ ask(v){S.dlg=v;S.menu=false;S.opt=v==='merge'?merged().all[0].id:0},opt(v){S.opt=+v},close(){S.menu=!S.sel&&!S.draft&&['folder','delfolder'].includes(S.dlg);S.dlg=S.dlg==='folder'&&S.sel?'move':'';S.ren=false},discard(){const[a,v]=S.next;S.dlg='';if(a==='trash')show(null);A[a](v)},
  delitem(){D.items=D.items.filter(e=>e.id!==S.page.id);show(null);S.dlg='';S.toast='Item deleted'},
  delcred(){const{id,x}=S.page;get(id).creds.splice(x,1);show(item(id));S.dlg='';S.toast='Credential deleted'},
  select(){show(null);S.sel=[];S.menu=false},selectend(){S.sel=null},selectall(){S.sel=found().map(e=>e.id)},
  tick(v){v=+v;S.sel=S.sel.includes(v)?S.sel.filter(i=>i!==v):[...S.sel,v]},
  moveto(v){S.sel.forEach(i=>get(i).f=v);S.toast=plural(S.sel.length,'item')+' moved to '+folderName(v);Object.assign(S,{sel:null,dlg:'',f:v})},
  merge(){const r=merged();Object.assign(r.m,{creds:r.creds,w:r.w,n:r.n});D.items=D.items.filter(e=>!r.rest.includes(e));S.sel=null;S.dlg='';unfold(r.m.id);show(item(r.m.id));S.toast='Items merged'},
- newfolder(){Object.assign(S,{dlg:'folder',name:'',ren:false,menu:false})},rename(){Object.assign(S,{dlg:'folder',name:S.f,ren:true,menu:false})},
- savefolder(){const n=S.name.trim(),low=n.toLowerCase(),bad=!n?'Enter a name':n.length>50?'Use at most 50 characters':['all items','no folder'].includes(low)?'This name is reserved':D.folders.some(f=>f.toLowerCase()===low&&!(S.ren&&f===S.f))?'A folder with this name already exists':''
+ newfolder(){Object.assign(S,{dlg:'folder',name:'',ren:false,menu:false})},rename(v){Object.assign(S,{dlg:'folder',name:v,ren:v,menu:false})},trash(v){S.of=v;A.ask('delfolder')},
+ savefolder(){const n=S.name.trim(),low=n.toLowerCase(),bad=!n?'Enter a name':n.length>50?'Use at most 50 characters':['all items','no folder'].includes(low)?'This name is reserved':D.folders.some(f=>f.toLowerCase()===low&&f!==S.ren)?'A folder with this name already exists':''
   if(bad){document.querySelectorAll('[data-err]').forEach(p=>p.textContent=bad);return'stay'}
-  if(S.ren){D.folders=D.folders.map(f=>f===S.f?n:f);D.items.forEach(e=>{if(e.f===S.f)e.f=n});S.f=n}else{D.folders.push(n);if(S.sel)A.moveto(n);else if(S.draft)S.draft.f=n;else S.f=n}
+  if(S.ren){D.folders=D.folders.map(f=>f===S.ren?n:f);D.items.forEach(e=>{if(e.f===S.ren)e.f=n});if(S.f===S.ren)S.f=n;S.menu=true}else{D.folders.push(n);if(S.sel)A.moveto(n);else if(S.draft)S.draft.f=n;else S.f=n}
   D.folders.sort((a,b)=>a.localeCompare(b));S.dlg='';S.ren=false},
- delfolder(){const l=inFolder(S.f);S.toast='Folder deleted'+(l.length?`, ${plural(l.length,'item')} ${S.opt?'deleted':'kept'}`:'');if(S.opt)D.items=D.items.filter(e=>!l.includes(e));else l.forEach(e=>e.f='');D.folders=D.folders.filter(f=>f!==S.f);S.f='*';S.dlg='';show(null)},
+ delfolder(){const l=inFolder(S.of);S.toast='Folder deleted'+(l.length?`, ${plural(l.length,'item')} ${S.opt?'deleted':'kept'}`:'');if(S.opt)D.items=D.items.filter(e=>!l.includes(e));else l.forEach(e=>e.f='');D.folders=D.folders.filter(f=>f!==S.of);if(S.f===S.of)S.f='*';S.dlg='';show(null)},
  upgrade(){notURL().forEach(e=>e.w='');D.items.forEach(e=>{if(e.w&&!isURL(e.w))e.w='https://'+e.w});S.dlg='';S.toast='Vault upgraded. The old copy is kept'}
 }
 const onlyShown=()=>{if(S.sel){const ids=found().map(e=>e.id);S.sel=S.sel.filter(i=>ids.includes(i))}}

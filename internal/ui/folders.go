@@ -38,43 +38,39 @@ func (a *App) folderRow(id *vault.ID, tapped func()) *Button {
 // folderMenu chooses what the list shows, and is where folders are made, renamed and deleted.
 func (a *App) folderMenu() {
 	choices := container.New(column{gap: space1})
-	add := func(id *vault.ID) {
+	choice := func(id *vault.ID) *Button {
 		b := a.folderRow(id, func() {
 			a.closeDialog()
 			a.folder = id
 			a.reload()
 		})
 		b.Selected = id == nil && a.folder == nil || id != nil && a.folder != nil && *id == *a.folder
-		choices.Add(b)
+		return b
 	}
-	add(nil)
-	actions := container.New(column{gap: space1})
-	action := func(text string, icon fyne.Resource, tapped func()) {
-		b := NewButton(text, ButtonRow, tapped)
-		b.Icon = icon
-		actions.Add(b)
-	}
-	action("New folder", theme.ContentAddIcon(), func() { a.editFolder(nil) })
+	choices.Add(choice(nil))
 	for _, f := range a.listing.Folders {
-		add(&f.ID)
-		if a.folder != nil && *a.folder == f.ID {
-			action("Rename "+f.Name, theme.DocumentCreateIcon(), func() { a.editFolder(&f) })
-			action("Delete "+f.Name, theme.DeleteIcon(), func() {
-				a.closeDialog()
-				a.leaveForm(func() {
-					a.clearPage()
-					a.rebuildRows()
-					a.deleteFolder(f, false)
-				})
+		open := choice(&f.ID)
+		rename := NewIconButton(theme.DocumentCreateIcon(), "Rename "+f.Name, func() { a.editFolder(&f) })
+		remove := NewIconButton(theme.DeleteIcon(), "Delete "+f.Name, func() {
+			a.closeDialog()
+			a.leaveForm(func() {
+				a.clearPage()
+				a.rebuildRows()
+				a.deleteFolder(f, false)
 			})
-		}
+		})
+		choices.Add(container.New(row{grow: open}, open, rename, remove))
 	}
-	add(&vault.ID{})
-	a.open(NewModal(a.Win, NewText(TextDialogTitle, "Folders").Wrap(), a.scrollBox(choices), actions,
-		dialogBar(NewButton("Cancel", ButtonDefault, a.closeDialog))))
+	if len(a.listing.Folders) > 0 {
+		choices.Add(choice(&vault.ID{}))
+	}
+	add := NewButton("New folder", ButtonRow, func() { a.editFolder(nil) })
+	add.Icon = theme.ContentAddIcon()
+	a.open(NewModal(a.Win, NewText(TextDialogTitle, "Folders").Wrap(), a.scrollBox(choices), add,
+		dialogBar(NewButton("Close", ButtonDefault, a.closeDialog))))
 }
 
-// editFolder makes a folder, or renames one. An open form stays: this does not leave it.
+// editFolder makes a folder and opens it, or renames one and goes back to the menu. An open form stays: this does not leave it.
 func (a *App) editFolder(folder *vault.FolderSummary) {
 	heading, submit, name := "New folder", "Create folder", ""
 	if folder != nil {
@@ -88,14 +84,20 @@ func (a *App) editFolder(folder *vault.FolderSummary) {
 			return a.cases.Tidy.RenameFolder(a.ctx, folder.ID, name)
 		}, func(out vault.SaveOutcome) {
 			a.closeDialog()
-			a.folder = &out.Folder
+			if folder == nil {
+				a.folder = &out.Folder
+			}
 			a.reload()
+			if folder != nil {
+				a.folderMenu()
+			}
 		}, failed)
-	})
+	}, a.folderMenu)
 }
 
 // nameFolder asks for a name and hands it to use once it is one a folder may have; current is the name it has now.
-func (a *App) nameFolder(heading, submit, current string, use func(b *Button, name string, failed func(string))) {
+// Cancel goes back to the dialog before.
+func (a *App) nameFolder(heading, submit, current string, use func(b *Button, name string, failed func(string)), back func()) {
 	var used []string
 	for _, f := range a.listing.Folders {
 		if f.Name != current {
@@ -104,6 +106,7 @@ func (a *App) nameFolder(heading, submit, current string, use func(b *Button, na
 	}
 	field, errText := NewEntry("Folder name"), NewText(TextError, "").Wrap()
 	field.SetText(current)
+	field.CursorColumn = len([]rune(current))
 	ok := NewButton(submit, ButtonKey, nil)
 	ok.OnTapped = func() {
 		name, err := vault.NormalizeFolderName(field.Text, used)
@@ -115,7 +118,7 @@ func (a *App) nameFolder(heading, submit, current string, use func(b *Button, na
 	}
 	field.OnChanged = func(string) { errText.SetText("") }
 	a.open(NewModal(a.Win, NewText(TextDialogTitle, heading).Wrap(), NewField("Folder name", NewInput(field, nil, nil), errText),
-		dialogBar(ok, NewButton("Cancel", ButtonDefault, a.closeDialog))))
+		dialogBar(ok, NewButton("Cancel", ButtonDefault, back))))
 	a.Win.Canvas().Focus(field)
 }
 
@@ -156,11 +159,13 @@ func (a *App) deleteFolder(f vault.FolderSummary, withItems bool) {
 		a.save(run, func() (vault.SaveOutcome, error) {
 			return a.cases.Tidy.DeleteFolder(a.ctx, f.ID, withItems)
 		}, func(vault.SaveOutcome) {
-			a.folder = nil
+			if a.folder != nil && *a.folder == f.ID {
+				a.folder = nil
+			}
 			a.Main()
 		}, errText.SetText)
 	}
-	a.open(NewModal(a.Win, append(content, errText, dialogBar(run, NewButton("Cancel", ButtonDefault, a.closeDialog)))...))
+	a.open(NewModal(a.Win, append(content, errText, dialogBar(run, NewButton("Cancel", ButtonDefault, a.folderMenu)))...))
 	if chosen != nil {
 		a.focusButton(chosen)
 	}
@@ -183,7 +188,7 @@ func (a *App) chooseFolder(title string, current *vault.FolderChoice, use func(b
 	other := NewButton("New folder", ButtonRow, func() {
 		a.nameFolder("New folder", "Create folder", "", func(b *Button, name string, failed func(string)) {
 			use(b, vault.FolderChoice{Name: name}, failed)
-		})
+		}, func() { a.chooseFolder(title, current, use) })
 	})
 	other.Icon = theme.ContentAddIcon()
 	a.open(NewModal(a.Win, NewText(TextDialogTitle, title).Wrap(), a.scrollBox(choices), other, errText,

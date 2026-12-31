@@ -24,7 +24,9 @@ makes its one usecase call. No screen has its own version of a part. The bottom 
 - One list with three kinds of rows: an item with one credential, an item with several, and a credential.
 - Reused rows get their icon, name, spoken name, Copy and target together, so an action never belongs to the row's previous item.
 - The arrow has its own target of at least 44 units and its own spoken name, `Show the credentials of Demo bank`.
-- The folder choice is hidden without folders. With a search in one folder, `3 more in All items` shows them all.
+- The folder choice is always above the list. In its menu every folder has Rename and Delete at the end of its row. Rename, and Cancel in New folder, Rename and Delete, go back to the dialog before.
+  A folder that is open stays open while another one is changed. With a search in one folder, `3 more in All items` shows them all.
+- The field in use stays in view above a phone's keyboard, on pages and in dialogs. Save with a refused URL leads to that field.
 - After a save the item is visible. If it is in another folder than the open one, the list changes to that folder.
 - Selecting shows only items. A change of search or folder removes from the selection what is no longer shown.
 

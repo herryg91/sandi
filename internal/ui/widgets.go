@@ -109,6 +109,15 @@ func (e *Entry) FocusGained() {
 	if e.frame != nil {
 		e.frame.focused = true
 		e.frame.Refresh()
+		if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil {
+			on := c.Overlays().Top()
+			if on == nil {
+				on = c.Content()
+			}
+			if p := pageOf(on, nil, e.frame); p != nil {
+				p.reveal(e)
+			}
+		}
 	}
 }
 
@@ -623,7 +632,7 @@ type Modal struct {
 func NewModal(win fyne.Window, content ...fyne.CanvasObject) *Modal {
 	panel := dialogSurface.around(container.New(column{gap: space3}, content...))
 	m := &Modal{win: win, body: container.NewStack(canvas.NewRectangle(tok.scrim),
-		container.New(capped{width: dialogWidth + 2*space4, middle: true}, container.New(inset{space4, space4, space4, space4}, panel)))}
+		NewPage(container.New(capped{width: dialogWidth + 2*space4, middle: true}, container.New(inset{space4, space4, space4, space4}, panel))))}
 	m.ExtendBaseWidget(m)
 	return m
 }
@@ -631,7 +640,10 @@ func NewModal(win fyne.Window, content ...fyne.CanvasObject) *Modal {
 func (m *Modal) Open() {
 	c := m.win.Canvas()
 	c.Overlays().Add(m)
-	m.Resize(c.Size())
+	// Not the whole window: a phone's bars and keyboard cover its edges.
+	at, size := c.InteractiveArea()
+	m.Move(at)
+	m.Resize(size)
 }
 
 func (m *Modal) Close() {

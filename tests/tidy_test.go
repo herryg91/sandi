@@ -141,7 +141,7 @@ func TestTidy_DialogsAreSpoken(t *testing.T) {
 			t.Errorf("the folder menu does not say %q: %v", want, h.spoken())
 		}
 	}
-	h.tap("Cancel")
+	h.tap("Close")
 	h.tap("Select")
 	h.tap("Select all")
 	h.tap("Merge")

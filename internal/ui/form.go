@@ -273,6 +273,9 @@ func (a *App) showItemForm(mode formMode, item vault.ItemView, saved *vault.Cred
 			var ok bool
 			input, ok = fields.input()
 			if !ok {
+				a.Win.Canvas().Focus(fields.url)
+				page.ScrollTo(fields.urlField)
+				a.announce(fields.urlErr.String())
 				return
 			}
 		}
@@ -338,6 +341,9 @@ func (a *App) showItemForm(mode formMode, item vault.ItemView, saved *vault.Cred
 			refreshBlocks()
 			validate()
 			errText.SetText(msg)
+			if msg != "" {
+				page.ScrollTo(errText)
+			}
 		})
 	}
 	form.Add(errText)

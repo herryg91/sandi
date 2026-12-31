@@ -49,16 +49,76 @@ func listed(t *testing.T, path string) vault.Listing {
 	return list
 }
 
-// Without a folder nothing on the list speaks of folders; the first one can be made in the form.
+// The first folder can be made from the list, before there is any item.
+func TestFolders_FirstFolderFromTheList(t *testing.T) {
+	h := start(t)
+	path := h.create()
+	h.tap("All items")
+	if len(h.buttons(vault.NoFolder)) != 0 {
+		t.Error("No folder is a choice while there is no folder")
+	}
+	h.tap("New folder")
+	h.entries()[0].SetText("Work")
+	h.tap("Create folder")
+	h.button("Work") // the list shows the new folder
+	if list := listed(t, path); len(list.Folders) != 1 || list.Folders[0].Name != "Work" {
+		t.Fatalf("after New folder: %+v", list.Folders)
+	}
+}
+
+// Every folder has its own Rename and Delete in the menu, and the folder that is open stays open.
+func TestFolders_ChangeOneThatIsNotOpen(t *testing.T) {
+	h, path := startWith(t, login("First", "Work"), login("Second", "Personal"), login("Third", "Old"))
+	h.tap("All items")
+	h.tap("Work")
+	h.tap("Work")
+	h.tap("Rename Personal")
+	h.entries()[0].SetText("Home")
+	h.tap("Rename")
+	h.button("Rename Home") // back in the menu, which shows the new name
+	h.tap("Delete Old")
+	h.waitShows("Delete folder “Old”?")
+	h.tap("Delete folder")
+	h.waitShows("First")
+	h.button("Work")
+	if h.shows("Second") || h.shows("Third") {
+		t.Error("the list no longer shows the folder Work")
+	}
+	if list := listed(t, path); len(list.Folders) != 2 || list.Folders[0].Name != "Home" || list.UnfiledCount != 1 {
+		t.Errorf("after the changes: %+v", list)
+	}
+}
+
+// Cancel goes back to the dialog that was left, not to the list.
+func TestFolders_CancelGoesBackToTheMenu(t *testing.T) {
+	h, _ := startWith(t, login("First", "Work"))
+	h.tap("All items")
+	for _, open := range []string{"Rename Work", "New folder", "Delete Work"} {
+		h.tap(open)
+		if len(h.buttons("Close")) != 0 {
+			t.Fatalf("%s did not leave the menu", open)
+		}
+		h.tap("Cancel")
+		if len(h.buttons("Close")) != 1 || len(h.buttons("Rename Work")) != 1 {
+			t.Errorf("Cancel in %s does not go back to the menu", open)
+		}
+	}
+	h.tap("Close")
+	h.tap("Add item")
+	h.tap("No folder")
+	h.tap("New folder")
+	h.tap("Cancel")
+	h.tap("Work")
+	if !h.speaks("Folder, Work") {
+		t.Errorf("the form does not have the folder chosen after Cancel: %v", h.spoken())
+	}
+}
+
+// The first folder can be made in the form too.
 func TestFolders_CreateInsideFormAndFindElsewhere(t *testing.T) {
 	h := start(t)
 	path := h.create()
 	h.add("Personal login", "", "")
-	for _, name := range []string{"New folder", vault.AllItems, vault.NoFolder} {
-		if len(h.buttons(name)) != 0 {
-			t.Errorf("%q is offered without a folder", name)
-		}
-	}
 	h.tap("Add item")
 	h.entries()[1].SetText("Work login")
 	h.tap("No folder")
@@ -100,8 +160,6 @@ func TestFolders_AddItemStartsInTheOpenFolder(t *testing.T) {
 func TestFolders_RenameAndNameErrors(t *testing.T) {
 	h, path := startWith(t, login("First", "Work"), login("Second", "Personal"))
 	h.tap("All items")
-	h.tap("Work")
-	h.tap("Work")
 	h.tap("Rename Work")
 	for name, want := range map[string]string{
 		"": "Enter a name of 1 to 50 characters", "personal": "A folder already uses that name", "no folder": "The name is reserved",
@@ -126,7 +184,7 @@ func TestFolders_DeleteKeepsItemsUnlessChosen(t *testing.T) {
 		h.tap("All items")
 		h.tap("Work")
 		h.tap("Work")
-		h.tap("Delete Work")
+		h.tap("Delete Work") // the folder that is open
 		if !h.button("Keep the items").Selected || h.button("Delete the items too").Selected {
 			t.Fatal("keeping the items is not chosen at first")
 		}
@@ -170,6 +228,7 @@ func TestFolders_KeepTheOpenForm(t *testing.T) {
 		t.Error("the form is still open after Discard")
 	}
 	h.tap("Cancel")
+	h.tap("Close")
 	h.tap("Add item")
 	h.entries()[1].SetText("Draft")
 	h.app.LockNow()

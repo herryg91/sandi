@@ -1,6 +1,6 @@
 # Feature Specification: Folders and items with several credentials
 
-**Feature Branch** `feat/folders-and-items` · **Created** 2026-12-30 · **Status** Built, not released. [Open checks](validation/acceptance.md)
+**Feature Branch** `feat/folders-and-items` · **Created** 2026-12-30 · **Status** Built for 0.4.0, not released. [Open checks](validation/acceptance.md)
 
 **Input** Too many credentials in one flat list. Keep work and personal ones apart, and keep
 everything that belongs to one app together: a bank app has a login and a PIN, a code
@@ -9,6 +9,14 @@ hosting account has a login and recovery codes.
 [Desktop and Android mockups](mockups/requirements.html) ([online](https://claude.ai/artifact/VVNXLyECJkCYFxn7pcDw5C)) · [User flows](diagrams/user-flows.html) · [Screen flow](diagrams/screen-flow.html)
 
 ## Clarifications
+
+### Session 2026-12-31
+
+After the owner tried the app on a phone:
+
+- Q: Is the folder choice above the list hidden while the vault has no folder? → A: No, it is always there, so that the first folder can be made from the list.
+- Q: Where are Rename and Delete of a folder? → A: On its row in the folder menu, for every folder, whichever is open.
+- Q: What does Save do when the URL is refused? → A: It leads to the URL field, with the reason under it.
 
 ### Session 2026-12-30
 
@@ -175,8 +183,8 @@ list, the counts and search for each choice, then delete one folder each way.
 
 **Acceptance Scenarios**
 
-1. **Given** a vault without folders, **when** I look at the list, **then** there is no folder
-   choice above it. I can create the first folder from the item form or while moving items.
+1. **Given** a vault without folders, **when** I open the folder choice above the list, **then** it offers **All items** and
+   **New folder**. I can also create the first folder from the item form or while moving items.
 2. **Given** folders exist, **when** I open the folder choice, **then** I see **All items**, each
    folder in alphabetical order and **No folder**, each with its number of items.
 3. **Given** Work is open, **when** I choose Add item, **then** the form starts with Work as the
@@ -269,7 +277,7 @@ holds its recovery codes, and compare both secrets with the originals.
 - **FR-011** Credentials MUST follow the [current limits and rules](../../docs/features/items.md) of their type, with one change:
   on Android, a Secret Text of one line and at most 1,024 bytes, such as a PIN, MUST be copied under the rules of a password.
 - **FR-012** The URL MUST belong to the item, whatever the types of its credentials. It is optional, starts with http:// or https://,
-  in upper or lower case, followed by a host, has no spaces and has at most 2,048 characters. Save MUST refuse any other text and say why.
+  in upper or lower case, followed by a host, has no spaces and has at most 2,048 characters. Save MUST refuse any other text, lead to the field and say why.
 - **FR-013** Every page MUST start with the item's title, folder, URL and notes, in the same place and order, whatever the number
   of credentials. A form MUST show the fields of the item first, in the order of FR-002, and then the credential. Notes of more than three lines MUST be cut to three on a page, with **Show all**.
 
@@ -287,8 +295,8 @@ holds its recovery codes, and compare both secrets with the originals.
 
 - **FR-017** The user MUST be able to create, rename and delete folders. There is one level and at most
   100 folders. A name has 1–50 characters and is unique. An empty folder is kept.
-- **FR-018** While at least one folder exists, the list MUST offer All items, every folder and
-  No folder, with counts. All items is shown after every unlock. While no folder exists, the choice is hidden.
+- **FR-018** The list MUST always have a folder choice. It offers All items, every folder and No folder, with counts, and New folder.
+  Every folder has its own Rename and Delete there. While no folder exists, No folder is left out. All items is shown after every unlock.
 - **FR-019** Deleting a folder that holds items MUST ask whether to keep them or delete them too, with
   keeping chosen at first. Deleting them MUST name their number and say that it cannot be undone.
 

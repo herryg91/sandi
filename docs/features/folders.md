@@ -3,18 +3,20 @@
 **Spec**: [004](../../specs/004-folders-and-items/spec.md) Stories 4 and 5 · **Screens**: Item list, Item form
 
 Folders separate items inside one vault, such as Work and Personal. They have one level, and an item is in one folder
-or in none. Without any folder the list looks as if they did not exist.
+or in none.
 
 > Folders are no security boundary. One master password opens all of them. Use a second vault for what must stay apart.
 
 ## Make the first folder
 
-In **Add item** or **Edit**, choose **No folder**, then **New folder**. The folder is saved together with the item.
+Choose **All items** above the list, then **New folder**.
+
+You can also make one in **Add item** or **Edit**: choose **No folder**, then **New folder**, and it is saved together with the item.
 Or tick items with **Select** and choose **Move to folder**, then **New folder**.
 
 ## See one folder
 
-Once there is a folder, a button above the list names what is shown: **All items**, **No folder** or a folder, each with its
+A button above the list names what is shown: **All items**, **No folder** or a folder, each with its
 number of items. Every unlock starts with **All items**.
 
 - **Add item** starts in the open folder. After a save into another folder, the list changes to that one.
@@ -23,7 +25,7 @@ number of items. Every unlock starts with **All items**.
 ## Change folders
 
 - **New folder** in the list's folder menu makes an empty one.
-- Open a folder, then its menu, for **Rename** and **Delete**.
+- In the same menu, the pencil beside a folder is **Rename** and the bin is **Delete**. The folder does not have to be open.
 - **Delete** asks what happens to the items: **Keep the items**, chosen at first, moves them to No folder.
   **Delete the items too** deletes them for good, and the button names their number.
 

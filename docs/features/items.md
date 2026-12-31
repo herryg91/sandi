@@ -22,7 +22,8 @@ together with it. Keep them in another vault if they must not be.
 3. Fill in the fields. **Show** shows what you typed. **Generate** opens the [generator](generator.md). For a file,
    **Upload file** opens the file picker, and the name and size appear once Sandi has read all of it.
 4. **Add credential** adds another one to the same form, and **Remove** takes it out again.
-5. **Save** waits until the title and every credential are complete, then saves all of them at once.
+5. **Save** waits until the title and every credential are complete, then saves all of them at once. If the URL cannot be
+   saved, the form goes to that field and says why.
 
 Later, **Add credential** on the item's page adds one more.
 
