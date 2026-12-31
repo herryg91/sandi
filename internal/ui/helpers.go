@@ -109,7 +109,7 @@ func (a *App) wipe() {
 		s.Wipe()
 	}
 	a.secrets = nil
-	a.formChanged = nil
+	a.formChanged, a.formSaves = nil, false
 	a.back, a.backLabel, a.fromItem = nil, "", false
 	a.clearReadable()
 	clear(a.generated)
@@ -174,6 +174,7 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 				a.unsaved = out.Retained
 				if out.Moved != "" {
 					a.loc, a.name = out.Moved, fileName(out.Moved)
+					a.Win.SetTitle("Sandi — " + a.name)
 				}
 				done(out)
 				switch {
@@ -185,7 +186,9 @@ func (a *App) save(b *Button, run func() (vault.SaveOutcome, error), done func(v
 					a.notify("Vault upgraded", "The vault from before is kept, encrypted, as "+shortPath(out.Kept)+". Older versions of Sandi can open that copy only.")
 				}
 			case apperror.Is(err, apperror.VaultChangedOnDisk):
+				own := a.formSaves && a.screen == screen
 				failed("")
+				a.formSaves = own
 				a.Conflict("")
 			default:
 				failed(message(err))

@@ -284,6 +284,7 @@ func (a *App) showItemForm(mode formMode, item vault.ItemView, saved *vault.Cred
 		}
 		edit := vault.ItemEdit{Title: input.Title, URL: input.URL, Folder: input.Folder, Notes: input.Notes}
 		if mode == editItemForm {
+			edit.URLChanged = fields.url.Text != fields.start.URL
 			if len(input.Credentials) == 1 {
 				edit.Credential = &input.Credentials[0]
 			} else {
@@ -294,7 +295,7 @@ func (a *App) showItemForm(mode formMode, item vault.ItemView, saved *vault.Cred
 			}
 		}
 		a.clearReadable()
-		saving = true
+		saving, a.formSaves = true, true
 		for _, b := range blocks {
 			b.enable(false)
 		}
@@ -331,7 +332,7 @@ func (a *App) showItemForm(mode formMode, item vault.ItemView, saved *vault.Cred
 				a.Details(out.Item.ID)
 			}
 		}, func(msg string) {
-			saving = false
+			saving, a.formSaves = false, false
 			for _, b := range blocks {
 				b.enable(true)
 			}

@@ -118,6 +118,25 @@ func TestItemForm_ClosedDuringSave(t *testing.T) {
 	}
 }
 
+// The generator makes and sets no password while a save runs, which would not be the one that is saved.
+func TestItemForm_GeneratorClosedDuringSave(t *testing.T) {
+	h := start(t)
+	h.create()
+	h.tap("Add item")
+	h.entries()[1].SetText("Once")
+	h.tap("Generate")
+	h.tap("Use password")
+	password, save, again, use := h.entries()[4], h.button("Save"), h.button("New"), h.button("Use password")
+	saved := password.Text
+	test.Tap(save)
+	test.Tap(again)
+	test.Tap(use)
+	if password.Text != saved {
+		t.Error("the form shows another password than the one it saves")
+	}
+	h.waitShows("No username")
+}
+
 // A save that did not happen gives the form back.
 func TestItemForm_OpenAfterDeclinedSave(t *testing.T) {
 	h, _ := startV1(t, filestore.Desktop{})

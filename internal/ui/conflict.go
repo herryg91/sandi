@@ -45,7 +45,12 @@ func (a *App) Conflict(failure string) {
 				dropped = r.Dropped
 				return r.SaveOutcome, err
 			}, func(vault.SaveOutcome) {
-				a.Main()
+				if !a.formSaves && a.formChanged != nil && a.formChanged() {
+					a.closeDialog() // the open form is about something else, and keeps its draft
+					a.reload()
+				} else {
+					a.Main()
+				}
 				if dropped != "" {
 					a.notify("Their version loaded", "Your change was discarded: "+dropped)
 				}

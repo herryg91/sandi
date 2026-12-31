@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/pkg/apperror"
@@ -123,6 +124,9 @@ func TestFolder_MoveDatesOnlyChanges(t *testing.T) {
 	}
 	before := repo.disk
 	work := before.Folders[0].ID
+	for !time.Now().After(before.Items[1].UpdatedAt) { // the clock of Windows moves in steps
+		time.Sleep(time.Millisecond)
+	}
 	if _, err := v.MoveItems(ctx, ids, vault.FolderChoice{ID: work}); err != nil {
 		t.Fatal(err)
 	}

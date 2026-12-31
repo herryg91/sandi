@@ -244,6 +244,33 @@ func TestUpgrade_RemovedURLAndDraft(t *testing.T) {
 	}
 }
 
+// An upgrade beside an open form changes the stored URL: a URL that was not touched in the form is no reason to refuse it.
+func TestUpgrade_BesideAnOpenForm(t *testing.T) {
+	h, path := startLegacy(t, filestore.Desktop{}, legacyURLSample(t), "Demo music")
+	h.list().Select(0)
+	h.tap("Edit")
+	h.entries()[1].SetText("Renamed sample")
+	h.tap("All items")
+	h.tap("New folder")
+	h.entries()[0].SetText("Work")
+	h.tap("Create folder")
+	h.waitShows("Upgrade this vault?")
+	h.tap("Upgrade and save")
+	h.waitShows("Vault upgraded")
+	h.tap("OK")
+	h.tap("Save")
+	rows, err := rowsOf(openCopy(t, path).ListItems("", nil))
+	if err != nil || len(rows) != 1 || rows[0].URL != "" || rows[0].Title != "Renamed sample" {
+		t.Fatalf("after the edit: %+v, %v", rows, err)
+	}
+	h.tap("Edit")
+	h.entries()[2].SetText("https://demo.example")
+	h.tap("Save")
+	if rows, err = rowsOf(openCopy(t, path).ListItems("", nil)); err != nil || rows[0].URL != "https://demo.example" {
+		t.Fatalf("after a new URL: %+v, %v", rows, err)
+	}
+}
+
 func TestUpgrade_InvalidURLKeepsForm(t *testing.T) {
 	h := start(t)
 	h.create()

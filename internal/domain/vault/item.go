@@ -215,7 +215,7 @@ func (v *vault) UpdateItem(ctx context.Context, id ID, in ItemEdit) (SaveOutcome
 		}
 	}
 	// In a vault that is not upgraded, a text that was not touched stays until the upgrade question lists it.
-	if in.URL != item.URL {
+	if in.URLChanged {
 		item.URL, err = NormalizeURL(in.URL, false)
 		if err != nil {
 			return SaveOutcome{}, err

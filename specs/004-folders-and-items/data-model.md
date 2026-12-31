@@ -57,7 +57,7 @@ Search and sorting run in the domain, so the list and the item page never receiv
 | --- | --- | --- |
 | `FolderChoice` | An existing folder ID, or the name of a new folder, or neither | A new folder is created in the same save. |
 | `ItemInput` | Title, URL, `FolderChoice`, notes, 1–20 `CredentialInput` | Add item |
-| `ItemEdit` | Title, URL, `FolderChoice`, notes, and either one `CredentialInput` or an order | The credential only if the item has exactly one. The order must hold every credential ID of the item once. |
+| `ItemEdit` | Title, URL and whether it was changed, `FolderChoice`, notes, and either one `CredentialInput` or an order | A URL that was not changed stays as it is stored. The credential only if the item has exactly one. The order must hold every credential ID of the item once. |
 | `CredentialInput` | Kind, name, and the fields of the kind. A secret is **kept** or **replaced**. | On an edit an empty secret field keeps the stored one. |
 
 The caller zeroes every byte slice after the call, also after an error.

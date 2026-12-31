@@ -326,6 +326,9 @@ func (a *App) newFormGenerator() *formGenerator {
 		}
 	})
 	again := NewButton("New", ButtonDefault, func() {
+		if current.password.Disabled() {
+			return // the form is being saved, with the password it had
+		}
 		a.clearReadable()
 		p, err := a.cases.Safekeeping.GeneratePassword(a.ctx, vault.GeneratorSettings{
 			Length: int(length.Value), Upper: upper.On, Lower: lower.On, Digits: digits.On, Symbols: symbols.On,

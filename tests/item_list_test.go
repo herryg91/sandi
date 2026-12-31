@@ -61,6 +61,24 @@ func TestItemList_ArrowClosesWhatASearchOpened(t *testing.T) {
 	}
 }
 
+// Opening an item far from the one on the page leaves the list where it is.
+func TestItemList_ArrowKeepsTheScrollPosition(t *testing.T) {
+	var items []vault.ItemInput
+	for i := range 30 {
+		items = append(items, login(fmt.Sprintf("Item %02d", i), ""))
+	}
+	h, _ := startWith(t, append(items, vault.ItemInput{Title: "Zebra bank", Credentials: []vault.CredentialInput{
+		{Kind: vault.KindText, Name: "PIN", Text: []byte("1234")}, {Kind: vault.KindText, Name: "Code", Text: []byte("5678")},
+	}})...)
+	h.list().Select(0)
+	h.list().ScrollToBottom()
+	before := h.list().GetScrollOffset()
+	h.tap("Show the credentials of Zebra bank")
+	if got := h.list().GetScrollOffset(); before == 0 || got != before {
+		t.Errorf("the list moved from %v to %v", before, got)
+	}
+}
+
 // Only an item with several credentials has a count, and every row says what it is.
 func TestItemList_SpokenRows(t *testing.T) {
 	h, _ := startWith(t, login("Alone", ""), vault.ItemInput{Title: "Demo bank", Credentials: []vault.CredentialInput{

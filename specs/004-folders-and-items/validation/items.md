@@ -20,4 +20,8 @@ Desktop means the real screens in Fyne's test window. The emulator was driven th
 | On Android 15 the keyboard covered the field that was typed in, in forms and dialogs. Found by the owner on a phone | The page gets shorter by the height of the keyboard and scrolls the field into view. Seen on the emulator. `TestKeyboard_*` |
 | On Android a finger that started on a field opened the keyboard and did not scroll the page. Found by the owner on a phone | Only a finished tap opens it, and the movement scrolls the page. Seen on the emulator. `TestKeyboard_OnlyATapOpensIt`, `TestKeyboard_DragFromAFieldScrollsThePage` |
 | Save with a refused URL seemed to do nothing when the field was out of view. Found by the owner on a phone | Save leads to the field and its reason. `TestItemForm_RefusedURLIsShown` |
+| A conflict over a new folder closed the open form and lost its draft | The form stays open. `TestConflict_OverAFolderKeepsTheOpenForm` |
+| An upgrade beside an open form made it refuse a URL that was not touched | An edit says whether the URL was changed. `TestUpgrade_BesideAnOpenForm` |
+| The generator could set another password while the form was saved | It waits for the save. `TestItemForm_GeneratorClosedDuringSave` |
+| Opening an item in the list scrolled back to the item on the page | The list stays where it is. `TestItemList_ArrowKeepsTheScrollPosition` |
 | The notice after a copy covered Save, Cancel, Edit and Delete for up to 30 seconds | It sits above them. `TestCopy_NoticeLeavesTheButtonsFree` |

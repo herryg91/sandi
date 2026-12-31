@@ -59,10 +59,12 @@ type App struct {
 	hideReadable func()
 	// formChanged reports whether leaving the open form loses something; nil is no form.
 	formChanged func() bool
-	generated   []byte
-	dialog      *Modal
-	toast       *ClipboardToast
-	blink       *fyne.Animation
+	// formSaves: the change that is being saved, or is in conflict, is the open form's own.
+	formSaves bool
+	generated []byte
+	dialog    *Modal
+	toast     *ClipboardToast
+	blink     *fyne.Animation
 
 	// unsaved: a save failed and the change lives only in memory. discarded: that or a form's edits were
 	// lost to a lock, and the user is told after the next unlock (FR-022).

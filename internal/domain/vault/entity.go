@@ -246,6 +246,7 @@ type ItemInput struct {
 // ItemEdit changes an item and either its only credential or the order of all of them.
 type ItemEdit struct {
 	Title, URL string
+	URLChanged bool // without it the stored URL stays, whatever URL says
 	Notes      []byte
 	Folder     FolderChoice
 	Credential *CredentialInput

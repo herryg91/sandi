@@ -222,10 +222,12 @@ func (a *App) rebuildRows() {
 	a.list.Refresh()
 }
 
+// highlight marks the row of the open page, and scrolls to it if asked: the list's own Select always does.
 func (a *App) highlight(scroll bool) {
 	if a.list == nil {
 		return
 	}
+	at := a.list.GetScrollOffset()
 	a.selecting = true
 	defer func() { a.selecting = false }()
 	a.list.UnselectAll()
@@ -234,6 +236,8 @@ func (a *App) highlight(scroll bool) {
 			a.list.Select(i)
 			if scroll {
 				a.list.ScrollTo(i)
+			} else {
+				a.list.ScrollToOffset(at)
 			}
 			return
 		}

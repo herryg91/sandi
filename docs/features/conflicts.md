@@ -19,6 +19,9 @@ a move, a merge or a deleted folder, waits as one: "moved 12 items to Work". It 
 If your open vault or their file is version 1 or 2, **Keep mine** asks **Upgrade this vault?**. It keeps a separate copy when their file is version 1 or 2. **Save mine as a copy** also asks if your open vault was older. **Cancel** returns to the three choices.
 [How upgrades save](../howitwork/save.md#upgrading-an-older-vault)
 
+If the change was a new or renamed folder and a form is open beside the list, the form stays open with what you typed, whatever
+you choose. After **Reload theirs**, saving an edit replaces what the other device changed in the same fields.
+
 If the file changes once more while you decide, Sandi asks again. If the folder cannot replace the
 vault safely, it offers to save your version in another folder.
 
