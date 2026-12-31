@@ -63,7 +63,7 @@ write succeeds. One exported rule, `NormalizeURL`, serves the form and the upgra
 | Text | Form | Upgrade |
 | --- | --- | --- |
 | Empty | accept | keep |
-| `http://` or `https://`, a host, no spaces or control characters, at most 2,048 characters | accept | keep |
+| `http://` or `https://` in upper or lower case, a host, no spaces or control characters, at most 2,048 characters | accept | keep |
 | An address without a scheme: `shop.example.com/login`, `192.0.2.1:8080`, `localhost:3000` | refuse | put `https://` in front |
 | Anything else: `Online shop app`, `ftp://…`, `me@example.com`, or too long with the scheme | refuse | list and remove |
 
@@ -126,7 +126,7 @@ output. Making another one readable first hides that one. The Add form has one g
 ## R11 · Leaving a form
 
 **Decision** A form compares what it holds with how it started when the user leaves, instead of setting a flag on the first key press.
-Every way out asks through the same step: Cancel, ‹ Items, another item, Add item, Select, Settings and closing the window. A lock
+Every way out asks through the same step: Cancel, ‹ Items, Android's Back, another item, Add item, Select, Settings and closing the window. A lock
 and the system ending the app never wait.
 
 **Rationale** A flag cannot tell that a change was undone. In the list, Keep editing must also put the highlight back on the
@@ -134,8 +134,8 @@ item being edited, because Fyne moves it before the app is asked.
 
 ## R12 · Listing, folders and search in one call
 
-**Decision** `List(query, folder)` returns the rows, the folders with their counts and the number of matches outside the open folder
-in one answer. A row says whether it must be open because only a credential matched.
+**Decision** `ListItems(query, folder)` returns the rows, the folders with their counts and the number of matches outside the open folder
+in one answer. A row says whether it must be open because its title and URL do not hold every word.
 
 **Rationale** One user action is one usecase call, and counts and rows can never disagree. A linear search stays: 1,000 items with 3,000
 credentials are about 200 KB of text. The benchmark proves the 100 ms of SC-006.

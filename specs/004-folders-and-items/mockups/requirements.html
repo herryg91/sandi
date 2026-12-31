@@ -256,10 +256,12 @@ const outer=e=>e.t+'\n'+e.w,inner=e=>e.creds.map(i=>(NAME.includes(i.l)?'':i.l)+
 const found=()=>inFolder(S.f).filter(e=>has(outer(e)+'\n'+inner(e),S.q)).sort(byTitle)
 const canCopy=(i,phone)=>i.k===0?!!i.p:i.k===1&&!(phone&&i.p.includes('\n'))
 const isURL=s=>/^https?:\/\/[^\s\/]+(\/\S*)?$/i.test(s),bare=s=>/^[^\s\/:]+\.[^\s\/:]+(:\d+)?(\/\S*)?$/.test(s)
+const web=w=>isURL(w)?w:bare(w)?'https://'+w:''
 const notURL=()=>D.items.filter(e=>e.w&&!isURL(e.w)&&!bare(e.w))
 const ready=()=>S.draft.t.trim()&&S.draft.creds.every(i=>i.l.trim()&&(i.k===0||i.p||i.old))
 const merged=()=>{const all=S.sel.map(get).sort(byTitle),m=all.find(e=>e.id===S.opt)||all[0],rest=all.filter(e=>e!==m)
- return{m,all,rest,w:m.w||rest.map(e=>e.w).find(Boolean)||'',creds:[...m.creds,...rest.flatMap(e=>e.creds.map(i=>({...i,l:e.creds.length>1||!NAME.includes(i.l)?i.l:e.t})))],n:[m.n,...rest.flatMap(e=>[m.w&&e.w!==m.w?e.w:'',e.n])].filter(Boolean).join('\n\n')}}
+ const w=[m,...rest].map(e=>web(e.w)).find(Boolean)||'',moved=e=>e.w&&web(e.w)!==w?web(e.w)||e.w:''
+ return{m,all,rest,w,moved:[m,...rest].map(moved).filter(Boolean),creds:[...m.creds,...rest.flatMap(e=>e.creds.map(i=>({...i,l:e.creds.length>1||!NAME.includes(i.l)?i.l:e.t})))],n:[m,...rest].flatMap(e=>[moved(e),e.n]).filter(Boolean).join('\n\n')}}
 
 /* List */
 function listView(phone){
@@ -276,7 +278,7 @@ function listView(phone){
  const menu=`<div class="menu" role="menu">${['*',...D.folders,''].map(f=>`<button role="menuitemradio" aria-checked="${f===S.f}" data-a="folder" data-v="${esc(f)}">${mark(f)}<span class="name">${esc(folderName(f))}</span><span class="n">${inFolder(f).length}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button>${S.f&&S.f!=='*'?`<button data-a="rename">${ic('pen')}<span class="name">Rename ${esc(S.f)}</span></button><button data-a="ask" data-v="delfolder">${ic('bin')}<span class="name">Delete ${esc(S.f)}</span></button>`:''}</div>`
  return `<div class="side"><label class="in">${ic('search')}<input data-in="q" value="${esc(S.q)}" placeholder="Search" aria-label="Search titles, URLs, credential names and usernames"></label>
  <div class="bar">${sel?`<b class="grow" style="padding-left:8px">${sel.length} selected</b>${btn('selectall','Select all','txt')}${btn('selectend','Cancel','txt')}`:(D.folders.length?`<button class="b cur" data-a="menu" aria-expanded="${S.menu}">${mark(S.f)}<span class="name">${esc(folderName(S.f))}</span><span class="n">${inFolder(S.f).length}</span>${ic('down')}</button>`:'<span class="grow"></span>')+btn('select','Select','txt')+(S.menu?menu:'')}</div>
- <div class="rows">${rows.map(row).join('')||`<p class="none">${S.q?'No matching items here':'No items here'}</p>`}${more>0?btn('folder',more+' more in other folders','txt','*'):''}</div>
+ <div class="rows">${rows.map(row).join('')||`<p class="none">${S.q?'No matching items here':'No items here'}</p>`}${more>0?btn('folder',more+' more in All items','txt','*'):''}</div>
  ${sel?`<div class="bar">${btn('ask','Move to folder','key grow','move',sel.length?'':'disabled')}${btn('ask','Merge','','merge',sel.length>1?'':'disabled')}</div>`:btn('add',ic('plus')+'Add item','key')}</div>`
 }
 
@@ -343,7 +345,7 @@ function dialog(){
  delfolder(){const n=inFolder(S.f).length;return box(`Delete folder “${esc(S.f)}”?`,n?`<p>It has ${plural(n,'item')}.</p><div role="radiogroup">${opt(0,n>1?'Keep the items':'Keep the item',n>1?'They move to No folder':'It moves to No folder')}${opt(1,n>1?'Delete the items too':'Delete the item too','This cannot be undone')}</div>`:'<p>It is empty.</p>',btn('delfolder',S.opt&&n?`Delete folder and ${plural(n,'item')}`:'Delete folder',S.opt&&n?'red':'key'))},
   folder:()=>box(S.ren?'Rename folder':'New folder',input('Folder name','name',S.name)+'<p class="cap" data-err style="color:var(--danger);min-height:19px"></p>',btn('savefolder',S.ren?'Rename':'Create folder','key')),
   move:()=>box(`Move ${plural(S.sel.length,'item')}`,`<div class="pick" style="margin-top:10px">${[...D.folders,''].map(f=>`<button data-a="moveto" data-v="${esc(f)}">${ic(f?'folder':'out')}<span class="name">${esc(folderName(f))}</span></button>`).join('')}<hr><button data-a="newfolder">${ic('plus')}New folder</button></div>`),
-  merge(){const r=merged();return box(`Merge ${S.sel.length} items`,`<p>Keep the title, URL and folder of</p><div role="radiogroup">${r.all.map(e=>opt(r.m===e?S.opt:e.id,esc(e.t),esc(folderName(e.f)))).join('')}</div><span class="lab">Credentials of the merged item</span><ul class="creds">${r.creds.map(i=>`<li>${ic(ICON[i.k])}<span class="name" style="padding-left:12px">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span></li>`).join('')}</ul>${r.n?'<p class="cap">The notes are joined.</p>':''}`,btn('merge','Merge items','key'))},
+  merge(){const r=merged();return box(`Merge ${S.sel.length} items`,`<p>Keep the title, URL and folder of</p><div role="radiogroup">${r.all.map(e=>opt(r.m===e?S.opt:e.id,esc(e.t),esc(folderName(e.f)))).join('')}</div><span class="lab">Credentials of the merged item</span><ul class="creds">${r.creds.map(i=>`<li>${ic(ICON[i.k])}<span class="name" style="padding-left:12px">${esc(i.l)}</span><span class="cap">${TYPES[i.k]}</span></li>`).join('')}</ul>${r.w?`<p class="cap">URL: ${esc(r.w)}</p>`:''}${r.moved.length?`<p class="cap">Added to the notes: ${r.moved.map(esc).join(', ')}</p>`:''}${r.n?'<p class="cap">The notes are joined.</p>':''}`,btn('merge','Merge items','key'))},
   upgrade(){const l=notURL();return box('Upgrade this vault?',`<p>This version of Sandi saves in a newer vault format. If you cancel, you can still view and copy, but not save changes.</p>${l.length?`<span class="lab">Not a web address, removed from the URL field</span><ul class="creds">${l.map(e=>`<li><span class="name">${esc(e.w)}</span><span class="cap">${esc(e.t)}</span></li>`).join('')}</ul>`:''}<p class="cap">Older versions of Sandi cannot open the upgraded vault. Sandi keeps an encrypted copy of the old vault, with everything in it.</p>`,btn('upgrade','Upgrade and save','key'))}
  }[S.dlg]()
 }

@@ -29,7 +29,7 @@ Vault                             Vault
 | | Credentials | 1–20, in the user's order |
 | Credential | ID | 16 random bytes, unique among all credentials of the vault |
 | | Kind | Login, Secret Text or Secret File. Never changes after it is saved. |
-| | Name | 1–200 characters on screen. Empty in memory and in the file when it is the default of its kind ([R7](research.md#r7--default-names)). |
+| | Name | Trimmed, 1–200 characters on screen. Empty in memory and in the file when it is the default of its kind ([R7](research.md#r7--default-names)). |
 | | Username, password | Login only. 0–200 characters, and 0–1,024 bytes, sealed |
 | | Text | Secret Text only. 1–65,536 bytes of UTF-8, sealed, stored exactly as entered |
 | | File name, file | Secret File only. A name without a path, and 1–262,144 bytes, both sealed |
@@ -47,7 +47,7 @@ the credential's ID for `password`, `text`, `filename` and `file`.
 | `CredentialSummary` | ID, kind, shown name, has a secret, short | The secret, the username |
 | `ItemView` | The summary and the opened notes, which the caller zeroes | Secrets |
 | `CredentialView` | `ItemView`, one credential's summary, its username, its allowed actions, file name and size | Any other credential |
-| `MergePlan` | The resulting title, URL, folder, credential names and kinds, and whether notes are joined | Notes, secrets |
+| `MergePlan` | The resulting title, URL, folder, credential names and kinds, the texts that go from a URL field to the notes, and whether notes are joined | Notes, secrets |
 
 Search and sorting run in the domain, so the list and the item page never receive a username.
 
@@ -83,9 +83,10 @@ item gets its own copy of the credential list, because slices are shared between
 ### Merge
 
 1. The kept item keeps its ID, title, folder, creation time and its credentials with their names.
-2. The others follow in list order (title without regard to case, then username, then stored order).
+2. The others follow in list order (title without regard to case, then stored order).
    Their credentials move with their IDs and sealed values. A single unnamed credential takes its item's title as its name.
-3. The URL is the kept item's, or else the first one found. Every other different URL becomes a line in the notes.
+3. Each URL is first cleaned as in [research R5](research.md#r5--cleaning-the-url-field), but nothing is removed. The URL is the kept item's, or else the first one found.
+   Every other different URL, and every text that is not a web address, becomes a line in the notes. So the plan stays the same when the save also upgrades the vault.
 4. The notes are opened one by one, joined in the same order with an empty line between, and sealed for the kept item.
 5. More than 20 credentials, or notes over 10,000 bytes, refuse the merge and name the limit.
 

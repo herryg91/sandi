@@ -204,7 +204,7 @@ holds its recovery codes, and compare both secrets with the originals.
 1. **Given** the list, **when** I choose **Select**, tick several items and choose **Move to
    folder**, **then** all of them move in one save. I can create the folder on the way.
 2. **Given** a login and a separate item with its recovery codes, **when** I select both and choose
-   **Merge**, **then** I pick whose title, URL and folder to keep and see the resulting credentials before I confirm.
+   **Merge**, **then** I pick whose title, URL and folder to keep and see the resulting credentials, and what goes from a URL field to the notes, before I confirm.
 3. **Given** I confirm the merge, **when** it is saved, **then** one item holds every credential unchanged,
    the notes of all of them, and the other items are gone.
 4. **Given** a merge that would pass a limit, **when** I try it, **then** Sandi names the limit
@@ -250,12 +250,12 @@ holds its recovery codes, and compare both secrets with the originals.
   type, then its name, then its fields, and starts as Login. **Add credential** MUST add one below the others and bring it into view. The user MUST be able to
   remove any of them while more than one is left.
 - **FR-003** A credential name MUST have 1–200 characters. It starts as User password, Secret or File, after the
-  type, and follows the type until the user changes it.
+  type, and follows the type until the user changes it. Spaces around a name do not count.
 - **FR-004** **Add credential** MUST also be on the page of every saved item. There it MUST open a form with one new credential, add it at the end of the item,
   and then show it.
 - **FR-005** The list MUST show an item with several credentials as one closed row with its title and number of credentials, and no Copy. The user
   MUST be able to open and close it, and an open item MUST show one row per credential: type icon, name and Copy. An item MUST be open
-  after one of its credentials is saved, after a merge, and when its title is chosen in the list.
+  after it or one of its credentials is saved, after a merge, and when its title is chosen in the list.
 - **FR-006** An item with several credentials MUST have a page for the item and a page for each credential. The item's page shows its title, URL, folder, notes and credential names, and
   no usernames or secrets. A credential's page shows the item's title, folder, URL and notes, and that credential only. Each page MUST lead to the other, on desktop and Android.
 - **FR-007** **Edit item**, on the item's page, MUST change the title, URL, folder, notes and order of the credentials, and MUST NOT show usernames
@@ -268,10 +268,10 @@ holds its recovery codes, and compare both secrets with the originals.
   the user entered or changed would be lost, and only then. A lock MUST NOT wait for that answer.
 - **FR-011** Credentials MUST follow the [current limits and rules](../../docs/features/entries.md) of their type, with one change:
   on Android, a Secret Text of one line and at most 1,024 bytes, such as a PIN, MUST be copied under the rules of a password.
-- **FR-012** The URL MUST belong to the item, whatever the types of its credentials. It is optional, starts with http:// or https://
-  followed by a host, has no spaces and has at most 2,048 characters. Save MUST refuse any other text and say why.
+- **FR-012** The URL MUST belong to the item, whatever the types of its credentials. It is optional, starts with http:// or https://,
+  in upper or lower case, followed by a host, has no spaces and has at most 2,048 characters. Save MUST refuse any other text and say why.
 - **FR-013** Every page MUST start with the item's title, folder, URL and notes, in the same place and order, whatever the number
-  of credentials. A form that holds both MUST follow the same order. Notes of more than three lines MUST be cut to three on a page, with **Show all**.
+  of credentials. A form MUST show the fields of the item first, in the order of FR-002, and then the credential. Notes of more than three lines MUST be cut to three on a page, with **Show all**.
 
 **Secrets**
 
@@ -295,19 +295,22 @@ holds its recovery codes, and compare both secrets with the originals.
 **Finding and tidying**
 
 - **FR-020** Search MUST match titles, credential names the user has chosen, usernames and URLs, and MUST show a matching
-  item once. An item that matches only through a credential or username MUST be open, so the match is visible. Secrets, notes, file names, file contents and unchanged credential names such as User password
+  item once. Every word of the search MUST be found in the item, but the words may be in different places, so `demo pin` finds the PIN of Demo bank. An item
+  with several credentials whose title and URL do not hold every word MUST be open, so the match is visible. Secrets, notes, file names, file contents and unchanged credential names such as User password
   MUST never match. Search MUST stay within the open folder and tell the user about matches outside it.
 - **FR-021** The user MUST be able to select several items, or all that are shown, and move them to a
   folder or to No folder in one save.
 - **FR-022** The user MUST be able to merge two or more items. The user picks the item whose title, URL and
   folder stay. Its credentials come first, then those of the others in list order. The credentials of the kept item keep their names. The credential of another
   item with one credential takes that item's title as its name, unless the user had named it. Notes are joined in the same order. The URL of the kept item stays, or the first
-  one found if it has none; any different URL is added to the notes, so nothing is lost. Everything is shown before the user confirms.
+  one found if it has none; any different URL is added to the notes. In a vault that is not upgraded, text that is not a web address
+  never becomes the URL and is added to the notes too, so nothing is lost. The title, URL, folder, credentials, every text that goes from a URL field to the notes, and whether notes are joined
+  MUST be shown before the user confirms.
 
 **Vault and platforms**
 
 - **FR-023** Vaults of every released format MUST open, and opening MUST NOT change the file. Sandi MUST write the format of this release only. The first
-  saved change to an older vault, including a change of its settings, MUST ask for an upgrade first and MUST keep a separate encrypted copy of the old file, as
+  saved change to an older vault, including a change of its settings, MUST ask for an upgrade first and MUST keep a separate encrypted copy of the old file whenever that save replaces it, as
   [today's upgrade](../../docs/howitwork/save.md#upgrading-a-version-1-vault) does. Accepting once is enough for that vault. New vaults need no upgrade.
 - **FR-024** The upgrade MUST keep a valid URL as it is, put https:// in front of an address that lacks it, and remove any other text from the
   URL field. The upgrade question MUST list every text it will remove. Nothing else in the vault may change.

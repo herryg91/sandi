@@ -24,7 +24,7 @@ makes its one usecase call. No screen has its own version of a part. The bottom 
 - One list with three kinds of rows: an item with one credential, an item with several, and a credential.
 - Reused rows get their icon, name, spoken name, Copy and target together, so an action never belongs to the row's previous item.
 - The arrow has its own target of at least 44 units and its own spoken name, `Show the credentials of Demo bank`.
-- The folder choice is hidden without folders. With a search in one folder, `3 more in other folders` shows them all.
+- The folder choice is hidden without folders. With a search in one folder, `3 more in All items` shows them all.
 - After a save the item is visible. If it is in another folder than the open one, the list changes to that folder.
 - Selecting shows only items. A change of search or folder removes from the selection what is no longer shown.
 
@@ -39,6 +39,7 @@ Hide, leaving, Save and the lock clear it. Copy and Download never set it. A rev
 | --- | --- |
 | Cancel, ‹ Items, another item or credential, Add item, Select, Settings | `Discard changes?` with Discard and Keep editing |
 | Closing the window on desktop | The same |
+| Back on Android, also while a text field has the focus | The same. From a form it leads where ‹ Items leads. On the list the system handles it, as today. |
 | Remove on a credential block | `Remove credential 2?`, only if something was entered in it |
 | Another type in a credential block | `Change the type?`, as today |
 | Lock, the system ending the app | Never waits. The existing notice appears after unlock if something was lost. |
