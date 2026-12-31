@@ -18,5 +18,6 @@ Desktop means the real screens in Fyne's test window. The emulator was driven th
 | --- | --- |
 | On Android the first tap in a dialog was lost when a button had the focus. Fyne opens the keyboard for it, and the tap only closed that | Only text fields take the focus on Android |
 | On Android 15 the keyboard covered the field that was typed in, in forms and dialogs. Found by the owner on a phone | The page gets shorter by the height of the keyboard and scrolls the field into view. Seen on the emulator. `TestKeyboard_*` |
+| On Android a finger that started on a field opened the keyboard and did not scroll the page. Found by the owner on a phone | Only a finished tap opens it, and the movement scrolls the page. Seen on the emulator. `TestKeyboard_OnlyATapOpensIt`, `TestKeyboard_DragFromAFieldScrollsThePage` |
 | Save with a refused URL seemed to do nothing when the field was out of view. Found by the owner on a phone | Save leads to the field and its reason. `TestItemForm_RefusedURLIsShown` |
 | The notice after a copy covered Save, Cancel, Edit and Delete for up to 30 seconds | It sits above them. `TestCopy_NoticeLeavesTheButtonsFree` |

@@ -95,14 +95,17 @@ func (w *pageWheel) CreateRenderer() fyne.WidgetRenderer {
 // still scroll that way, as a browser does with a text area, and to the page otherwise.
 func (w *pageWheel) Scrolled(ev *fyne.ScrollEvent) {
 	if s := scrollAt(w.page.scroll.Content, ev.AbsolutePosition); s != nil {
-		up := ev.Scrolled.DY > 0 && s.Offset.Y > 0
-		down := ev.Scrolled.DY < 0 && s.Offset.Y < s.Content.Size().Height-s.Size().Height
-		if up || down {
+		if scrollable(s, ev.Scrolled.DY) {
 			s.Scrolled(ev)
 			return
 		}
 	}
 	w.page.scroll.Scrolled(ev)
+}
+
+// scrollable reports whether s has more to show in the direction of dy: above if it is positive, else below.
+func scrollable(s *container.Scroll, dy float32) bool {
+	return dy > 0 && s.Offset.Y > 0 || dy < 0 && s.Offset.Y < s.Content.Size().Height-s.Size().Height
 }
 
 // pageOf finds the innermost page around in, among o and what it contains; page is the one around o.

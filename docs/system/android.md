@@ -121,6 +121,9 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 - Fyne reads how much room the keyboard takes only when the layout changes, and from Android 15 on the keyboard changes no layout.
   `SecureInput` therefore makes Fyne read it again each time the keyboard comes or goes, and `Page` scrolls the field in use into view.
   It calls Fyne's private method `updateLayout`: check it with every new Fyne version.
+- Fyne gives a field the focus, and so opens the keyboard, when the finger touches it, and gives a movement that starts there to the
+  scroll inside the field. In Sandi a field takes the focus when a tap ends (`Entry.TouchDown`), and `fieldDrag` hands the movement
+  to the page. Notes with more text to show that way scroll first.
 - Fyne opens the on-screen keyboard for anything that has the focus, also a button, and the next tap then only
   closes the keyboard. So on Android Sandi gives the focus to text fields only (`focusButton` in `internal/ui`).
 - `mNativeHandle` is a non-SDK field. Android 15 allows it at target SDK 35 (the window has

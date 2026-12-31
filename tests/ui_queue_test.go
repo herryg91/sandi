@@ -18,7 +18,20 @@ type queuedTestDriver struct {
 	fyne.Driver
 	mu      sync.Mutex
 	pending []func()
+	phone   bool
 }
+
+// Device is the one of the test driver, or a phone.
+func (d *queuedTestDriver) Device() fyne.Device {
+	if d.phone {
+		return phoneDevice{d.Driver.Device()}
+	}
+	return d.Driver.Device()
+}
+
+type phoneDevice struct{ fyne.Device }
+
+func (phoneDevice) IsMobile() bool { return true }
 
 func (d *queuedTestDriver) DoFromGoroutine(fn func(), wait bool) {
 	if wait {

@@ -24,6 +24,7 @@ type Entry struct {
 	inner  *container.Scroll // Fyne's scroll inside the entry, which a Page hands the wheel to
 	// guarded keeps copy and cut off the clipboard, shown or not: only Sandi's Copy clears it again.
 	guarded bool
+	pressed bool // a finger is on the field, and may still turn out to scroll
 	// masked: dots, or the cover for a long text, stand in for the text until Show.
 	masked bool
 	cover  *Text // what a field of many lines shows in place of a long masked text
@@ -109,16 +110,40 @@ func (e *Entry) FocusGained() {
 	if e.frame != nil {
 		e.frame.focused = true
 		e.frame.Refresh()
-		if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil {
-			on := c.Overlays().Top()
-			if on == nil {
-				on = c.Content()
-			}
-			if p := pageOf(on, nil, e.frame); p != nil {
-				p.reveal(e)
-			}
+		if p := e.frame.page(); p != nil {
+			p.reveal(e)
 		}
 	}
+}
+
+// maxNavigationBar is more than Android's own bar takes at the bottom. What covers more of the window is the keyboard.
+const maxNavigationBar = 80
+
+// TouchDown waits for the end of the tap: Fyne gives the focus here already, so scrolling from a field opened the
+// keyboard. With the keyboard open the focus moves at once, or it would close and open again. The focus does not tell
+// whether it is open: a field keeps it when Back closes the keyboard.
+func (e *Entry) TouchDown(ev *mobile.TouchEvent) {
+	if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil {
+		at, size := c.InteractiveArea()
+		if covered := c.Size().Height - at.Y - size.Height; covered > maxNavigationBar {
+			e.Entry.TouchDown(ev)
+			return
+		}
+	}
+	e.pressed = true
+}
+
+func (e *Entry) TouchCancel(ev *mobile.TouchEvent) {
+	e.pressed = false
+	e.Entry.TouchCancel(ev)
+}
+
+func (e *Entry) TouchUp(ev *mobile.TouchEvent) {
+	if e.pressed {
+		e.pressed = false
+		e.Entry.TouchDown(ev)
+	}
+	e.Entry.TouchUp(ev)
 }
 
 func (e *Entry) FocusLost() {
@@ -221,6 +246,43 @@ func NewInput(e *Entry, lead, trail fyne.CanvasObject) *Input {
 	return in
 }
 
+// page is the page on screen that in is on, if any.
+func (in *Input) page() *Page {
+	c := fyne.CurrentApp().Driver().CanvasForObject(in)
+	if c == nil {
+		return nil
+	}
+	if top := c.Overlays().Top(); top != nil {
+		return pageOf(top, nil, in)
+	}
+	return pageOf(c.Content(), nil, in)
+}
+
+// fieldDrag lies over a field on a phone and takes the finger that moves. Fyne gives it to the scroll inside the
+// field, so a page could not be scrolled from a field. Taps go through to what is under it.
+type fieldDrag struct {
+	widget.BaseWidget
+	in *Input
+	to *container.Scroll // what this finger scrolls, until it is lifted
+}
+
+func (d *fieldDrag) CreateRenderer() fyne.WidgetRenderer {
+	return widget.NewSimpleRenderer(container.NewWithoutLayout())
+}
+
+func (d *fieldDrag) Dragged(ev *fyne.DragEvent) {
+	if d.to == nil {
+		d.to = d.in.entry.inner
+		sideways := fyne.Max(ev.Dragged.DX, -ev.Dragged.DX) > fyne.Max(ev.Dragged.DY, -ev.Dragged.DY)
+		if p := d.in.page(); p != nil && !sideways && !(d.in.entry.MultiLine && scrollable(d.to, ev.Dragged.DY)) {
+			d.to = p.scroll
+		}
+	}
+	d.to.Scrolled(&fyne.ScrollEvent{Scrolled: ev.Dragged})
+}
+
+func (d *fieldDrag) DragEnd() { d.to = nil }
+
 // Tapped on the frame, outside the text, puts the cursor in the field.
 func (in *Input) Tapped(*fyne.PointEvent) {
 	if c := fyne.CurrentApp().Driver().CanvasForObject(in); c != nil && in.entry.Visible() {
@@ -237,6 +299,10 @@ func (in *Input) CreateRenderer() fyne.WidgetRenderer {
 		ring:  canvas.NewRectangle(color.Transparent),
 		field: in.entry,
 	}
+	if fyne.CurrentDevice().IsMobile() {
+		r.drag = &fieldDrag{in: in}
+		r.drag.ExtendBaseWidget(r.drag)
+	}
 	r.frame.StrokeWidth, r.frame.CornerRadius = 1, radiusMD
 	r.ring.StrokeWidth, r.ring.StrokeColor, r.ring.CornerRadius = 2, tok.focus, radiusMD+4
 	r.Refresh()
@@ -247,6 +313,7 @@ type inputRenderer struct {
 	in          *Input
 	frame, ring *canvas.Rectangle
 	field       *Entry
+	drag        *fieldDrag // on a phone only: with a mouse, dragging selects text
 }
 
 func (r *inputRenderer) Objects() []fyne.CanvasObject {
@@ -259,6 +326,9 @@ func (r *inputRenderer) Objects() []fyne.CanvasObject {
 	}
 	if r.in.trail != nil {
 		objs = append(objs, r.in.trail)
+	}
+	if r.drag != nil {
+		objs = append(objs, r.drag)
 	}
 	return objs
 }
@@ -281,6 +351,9 @@ func (r *inputRenderer) MinSize() fyne.Size {
 
 func (r *inputRenderer) Layout(size fyne.Size) {
 	r.frame.Resize(size)
+	if r.drag != nil {
+		r.drag.Resize(size)
+	}
 	r.ring.Move(fyne.NewPos(-4, -4))
 	r.ring.Resize(size.AddWidthHeight(8, 8))
 	x, right := float32(0), size.Width
