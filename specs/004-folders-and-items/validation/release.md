@@ -1,6 +1,6 @@
 # Release notes for folders and items
 
-Text for the release that ships this feature. The version number is not chosen yet.
+Text for the release of version 0.4.0.
 
 > **New: several credentials in one item, and folders.** Keep the password, the PIN and the recovery codes of one app
 > together. Each is still revealed on its own. Sort items into folders, move many at once, and merge items you already have.
