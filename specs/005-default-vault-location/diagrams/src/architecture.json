@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "005 · Proposed macOS vault locations",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "architecture.html"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "picker",
+      "type": "frontend",
+      "label": "Open vault",
+      "sublabel": "Last folder • Sandi folder • Browse",
+      "row": 0,
+      "col": 0,
+      "icon": "globe"
+    },
+    {
+      "id": "create",
+      "type": "frontend",
+      "label": "Create a vault",
+      "sublabel": "Draft folder and name",
+      "row": 1,
+      "col": 0,
+      "icon": "frontend"
+    },
+    {
+      "id": "access",
+      "type": "backend",
+      "label": "Access",
+      "sublabel": "Create • Inspect • Unlock",
+      "row": 1,
+      "col": 1,
+      "icon": "key"
+    },
+    {
+      "id": "vault",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Password checks • session state",
+      "row": 1,
+      "col": 2,
+      "icon": "lock"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Vault repository",
+      "sublabel": "Seal version 3 • inspect • open",
+      "row": 1,
+      "col": 3,
+      "icon": "server"
+    },
+    {
+      "id": "last",
+      "type": "database",
+      "label": "Last vault",
+      "sublabel": "Existing preference and repository",
+      "row": 2,
+      "col": 1,
+      "icon": "doc"
+    },
+    {
+      "id": "writer",
+      "type": "backend",
+      "label": "Darwin initial writer",
+      "sublabel": "Only repository.Create can opt in",
+      "row": 2,
+      "col": 3,
+      "icon": "sync"
+    },
+    {
+      "id": "disk",
+      "type": "database",
+      "label": "Selected folder",
+      "sublabel": "Default or explicit parent",
+      "row": 2,
+      "col": 2,
+      "icon": "database"
+    },
+    {
+      "id": "reader",
+      "type": "backend",
+      "label": "Desktop reader",
+      "sublabel": "Read the selected vault file",
+      "row": 0,
+      "col": 3,
+      "icon": "doc"
+    }
+  ],
+  "connections": [
+    {
+      "id": "e1",
+      "from": "create",
+      "to": "access",
+      "label": "Confirmed path",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e2",
+      "from": "access",
+      "to": "vault",
+      "label": "Create or open",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "vault",
+      "to": "repo",
+      "label": "Valid request",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e4",
+      "from": "repo",
+      "to": "writer",
+      "label": "New encrypted file",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e5",
+      "from": "writer",
+      "to": "disk",
+      "label": "Publish if free",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e6",
+      "from": "disk",
+      "to": "writer",
+      "label": "Verify or fail"
+    },
+    {
+      "id": "e7",
+      "from": "access",
+      "to": "last",
+      "label": "Only after success"
+    },
+    {
+      "id": "e8",
+      "from": "picker",
+      "to": "access",
+      "label": "Selected URI"
+    },
+    {
+      "id": "e9",
+      "from": "repo",
+      "to": "reader",
+      "label": "Inspect or unlock"
+    },
+    {
+      "id": "e10",
+      "from": "vault",
+      "to": "access",
+      "label": "Invalid input stops here",
+      "variant": "security"
+    },
+    {
+      "id": "e11",
+      "from": "reader",
+      "to": "disk",
+      "label": "Bounded read"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Proposed change",
+      "items": [
+        "The Mac form can propose a missing directory. Only the confirmed default can create it."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "No replacement",
+      "items": [
+        "The first write uses an exclusive move. A taken name returns to Change. Save, backup and copies retain their existing paths."
+      ]
+    }
+  ]
+}
