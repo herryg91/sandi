@@ -50,6 +50,12 @@ section{width:100%;max-width:440px}
 #mac input{flex:1;margin:0;color:var(--ink);font:16px var(--font-sans)}
 #mac input:focus{outline:2px solid var(--key);outline-offset:1px}
 #mac .row{justify-content:end}
+#mac #resetFolder{margin-top:6px;min-height:36px}
+#mac .places{display:flex;flex-wrap:wrap;gap:8px}
+#mac .places button{padding:9px 12px;border-radius:6px;background:var(--hover);color:var(--ink)}
+#mac .places [aria-pressed=true]{background:var(--key-soft);color:var(--key-text)}
+#mac #files button{text-align:left;min-height:44px;color:var(--ink);width:100%}
+#files button:hover{background:var(--hover)}
 #mac [hidden]{display:none}
 #folders{display:grid;gap:8px}
 #folders button{background:var(--hover);border-radius:6px;padding:8px;text-align:left;color:var(--ink)}
@@ -88,7 +94,9 @@ footer{border-top:1px solid var(--line);padding:16px 0;color:var(--ink-muted)}
     <h2>Vault file</h2>
     <div>Folder<div class="well"><span class="path" id="folder"></span>
       <button type="button" class="action" id="choose">Choose folder</button>
-    </div></div>
+    </div>
+      <button type="button" class="action" id="resetFolder" hidden>Use default folder</button>
+    </div>
     <div id="folders" hidden>
       <button type="button">~/Documents</button>
       <button type="button">~/Desktop</button>
@@ -121,7 +129,7 @@ function createForm(location, error = '') {
     </div></section>`
 }
 function unlock(location) {
-  return `<section class="card"><div><h2>Passwords.sandi</h2><div class="path">${location}</div></div>
+  return `<section class="card"><div><h2>${location.split('/').pop()}</h2><div class="path">${location}</div></div>
     <div class="well caption">Master password</div><div class="primary">Unlock</div>
     <div class="action center">Open a different vault</div>
     <div class="caption center">Forgot it? There is no recovery.</div></section>`
@@ -130,11 +138,39 @@ const scenarios = [
   ['New vault','SC-001','The path is visible before confirmation. Create vault makes the hidden folder if needed. Going back leaves the home folder untouched.',createForm(path)],
   ['Change','SC-002','Edit the name only. Sandi supplies the .sandi extension.',createForm(path)],
   ['Name only','SC-002','After Use this file, the new name appears in the same folder. Create vault makes the folder if needed.',createForm('~/.sandi/Personal.sandi')],
-  ['Custom path','SC-002','The chosen location is now visible. Only the selected file is created. An unused default folder stays absent.',createForm('~/Documents/Personal.sandi')],
+  ['Custom path','SC-002','Select Change and then Use default folder to keep Personal and return to ~/.sandi.',createForm('~/Documents/Personal.sandi')],
   ['Name taken','SC-003','Keep the existing file intact. Choose Change to correct the name or select another folder and retry.',createForm(path,'A file with this name already exists. Choose another name.')],
+  ['Open vault','SC-004','The picker starts in Documents, the last folder used here. Select Sandi folder to browse ~/.sandi, then choose a vault.',
+    `<section class="card"><h2>Open vault</h2>
+      <div class="places"><button data-folder="~/Documents">Documents</button><button data-folder="~/.sandi">Sandi folder</button></div>
+      <div class="path" id="currentFolder"></div>
+      <div id="files"></div>
+    </section>`],
   ['Reopen','SC-004','After a successful creation, the next launch shows the new vault. Open vault must also reach it after a switch to another file.',unlock(path)],
   ['Earlier vault','SC-004','If the last vault was in the home folder, unlock it where it is. A file with the same name in .sandi does not replace it.',unlock('~/Passwords.sandi')]
 ]
+function browseVaults() {
+  const places = document.querySelectorAll('#mac .places button')
+  for (const place of places) {
+    place.onclick = () => {
+      for (const button of places) button.setAttribute('aria-pressed', String(place === button))
+      const folder = place.dataset.folder
+      byId('currentFolder').textContent = folder
+      byId('files').replaceChildren()
+      const names = folder === '~/.sandi' ? ['Passwords.sandi', 'Personal.sandi'] : ['Work.sandi']
+      for (const name of names) {
+        const file = document.createElement('button')
+        file.textContent = name
+        file.onclick = () => {
+          byId('mac').innerHTML = unlock(folder + '/' + name)
+          byId('description').textContent = 'Check the full path before unlocking the selected vault.'
+        }
+        byId('files').append(file)
+      }
+    }
+  }
+  places[0].click()
+}
 function editPath() {
   const mac = byId('mac')
   const preview = mac.querySelector('section')
@@ -146,7 +182,14 @@ function editPath() {
   const folder = byId('folder')
   const filename = byId('filename')
   const choices = byId('folders')
-  folder.textContent = target.textContent.slice(0, split)
+  const resetFolder = byId('resetFolder')
+  function selectFolder(value) {
+    folder.textContent = value
+    resetFolder.hidden = value === '~/.sandi'
+    choices.hidden = true
+  }
+  selectFolder(target.textContent.slice(0, split))
+  resetFolder.onclick = () => selectFolder('~/.sandi')
   const suffix = form.querySelector('.suffix').textContent
   filename.value = target.textContent.slice(split + 1, -suffix.length)
   filename.focus({preventScroll:true})
@@ -154,8 +197,8 @@ function editPath() {
   byId('choose').onclick = () => { choices.hidden = !choices.hidden }
   choices.onclick = event => {
     if (event.target.tagName !== 'BUTTON') return
-    if (event.target.textContent !== 'Cancel') folder.textContent = event.target.textContent
-    choices.hidden = true
+    if (event.target.textContent === 'Cancel') choices.hidden = true
+    else selectFolder(event.target.textContent)
   }
   function closeEditor() {
     form.remove()
@@ -193,6 +236,7 @@ for (const [name,criterion,description,screen] of scenarios) {
     byId('mac').innerHTML = screen
     if (byId('change')) byId('change').onclick = editPath
     if (name === 'Change') editPath()
+    if (name === 'Open vault') browseVaults()
   }
   byId('scenes').append(tab)
 }

@@ -7,6 +7,13 @@ dedicated voice and screen reader work outside the current product scope.
 
 [Desktop and phone mockups](mockups/requirements.html) · [User flows](diagrams/user-flows.html) · [Screen flow](diagrams/screen-flow.html)
 
+## Clarifications
+
+### Session 2027-01-01
+
+- Q: How can Mac users find the hidden default folder in Open vault? → A: Keep the usual starting location and add a **Sandi folder** shortcut to `~/.sandi`.
+- Q: How can users return to the default folder after choosing another one in Change? → A: Show **Use default folder** only for a different folder. Restore `~/.sandi` and keep the edited name.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Create a vault in my home folder (Priority: P1)
@@ -58,6 +65,10 @@ there, then use **Change** to save in a different folder. Compare the original f
    folder** and can select a writable destination before creating the vault.
 6. **Given** a selected folder, **When** I paste `Personal.sandi` and confirm,
    **Then** the file name is `Personal.sandi` with exactly one extension.
+7. **Given** `~/Documents` and the name `Personal` in **Vault file**, **When** I click
+   **Use default folder**, **Then** the folder becomes `~/.sandi`, the name stays `Personal`
+   and the button disappears. **Use this file** confirms `~/.sandi/Personal.sandi`.
+   **Cancel** instead restores the path from before I opened the dialog.
 
 ### User Story 3 - Keep using my existing vault (Priority: P2)
 
@@ -72,9 +83,10 @@ I want to keep opening the same vault after an update, even if another vault has
 
 1. **Given** a remembered vault outside `~/.sandi`, **When** I launch Sandi, **Then** Unlock
    shows the original path. I can unlock it in place without moving or copying either file.
-2. **Given** a vault in the hidden folder, **When** I use **Open vault** after working in
-   another folder, **Then** I can select and unlock it without moving it or changing system
-   settings. The picker still starts in the last available location.
+2. **Given** I last picked a file in an available folder outside `~/.sandi`, **When** I
+   choose **Open vault**, **Then** the picker starts in that folder. Selecting **Sandi folder**
+   takes me directly to `~/.sandi`, where I can choose the vault to unlock without changing
+   system settings.
 3. **Given** a previously used vault, **When** I cancel or fail to create another,
    **Then** the previous vault remains the one offered on the next launch.
 
@@ -89,6 +101,7 @@ I want to keep opening the same vault after an update, even if another vault has
 | The user clears the name or enters only `.sandi` | Keep the fixed suffix visible and disable **Use this file** until the user supplies a name. |
 | The name contains a dot, as in `Work.2027` | Keep the dot in the name and show `Work.2027.sandi` on confirmation. |
 | A custom folder is confirmed before first use | Leave the missing default folder absent. |
+| The default folder does not exist yet | **Use default folder** can still select the proposed path. Neither selecting it nor browsing in **Open vault** creates the folder. |
 
 ## Requirements
 
@@ -107,6 +120,9 @@ I want to keep opening the same vault after an update, even if another vault has
 - **FR-003a** For new macOS vaults, only the name before `.sandi` MUST be editable.
   Sandi MUST display the extension separately, require a nonblank name and append
   exactly one `.sandi` suffix even if the user supplies it. Existing vaults keep their names.
+- **FR-003b** In **Vault file**, Sandi MUST show **Use default folder** only when the
+  home is known and a different folder is selected. One click MUST restore `~/.sandi`
+  without opening the picker, changing the name or confirming the dialog.
 - **FR-004** If the home is unknown, Sandi MUST request a folder. If the destination
   is blocked, unwritable or already occupied, Sandi MUST explain the specific problem,
   preserve existing files and allow another selection. It MUST never choose a substitute
@@ -114,8 +130,10 @@ I want to keep opening the same vault after an update, even if another vault has
 - **FR-005** Sandi MUST remember the successfully created vault for the next unlock.
   A failed or cancelled creation MUST preserve the previous selection for unlock.
 - **FR-006** Existing vaults MUST remain available in place, including at the former
-  default `~/Passwords.sandi`. Sandi MUST allow reopening a vault inside `~/.sandi`
-  through **Open vault**, even when another vault was used most recently.
+  default `~/Passwords.sandi`. On macOS, **Open vault** MUST keep its usual starting
+  location and offer a **Sandi folder** shortcut when the folder is available.
+  Selecting it MUST navigate directly
+  to `~/.sandi` without automatically opening a file.
 
 ### Key Entities
 
@@ -132,13 +150,15 @@ I want to keep opening the same vault after an update, even if another vault has
 - **SC-002** In all three override cases (name, folder, both), the saved path matches the
   confirmed path exactly. A name-only edit takes zero folder selections and opens
   zero folder pickers. Every confirmed file name ends with exactly one `.sandi` suffix.
+  Returning to the default folder takes one click and preserves the edited name.
   Cancelling a change leaves the confirmed path unchanged.
 - **SC-003** Across missing-home, blocked-folder, read-only and name-conflict cases, users
   can finish by selecting an available destination without restarting Sandi. Zero existing
   files are overwritten and zero vaults appear in an unselected location.
 - **SC-004** Users can identify and unlock the intended vault in all three cases (new
   default, former default and custom folder) after relaunch or switching vaults, with
-  zero manual moves or copies.
+  zero manual moves or copies. From another folder in **Open vault**, one click on
+  **Sandi folder** reaches the available default folder.
 
 ## Assumptions
 
