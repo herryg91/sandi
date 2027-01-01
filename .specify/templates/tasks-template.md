@@ -28,10 +28,12 @@ description: "Task list template for feature implementation"
 
 <!--
   ============================================================================
-  Current Sandi scope: defer Windows-specific compatibility checks. Exclude dedicated
-  voice control, spoken feedback and screen reader work from requirements, tasks,
-  testing and release gates unless the owner explicitly brings it back into scope.
-  Keep ordinary keyboard use and existing security checks.
+  Follow the repository defaults in AGENTS.md unless the user changes scope.
+  Windows changes are welcome. Use lightweight automated checks when available.
+  Defer manual Windows testing and review. Require no Windows sign-off.
+  Exclude dedicated voice control, spoken feedback and screen reader work from
+  requirements, tasks, tests and release checks. Preserve existing support,
+  ordinary keyboard navigation, CI and security checks.
 
   IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
 
