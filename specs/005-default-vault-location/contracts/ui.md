@@ -64,4 +64,6 @@ enter a label, title, error, preference or log.
 Leave ordinary backup and secret file pickers, Save as a copy and other
 platforms unchanged. The backup picker can naturally start in `~/.sandi` when
 the current vault is there. A secret file picker still starts at home.
-No dedicated assistive technology or Windows verification work is included.
+Windows compatibility fixes may preserve the existing UI. Automated Windows
+checks are optional. Defer manual Windows review and testing. Dedicated
+assistive technology work remains out of scope.

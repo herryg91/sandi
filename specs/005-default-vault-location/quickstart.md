@@ -7,6 +7,10 @@ Tools and golangci-lint v2. See [build prerequisites](../../docs/system/build.md
 These are checks to run after implementation. The baseline evidence is in
 [research](research.md#r6--evidence-and-regression-scope).
 
+The walkthrough and acceptance criteria apply to macOS. For Windows compatibility
+changes, use lightweight automated checks if available. Defer manual Windows
+testing and review until a device is available. No Windows sign-off is required.
+
 ## 1. Prepare an isolated home
 
 Use one terminal for the entire walkthrough. Only disposable data belongs here.

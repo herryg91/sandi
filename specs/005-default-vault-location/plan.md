@@ -33,7 +33,7 @@ and [conflict decisions](../004-folders-and-items/diagrams/seq-conflict.html) re
 | Topic | Decision |
 | --- | --- |
 | Language and dependencies | Go 1.27.5, Fyne v2.8.4 and golang.org/x/sys v0.51.0, as pinned in [go.mod](../../go.mod). No dependency changes. |
-| Target and project | Existing offline GUI. Scope new behavior to macOS desktop. Keep other creation flows intact. Windows verification is deferred. Dedicated voice and screen reader development and testing are excluded. |
+| Target and project | Existing offline GUI. Scope new behavior to macOS desktop. Keep other creation flows intact. Allow Windows compatibility changes and lightweight automated checks when available. Defer manual Windows testing and review. No Windows sign-off is required. Dedicated voice and screen reader development and testing are excluded. |
 | Storage | One encrypted v3 vault, existing backup rules, existing last-vault preference. No schema changes, automatic moves, index or directory scan at startup. |
 | Limits | One confirmed destination per request. Preserve existing vault size and item limits. List only the current folder and inspect only the selected file. |
 | Performance | No key derivation on preview, navigation or header inspection. Check search under 100 ms per query for 1,000 items, laptop unlock around 0.5–1 s and the existing phone budget of at most 2 s as described in [validation](quickstart.md#2-automated-checks). |

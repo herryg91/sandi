@@ -2,8 +2,9 @@
 
 **Feature Branch** `feat/macos-vault-folder` · **Created** 2027-01-01 · **Status** Draft
 
-**Input** On a Mac, suggest `~/.sandi` for new vaults. Defer Windows verification and keep
-dedicated voice and screen reader work outside the current product scope.
+**Input** On a Mac, suggest `~/.sandi` for new vaults. Windows compatibility
+work is welcome. Defer manual Windows testing and keep dedicated voice and screen
+reader work outside the current product scope.
 
 [Desktop and phone mockups](mockups/requirements.html) · [User flows](diagrams/user-flows.html) · [Screen flow](diagrams/screen-flow.html)
 
@@ -173,8 +174,10 @@ I want to keep opening the same vault after an update, even if another vault has
 
 ### Current product scope
 
-For general use, defer Windows-specific compatibility work and verification. Dedicated
-voice control, spoken feedback and screen reader support and testing are out of scope.
-Neither area adds tasks, acceptance checks or release conditions in this phase. Existing
-platform support, ordinary keyboard use, security checks and already implemented features
-remain in place.
+macOS is the priority. Windows compatibility changes are allowed. Use lightweight
+automated Windows checks when available. Defer all manual Windows testing and
+review until a device is available. This feature requires no Windows sign-off.
+
+Dedicated voice control, spoken feedback and screen reader support and testing
+are out of scope. Preserve existing platform support, ordinary keyboard use,
+security checks and already implemented features.
