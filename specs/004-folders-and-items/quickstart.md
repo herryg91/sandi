@@ -50,7 +50,7 @@ make bench
 
 ## 3. Walk through
 
-Do this on macOS, Windows, Linux and an Android phone, with networking off.
+Do this on macOS, Linux and an Android phone, with networking off. Windows verification is deferred.
 
 | # | Do | Expect |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Do this on macOS, Windows, Linux and an Android phone, with networking off.
 | 11 | Merge Demo codes into Demo shop. | The preview matches the result, also when this is the first save of an older vault. Secrets and notes are the same. |
 | 12 | Delete a folder once with keeping and once with deleting its items. | The first moves the items to No folder. The second names their number. |
 | 13 | Change the vault on two devices, one still on version 2. Try all three conflict choices. | Keep mine and Save mine as a copy ask first. After the copy, the next start opens the copy. |
-| 14 | Do 2 and 4 to 13 with the keyboard only, and with the platform's screen reader. | Every action can be reached and names its credential. |
+| 14 | Do 2 and 4 to 13 with the keyboard only. | Every action can be reached from the keyboard. |
 
 ## 4. Record
 

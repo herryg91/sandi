@@ -11,6 +11,11 @@
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
+  Current Sandi scope: defer Windows-specific compatibility checks. Exclude dedicated
+  voice control, spoken feedback and screen reader work from requirements, tasks,
+  testing and release gates unless the owner explicitly brings it back into scope.
+  Keep ordinary keyboard use and existing security checks.
+
   IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
   Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
   you should still have a viable MVP (Minimum Viable Product) that delivers value.

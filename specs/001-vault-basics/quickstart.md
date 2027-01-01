@@ -30,7 +30,7 @@ make bench         # BenchmarkUnlock (prints ms), BenchmarkSearch1000 (< 100 ms)
 
 Expected result: everything passes. `make bench` prints the unlock time to compare with SC-003.
 
-## 2. Desktop walkthrough (macOS, Windows, Linux)
+## 2. Desktop walkthrough (macOS and Linux)
 
 ```bash
 make run           # go run . with a fresh, throwaway preferences folder
@@ -78,11 +78,11 @@ adb install -r Sandi.apk
 |---|---|---|
 | Linux | `strace -f -e trace=network ./sandi 2>&1 \| grep -v AF_UNIX` | no `connect` other than `AF_UNIX` (D-Bus) |
 | macOS | `nettop -p $(pgrep sandi) -L 0` | no rows |
-| Windows | Resource Monitor → Network → sandi.exe | no TCP connections |
+| Windows (deferred) | Resource Monitor → Network → sandi.exe | no TCP connections |
 | Android | no `INTERNET` permission (step 3, `make apk-check`) | the OS blocks all sockets |
 
 ## 5. Done when
 
-- Sections 1–4 pass on macOS, Windows, Linux and one Android 10+ device.
+- Sections 1–4 pass on macOS, Linux and one Android 10+ device. Windows verification is deferred.
 - The measured unlock times and the Android clipboard result are written back into
   [research.md](research.md) (R4, R12).

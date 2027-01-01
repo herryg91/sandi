@@ -2,7 +2,7 @@
 
 **Date** 2026-12-30 · **Tasks** T066–T075 · **Machine** macOS 14.7.2, Apple M3 Pro
 
-T075 stays open: VoiceOver was not started and Narrator was not run at all.
+VoiceOver and Narrator were not run. As of 2027-01-01 these checks are outside the scope of T075.
 
 ## Previous-release sample
 

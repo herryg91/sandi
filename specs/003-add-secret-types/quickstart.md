@@ -101,7 +101,7 @@ make run
 
 Run the [CI vulnerability check](../../.github/workflows/ci.yml) and
 verify the leak tests and plaintext logging scan before merge. Run the
-desktop scenarios on macOS, Windows and Linux. For an arm64 test device
+desktop scenarios on macOS and Linux. Windows verification is deferred. For an arm64 test device
 with USB debugging enabled, build and install the debug APK separately.
 Use the device's architecture for other targets.
 
@@ -125,7 +125,7 @@ the Fyne headless integration tests.
 | File · FR-006, 007, 009 | Upload each binary sample. Accept 1 and 262,144 bytes. Reject 0 and 262,145. Cancel a replacement and confirm the prior file remains. Rename the source away, reopen the vault, enter the master again and download to an unused name. Compare bytes. Repeat with an extensionless file and a different replacement. |
 | Portability · FR-008, 010 | Save a dated backup containing all three kinds. Open only a working copy offline on Android and back on desktop. Compare settings, titles, text and file bytes. Confirm safe name suggestions. Search for unique words confined to notes, text, passwords, file contents and filenames. Expect zero matches. Verify title, login username and website matching. Confirm delete and cancel delete independently. |
 | Protection · FR-004, 007, 011 | Try a wrong master, destination cancel, lock, stale result, duplicate callback and existing target. No unauthorized copy or overwrite. Lock during a picker, restart, inspect the list, system previews, settings, logs, crash output and temp directories for synthetic markers. Confirm no secret or name leaks. Test expiry, manual lock and replacing the clip with unrelated text. |
-| Layout · FR-001, 002, 008 | Use desktop split panes and narrow Android screens. Verify Title first, Login default, switch confirmation, title retention, adjacent Show and Generate, readable icon labels, row recycling and no file copy. Run the [UI checks](contracts/ui.md) with keyboard, IME and screen reader. |
+| Layout · FR-001, 002, 008 | Use desktop split panes and narrow Android screens. Verify Title first, Login default, switch confirmation, title retention, adjacent Show and Generate, readable icon labels, row recycling and no file copy. Run the [UI checks](contracts/ui.md) with keyboard and IME. Dedicated screen reader checks are out of scope. |
 
 ## 4. Exercise controlled failures
 

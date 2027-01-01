@@ -13,6 +13,11 @@
 ## Technical Context
 
 <!--
+  Current Sandi scope: defer Windows-specific compatibility checks. Exclude dedicated
+  voice control, spoken feedback and screen reader work from requirements, tasks,
+  testing and release gates unless the owner explicitly brings it back into scope.
+  Keep ordinary keyboard use and existing security checks.
+
   ACTION REQUIRED: Replace the content in this section with the technical details
   for the project. The structure here is presented in advisory capacity to guide
   the iteration process.

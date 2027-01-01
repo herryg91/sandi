@@ -28,6 +28,11 @@ description: "Task list template for feature implementation"
 
 <!--
   ============================================================================
+  Current Sandi scope: defer Windows-specific compatibility checks. Exclude dedicated
+  voice control, spoken feedback and screen reader work from requirements, tasks,
+  testing and release gates unless the owner explicitly brings it back into scope.
+  Keep ordinary keyboard use and existing security checks.
+
   IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
 
   The /speckit-tasks command MUST replace these with actual tasks based on:

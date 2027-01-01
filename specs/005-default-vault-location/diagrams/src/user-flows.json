@@ -1,0 +1,151 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "New and existing vaults on macOS",
+    "locale": "en",
+    "output": "user-flows.html",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "start",
+    "suggest",
+    "save",
+    "open"
+  ],
+  "states": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "Start Sandi",
+      "sublabel": "Choose a vault action"
+    },
+    {
+      "id": "suggest",
+      "type": "active",
+      "label": "Review the path",
+      "sublabel": "~/.sandi/Passwords.sandi"
+    },
+    {
+      "id": "save",
+      "type": "decision",
+      "label": "Create vault",
+      "sublabel": "Valid details confirmed"
+    },
+    {
+      "id": "open",
+      "type": "success",
+      "label": "Vault open",
+      "sublabel": "Remember this exact file"
+    },
+    {
+      "id": "choose",
+      "type": "active",
+      "label": "Change destination",
+      "sublabel": "Choose a folder or name"
+    },
+    {
+      "id": "blocked",
+      "type": "waiting",
+      "label": "Cannot save",
+      "sublabel": "Explain the conflict or block"
+    },
+    {
+      "id": "existing",
+      "type": "active",
+      "label": "Select existing vault",
+      "sublabel": "Remembered path or Open vault"
+    },
+    {
+      "id": "exit",
+      "type": "neutral",
+      "label": "Leave creation",
+      "sublabel": "Previous vault stays selected"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "start",
+      "to": "suggest",
+      "label": "New vault"
+    },
+    {
+      "id": "t2",
+      "from": "suggest",
+      "to": "save",
+      "label": "Confirm"
+    },
+    {
+      "id": "t3",
+      "from": "save",
+      "to": "open",
+      "label": "Available path"
+    },
+    {
+      "id": "t4",
+      "from": "suggest",
+      "to": "choose",
+      "label": "Change"
+    },
+    {
+      "id": "t5",
+      "from": "choose",
+      "to": "suggest",
+      "label": "Use this file or cancel"
+    },
+    {
+      "id": "t6",
+      "from": "save",
+      "to": "blocked",
+      "label": "Occupied or blocked"
+    },
+    {
+      "id": "t7",
+      "from": "blocked",
+      "to": "choose",
+      "label": "Change"
+    },
+    {
+      "id": "t8",
+      "from": "start",
+      "to": "existing",
+      "label": "Use existing"
+    },
+    {
+      "id": "t9",
+      "from": "existing",
+      "to": "open",
+      "label": "Unlock in place"
+    },
+    {
+      "id": "t10",
+      "from": "suggest",
+      "to": "exit",
+      "label": "Back"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "1 · Use the suggestion",
+      "items": [
+        "Create the folder only when needed for a confirmed vault. Reuse it if present."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "2 · Pick another location",
+      "items": [
+        "If home is unknown, choose a folder first. Cancel keeps the last confirmed choice."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "3 · Reopen in place",
+      "items": [
+        "The previous default and custom paths still work. Open vault must also reach the hidden folder."
+      ]
+    }
+  ]
+}

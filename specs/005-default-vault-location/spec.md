@@ -1,0 +1,160 @@
+# Feature Specification: Default vault folder on macOS
+
+**Feature Branch** `feat/macos-vault-folder` · **Created** 2027-01-01 · **Status** Draft
+
+**Input** On a Mac, suggest `~/.sandi` for new vaults. Defer Windows verification and keep
+dedicated voice and screen reader work outside the current product scope.
+
+[Desktop and phone mockups](mockups/requirements.html) · [User flows](diagrams/user-flows.html) · [Screen flow](diagrams/screen-flow.html)
+
+## User Scenarios & Testing
+
+### User Story 1 - Create a vault in my home folder (Priority: P1)
+
+I want Sandi to put my vault in a dedicated folder on my Mac without making me find or
+create a hidden folder first. I want to see where the file will go before I confirm.
+
+**Why this priority** This is the default path for a first-time user.
+
+**Independent Test** With no `.sandi` folder in the current account's home, create a vault
+offline, quit and reopen Sandi. Unlock the file offered on launch.
+
+**Acceptance Scenarios**
+
+1. **Given** a Mac account with a home folder, **When** I choose **Create new vault**,
+   **Then** I see `~/.sandi/Passwords.sandi` under **Vault file**, even if the folder is missing.
+2. **Given** that suggestion, **When** I go back or my passwords do not match, **Then** no
+   folder or vault is created.
+3. **Given** valid details and an unused destination, **When** I choose **Create vault**,
+   **Then** Sandi creates the missing folder or reuses it, opens the new vault and offers
+   that same file for unlock on the next launch.
+
+### User Story 2 - Choose another destination (Priority: P1)
+
+I want to pick a different folder or name, including when the suggestion is unavailable.
+
+**Why this priority** A blocked default must leave a usable way to create a vault and
+protect files already on the Mac.
+
+**Independent Test** Start with an existing file at the suggested location. Try to create
+there, then use **Change** to save in a different folder. Compare the original file.
+
+**Acceptance Scenarios**
+
+1. **Given** the suggested path, **When** I click **Change**, **Then** the **Vault file**
+   dialog shows `~/.sandi` and an editable **File name** containing only `Passwords`.
+   The fixed `.sandi` extension appears next to the field, outside the editable area.
+   No folder picker opens, even if the folder does not exist yet.
+2. **Given** that dialog, **When** I enter `Personal` and select **Use this file**,
+   **Then** the form shows `~/.sandi/Personal.sandi`. The folder is created only when
+   I create the vault.
+3. **Given** an edited name, **When** I select **Choose folder**, **Then** I can pick
+   another folder without losing the name. Dismissing the picker keeps both fields.
+   **Use this file** confirms both fields. **Cancel** discards the dialog's edits.
+4. **Given** an existing destination file or a blocked folder, **When** I try to create,
+   **Then** Sandi explains the problem, leaves existing files intact and lets me use
+   **Change** and retry without starting over.
+5. **Given** no known home folder, **When** I start creation, **Then** I see **Choose a
+   folder** and can select a writable destination before creating the vault.
+6. **Given** a selected folder, **When** I paste `Personal.sandi` and confirm,
+   **Then** the file name is `Personal.sandi` with exactly one extension.
+
+### User Story 3 - Keep using my existing vault (Priority: P2)
+
+I want to keep opening the same vault after an update, even if another vault has the same name.
+
+**Why this priority** The new suggestion applies only when I choose to create a vault.
+
+**Independent Test** With different vaults at `~/Passwords.sandi` and
+`~/.sandi/Passwords.sandi`, start Sandi with the former remembered as the last vault.
+
+**Acceptance Scenarios**
+
+1. **Given** a remembered vault outside `~/.sandi`, **When** I launch Sandi, **Then** Unlock
+   shows the original path. I can unlock it in place without moving or copying either file.
+2. **Given** a vault in the hidden folder, **When** I use **Open vault** after working in
+   another folder, **Then** I can select and unlock it without moving it or changing system
+   settings. The picker still starts in the last available location.
+3. **Given** a previously used vault, **When** I cancel or fail to create another,
+   **Then** the previous vault remains the one offered on the next launch.
+
+### Edge Cases
+
+| Situation | Expected outcome |
+| --- | --- |
+| Home has spaces, a different name or a nonstandard location | The suggestion follows that account's actual home. |
+| A regular file named `.sandi` occupies the folder path, or the folder is read-only | Explain why saving failed and allow a different folder. Never save silently in the home folder. |
+| Another file appears at the chosen path before creation finishes | Keep that file intact and offer a different name or folder. |
+| Only the file name changes while the default folder is missing | Create `~/.sandi` on confirmation and use the chosen name inside it. |
+| The user clears the name or enters only `.sandi` | Keep the fixed suffix visible and disable **Use this file** until the user supplies a name. |
+| The name contains a dot, as in `Work.2027` | Keep the dot in the name and show `Work.2027.sandi` on confirmation. |
+| A custom folder is confirmed before first use | Leave the missing default folder absent. |
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** On macOS, when the current account's home is known, every new **Create
+  a vault** form MUST show `~/.sandi/Passwords.sandi` regardless of the last folder visited.
+  The tilde represents that home folder.
+- **FR-002** Sandi MUST create the missing `.sandi` folder only when the user confirms
+  valid creation details targeting it. It MUST reuse an existing folder without disturbing
+  other files.
+- **FR-003** **Change** MUST open **Vault file** with the current folder and editable
+  file name. Only **Choose folder** opens the picker. Changing either field MUST keep
+  the other intact. **Use this file** MUST show the revised path on the creation form.
+  **Cancel** MUST keep the previously confirmed path.
+- **FR-003a** For new macOS vaults, only the name before `.sandi` MUST be editable.
+  Sandi MUST display the extension separately, require a nonblank name and append
+  exactly one `.sandi` suffix even if the user supplies it. Existing vaults keep their names.
+- **FR-004** If the home is unknown, Sandi MUST request a folder. If the destination
+  is blocked, unwritable or already occupied, Sandi MUST explain the specific problem,
+  preserve existing files and allow another selection. It MUST never choose a substitute
+  destination silently.
+- **FR-005** Sandi MUST remember the successfully created vault for the next unlock.
+  A failed or cancelled creation MUST preserve the previous selection for unlock.
+- **FR-006** Existing vaults MUST remain available in place, including at the former
+  default `~/Passwords.sandi`. Sandi MUST allow reopening a vault inside `~/.sandi`
+  through **Open vault**, even when another vault was used most recently.
+
+### Key Entities
+
+- **Suggested destination** combines the current Mac account's hidden `.sandi` folder
+  and the usual file name `Passwords.sandi`. The folder and the encrypted file are distinct.
+- **Last vault** is the file most recently created or unlocked successfully on this device.
+
+## Success Criteria
+
+### Measurable Outcomes
+
+- **SC-001** In both first-use cases (folder absent or already present with the name free),
+  creating a vault takes zero folder selections and produces one vault at the displayed path.
+- **SC-002** In all three override cases (name, folder, both), the saved path matches the
+  confirmed path exactly. A name-only edit takes zero folder selections and opens
+  zero folder pickers. Every confirmed file name ends with exactly one `.sandi` suffix.
+  Cancelling a change leaves the confirmed path unchanged.
+- **SC-003** Across missing-home, blocked-folder, read-only and name-conflict cases, users
+  can finish by selecting an available destination without restarting Sandi. Zero existing
+  files are overwritten and zero vaults appear in an unselected location.
+- **SC-004** Users can identify and unlock the intended vault in all three cases (new
+  default, former default and custom folder) after relaunch or switching vaults, with
+  zero manual moves or copies.
+
+## Assumptions
+
+- The new default concerns **Create new vault** on macOS only. Linux and Android keep
+  their current behavior. Android still asks for a folder. No migration is requested.
+- Creation depends on a writable destination and the existing master password and
+  acknowledgment rules. The vault format, offline use, adjacent backup and lock behavior
+  stay the same.
+- [Where pickers start](../../docs/howitwork/file-picker.md) stays unchanged for opening,
+  choosing folders, saving backups and transferring secret files. The last vault’s folder
+  can still be `~/.sandi` when a vault lives there.
+
+### Current product scope
+
+For general use, defer Windows-specific compatibility work and verification. Dedicated
+voice control, spoken feedback and screen reader support and testing are out of scope.
+Neither area adds tasks, acceptance checks or release conditions in this phase. Existing
+platform support, ordinary keyboard use, security checks and already implemented features
+remain in place.
