@@ -54,8 +54,8 @@ section{width:100%;max-width:440px}
 #mac .places{display:flex;flex-wrap:wrap;gap:8px}
 #mac .places button{padding:9px 12px;border-radius:6px;background:var(--hover);color:var(--ink)}
 #mac .places [aria-pressed=true]{background:var(--key-soft);color:var(--key-text)}
-#mac #files button{text-align:left;min-height:44px;color:var(--ink);width:100%}
-#files button:hover{background:var(--hover)}
+#mac .files button{text-align:left;min-height:44px;color:var(--ink);width:100%}
+.files button:hover{background:var(--hover)}
 #mac [hidden]{display:none}
 #folders{display:grid;gap:8px}
 #folders button{background:var(--hover);border-radius:6px;padding:8px;text-align:left;color:var(--ink)}
@@ -142,34 +142,70 @@ const scenarios = [
   ['Name taken','SC-003','Keep the existing file intact. Choose Change to correct the name or select another folder and retry.',createForm(path,'A file with this name already exists. Choose another name.')],
   ['Open vault','SC-004','The picker starts in Documents, the last folder used here. Select Sandi folder to browse ~/.sandi, then choose a vault.',
     `<section class="card"><h2>Open vault</h2>
-      <div class="places"><button data-folder="~/Documents">Documents</button><button data-folder="~/.sandi">Sandi folder</button></div>
+      <div class="places"><button data-folder="~/.sandi">Sandi folder</button><button id="browse">Browse…</button></div>
       <div class="path" id="currentFolder"></div>
-      <div id="files"></div>
+      <div class="files" id="files"></div>
+      <div class="row"><button id="cancelOpen">Cancel</button></div>
+    </section>
+    <section class="card" id="browser" hidden>
+      <h2>Browse</h2>
+      <div class="places"><button data-folder="~">Home</button><button data-folder="~/Documents">Documents</button></div>
+      <div class="path" id="browseFolder"></div>
+      <div class="files" id="browseFiles"></div>
+      <div class="row"><button id="cancelBrowse">Cancel</button></div>
     </section>`],
   ['Reopen','SC-004','After a successful creation, the next launch shows the new vault. Open vault must also reach it after a switch to another file.',unlock(path)],
   ['Earlier vault','SC-004','If the last vault was in the home folder, unlock it where it is. A file with the same name in .sandi does not replace it.',unlock('~/Passwords.sandi')]
 ]
 function browseVaults() {
-  const places = document.querySelectorAll('#mac .places button')
-  for (const place of places) {
-    place.onclick = () => {
-      for (const button of places) button.setAttribute('aria-pressed', String(place === button))
-      const folder = place.dataset.folder
-      byId('currentFolder').textContent = folder
-      byId('files').replaceChildren()
-      const names = folder === '~/.sandi' ? ['Passwords.sandi', 'Personal.sandi'] : ['Work.sandi']
-      for (const name of names) {
-        const file = document.createElement('button')
-        file.textContent = name
-        file.onclick = () => {
-          byId('mac').innerHTML = unlock(folder + '/' + name)
-          byId('description').textContent = 'Check the full path before unlocking the selected vault.'
-        }
-        byId('files').append(file)
-      }
-    }
+  const mac = byId('mac')
+  const chooser = mac.querySelector('section')
+  const browser = byId('browser')
+  const description = byId('description')
+  const names = {
+    '~': ['Passwords.sandi'],
+    '~/Documents': ['Work.sandi'],
+    '~/.sandi': ['Passwords.sandi', 'Personal.sandi']
   }
-  places[0].click()
+  function list(view, folder) {
+    view.querySelector('.path').textContent = folder
+    for (const button of view.querySelectorAll('[data-folder]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.folder === folder))
+      button.onclick = () => list(view, button.dataset.folder)
+    }
+    const files = view.querySelector('.files')
+    files.replaceChildren()
+    for (const name of names[folder]) {
+      const file = document.createElement('button')
+      file.textContent = name
+      file.onclick = () => {
+        mac.innerHTML = unlock(folder + '/' + name)
+        description.textContent = 'Check the full path before unlocking the selected vault.'
+      }
+      files.append(file)
+    }
+    description.textContent = view === browser
+      ? 'This sample picker starts in the folder you were viewing. Cancel returns to that folder.'
+      : 'Select a vault to unlock it. Sandi folder opens the hidden folder. Browse… lets you look elsewhere.'
+  }
+  byId('browse').onclick = () => {
+    chooser.hidden = true
+    browser.hidden = false
+    list(browser, byId('currentFolder').textContent)
+  }
+  byId('cancelBrowse').onclick = () => {
+    browser.hidden = true
+    chooser.hidden = false
+    list(chooser, byId('currentFolder').textContent)
+    byId('browse').focus()
+  }
+  byId('cancelOpen').onclick = () => {
+    mac.innerHTML = '<section class="card center"><h2>Sandi</h2><button class="primary" id="newVault">Create new vault</button><button id="openAgain">Open vault</button></section>'
+    description.textContent = 'Back at Welcome. No file was opened and the remembered vault is unchanged.'
+    byId('newVault').onclick = () => byId('scenes').firstChild.click()
+    byId('openAgain').onclick = () => byId('scenes').querySelector('[aria-pressed=true]').click()
+  }
+  list(chooser, '~/Documents')
 }
 function editPath() {
   const mac = byId('mac')
@@ -209,16 +245,17 @@ function editPath() {
   byId('description').textContent = 'Edit the name only. The .sandi extension stays fixed. Choose folder changes the location.'
   byId('cancel').onclick = closeEditor
   const baseName = () => filename.value.trim().replace(/(?:\.sandi\s*)+$/i, '').trim()
+  const validName = name => name !== '' && name !== '.' && name !== '..' && !/[\/\0]/.test(name)
   filename.oninput = event => {
     const name = baseName()
     if (event.inputType === 'insertFromPaste') filename.value = name
-    form.querySelector('[type=submit]').disabled = !name || name.includes('/')
+    form.querySelector('[type=submit]').disabled = !validName(name)
   }
   filename.onblur = () => { filename.value = baseName() }
   form.onsubmit = event => {
     event.preventDefault()
     const name = baseName()
-    if (!name || name.includes('/')) return
+    if (!validName(name)) return
     const next = folder.textContent + '/' + name + suffix
     if (next !== target.textContent) preview.querySelector('.alert')?.remove()
     target.textContent = next

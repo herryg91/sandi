@@ -98,7 +98,7 @@ I want to keep opening the same vault after an update, even if another vault has
 | Home has spaces, a different name or a nonstandard location | The suggestion follows that account's actual home. |
 | A regular file named `.sandi` occupies the folder path, or the folder is read-only | Explain why saving failed and allow a different folder. Never save silently in the home folder. |
 | Another file appears at the chosen path before creation finishes | Keep that file intact and offer a different name or folder. |
-| Only the file name changes while the default folder is missing | Create `~/.sandi` on confirmation and use the chosen name inside it. |
+| Only the file name changes while the default folder is missing | **Use this file** updates the preview only. **Create vault** creates `~/.sandi` and saves the chosen name there after validation. |
 | The user clears the name or enters only `.sandi` | Keep the fixed suffix visible and disable **Use this file** until the user supplies a name. |
 | The name contains a dot, as in `Work.2027` | Keep the dot in the name and show `Work.2027.sandi` on confirmation. |
 | A custom folder is confirmed before first use | Leave the missing default folder absent. |

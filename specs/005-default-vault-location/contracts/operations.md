@@ -58,6 +58,28 @@ directory another process might now use. Before publication, clean up only
 a temporary name still belonging to this attempt. A process crash can leave an
 encrypted staging file. No startup sweep of other files is authorized.
 
+## Deterministic publication tests
+
+Keep the public `WriteInitial` signature and the zero-value `Desktop` unchanged.
+In `internal/pkg/filestore/initial_darwin.go`, put the publication sequence in
+one package-private implementation taking a per-call set of filesystem operations.
+Production supplies the real write, sync, close, exclusive move and readback
+operations. Same-package Darwin tests copy that set and override one operation
+per case. Keep all fault behavior in test files. No mutable global hooks, production
+environment switches, timing sleeps or second implementation of publication.
+
+- T007 can return a short write or an error at a specific step. To replace the
+  parent or staging file, intervene after staging closes and before the identity
+  checks. To test a late collision, create the competing name inside the move
+  operation, then call the real exclusive move. Check cleanup and the final bytes.
+- T009 runs the same writer in a child test process on a disposable Mac home.
+  Use the encrypted bytes of `testdata/vault-v3.sandi` as input. Exit with
+  distinct test-only statuses immediately before the real move and immediately
+  after it succeeds, before directory sync. An unexpected error must fail the
+  test. The parent checks the exact exit status, unchanged siblings and either
+  an absent target before the move or a byte-identical target after it.
+  The repository fixture test independently verifies that these bytes unlock.
+
 ## Failure boundaries
 
 Use stable [application errors](../../../internal/pkg/apperror/apperror.go).

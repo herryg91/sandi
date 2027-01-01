@@ -4,8 +4,9 @@
 
 Run from the repository root on a Mac with Go 1.27.5, Xcode Command Line
 Tools and golangci-lint v2. See [build prerequisites](../../docs/system/build.md).
-These are checks to run after implementation. The baseline evidence is in
-[research](research.md#r6--evidence-and-regression-scope).
+Run the focused tests and prepare the isolated home for the baseline. After
+implementation, repeat the focused tests, finish the automated checks and build
+the walkthrough binary from the code under review. See the [baseline evidence](research.md#r6--evidence-and-regression-scope).
 
 The walkthrough and acceptance criteria apply to macOS. For Windows compatibility
 changes, use lightweight automated checks if available. Defer manual Windows
@@ -13,7 +14,7 @@ testing and review until a device is available. No Windows sign-off is required.
 
 ## 1. Prepare an isolated home
 
-Use one terminal for the entire walkthrough. Only disposable data belongs here.
+Keep the same shell for setup and the walkthrough. Only disposable data belongs here.
 The variable `demo` points to a new temporary directory. Set HOME for the
 test process only. Never pass a password on the command line.
 
@@ -24,7 +25,6 @@ demo="$(mktemp -d)" && test -n "$demo" || exit 1
 case "$demo" in /*) ;; *) exit 1 ;; esac
 home="$demo/Test Home"
 mkdir -m 700 "$home" "$home/Documents"
-go build -trimpath -ldflags=-buildid= -o "$demo/Sandi" .
 shasum -a 256 testdata/vault-v1.sandi testdata/vault-v2.sandi testdata/vault-v3.sandi > "$demo/fixtures.sha256"
 ```
 
@@ -50,7 +50,7 @@ folders for repository and adapter tests. Keep process-wide home overrides seria
 | US2 · Edit, cancel, reset and confirm | Run every [name example](data-model.md#validation). Assert the selected stem and separate suffix. A name-only edit invokes no picker. Verify reset with a missing default folder and with an already existing one. |
 | US2 · Home unavailable | Simulate a missing home in an isolated test. No current-directory fallback. Select an absolute writable parent and complete creation. |
 | US2 · Storage failures | Exercise a file or link at the default, read-only directory, vanished custom folder, unsupported exclusive move, failed flush, post-move uncertainty and competing publishers. Check all [failure results](contracts/operations.md#failure-boundaries). |
-| US2 · Publication and cleanup | Pause after staging, create a competing final file, then resume. Compare its bytes. Race multiple creators for a free name. Exactly one wins. Interrupt before and after the move. The final name is absent or complete, never a placeholder. No fallback call after an initial writer error. |
+| US1 · Publication and cleanup | Use the [deterministic publication tests](contracts/operations.md#deterministic-publication-tests) for late collisions and interruption. Verify both crash suites run under `make test-crash` on macOS. Race multiple creators for a free name. Exactly one wins. No fallback call after an initial writer error. |
 | US3 · Navigation | Verify last-picked, vault-parent and home precedence. Test unreadable, empty and removed shortcut destinations, stale results, cancellation and Browse. No automatic open or new preference. |
 | US3 · Reopen and remember | Reuse the same preferences across app instances. Compare exact URIs after create, failed creation, inspection, refused unlock and successful unlock. Keep old-format fixtures and renamed vaults readable. |
 | Shared behavior | Save as a copy keeps existing names. Conflict and backup files appear relative to the selected vault or backup folder. Secret upload and download still start at home. |
@@ -79,19 +79,41 @@ No new mobile behavior is introduced.
 
 ## 3. Offline walkthrough
 
-With networking disabled, run this command for **each** launch. Quit normally
-between launches. The same home preserves the test preferences.
+After T033, build from the current checkout in the setup shell. Stop if the
+build fails. Record the revision and binary checksum in the acceptance report.
+If code changes, rebuild and repeat the walkthrough with a fresh disposable home.
 
 ```sh
-env HOME="$home" XDG_CONFIG_HOME="$home" APPDATA="$home" "$demo/Sandi"
+test -n "$demo" && test -d "$home/Documents" && test ! -e "$home/.sandi" || exit 1
+go build -trimpath -ldflags=-buildid= -o "$demo/Sandi" . || exit 1
+git rev-parse HEAD
+shasum -a 256 "$demo/Sandi"
 ```
+
+Disable networking for the app walkthrough. For **every** launch, start the
+rebuilt app in the background and immediately monitor that process in the same
+terminal. Keep using the same home across launches.
+
+```sh
+env HOME="$home" XDG_CONFIG_HOME="$home" APPDATA="$home" "$demo/Sandi" &
+sandi_pid=$!
+nettop -n -p "$sandi_pid" -L 0
+```
+
+Check that the app and monitor are running before interacting. Watch the PID
+through Create, Change, Open, Browse and Unlock as applicable. Quit Sandi
+normally, then stop `nettop` with Control-C before the next launch. Record the
+observed TCP and UDP socket counts for each launch without raw traces or addresses.
+Expect zero socket rows for Sandi, including loopback. Any socket fails the check.
+A failed monitor or unobserved launch is unverified and must be repeated before
+merge. Sampling complements the import check and the HTTP guard test.
 
 | Step | Action | Expected |
 | --- | --- | --- |
 | 1 | From Welcome open Create, check the suggested path, then Back and quit. In the terminal run `test ! -e "$home/.sandi"`. | `~/.sandi/Passwords.sandi` was visible. The check succeeds. |
 | 2 | Relaunch. Try a mismatch. Correct it, accept the warning and create without choosing a folder. Add one synthetic item and quit. | No folder selection. The new vault is in `.sandi`, and the first saved edit leaves its adjacent encrypted backup. |
 | 3 | Relaunch, check the full Unlock path, unlock and verify the item. Quit and run the copy commands below before step 4. | The new default is remembered and usable. |
-| 4 | Prepare the independent old-location copy below. Relaunch and choose Open a different vault → Create new vault. Try the existing default name. | A collision explains how to recover. The previous vault stays intact. |
+| 4 | Relaunch and choose Open a different vault → Create new vault. Try the existing default name. | A collision explains how to recover. The previous vault stays intact. |
 | 5 | On Change edit only `Personal`. Choose Documents, use **Use default folder**, and confirm. Reopen Change, pick another folder, then Cancel. Create. | The form keeps `~/.sandi/Personal.sandi`. Reset took one click. Only confirmed creation writes the new file. |
 | 6 | From Welcome create `~/Documents/Work.sandi` by choosing Documents and entering `Work.sandi`. Quit and relaunch. | Exactly one suffix. Work is offered for unlock. |
 | 7 | Choose Open a different vault → Open vault. Click **Sandi folder**, then explicitly select `Passwords.sandi`. | Picker starts in Documents. One click shows the default folder. No file is selected automatically. Unlock shows `~/.sandi/Passwords.sandi`. |

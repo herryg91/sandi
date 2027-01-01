@@ -46,13 +46,13 @@ and [conflict decisions](../004-folders-and-items/diagrams/seq-conflict.html) re
 
 | Principle | Before research | After design | Basis for this change |
 | --- | --- | --- | --- |
-| I · Offline | Pass | Pass | Existing filesystem and UI libraries. No service, remote request or telemetry. |
+| I · Offline | Pass | Pass | Existing filesystem and UI libraries. Check imports and observe the rebuilt Mac app for TCP and UDP activity during the [offline walkthrough](quickstart.md#3-offline-walkthrough). |
 | II · One file | Pass | Pass | Only the suggested location changes. Custom folders, renamed files and portable copies still work. |
 | III · Untrusted storage | Pass | Pass | Only sealed bytes reach the initial writer. Published files retain the current protected payload. |
 | IV · Cryptography | Pass | Pass | No changes to parameters, primitives, keys or header. The writer receives no master password. |
 | V · Durability | Pass | Pass | Same-directory staging, exclusive publication, sync, verification and collision recovery. No new save or upgrade path. |
 | VI · Runtime hygiene | Pass for 005 | Pass for 005 | Retain masking, wiping and lock guards. The [pre-existing Android clipboard exception](../004-folders-and-items/plan.md#complexity-tracking) remains outside this change. |
-| VII · Verification | Pass | Pass | Test-first storage failures and isolated Fyne flows. Required checks remain in [quickstart](quickstart.md). |
+| VII · Verification | Pass | Pass | Test-first storage failures, deterministic interruption at publication and isolated Fyne flows. Require the [runtime network check](quickstart.md#3-offline-walkthrough) before merge. |
 | VIII · Layers | Pass | Pass | Existing Access and Vault methods. Only repository Create selects the initial writer. UI handles location selection. |
 | IX · Functions | Pass | Pass | Screens own callbacks. Use one level of genuinely shared helpers. No forwarding methods or private call chains. |
 | X · Visuals | Pass | Pass | Existing story and screen views, before/after architecture and sequences for both changed flows. |
@@ -87,6 +87,7 @@ VI and VII and run the [verification guide](quickstart.md).
 | `internal/pkg/filestore/store.go` and new `initial_darwin.go` | Define the capability and implement directory-relative initial publication. Restrict to desktop Darwin, excluding iOS. Reuse the primitive from `publish_darwin.go`. |
 | `internal/pkg/apperror/apperror.go` | Stable create-specific failure messages. Existing callers retain their current codes. |
 | `internal/ui/`, `internal/pkg/filestore/`, `internal/domain/vault/repository/vault_repository/` and `tests/` | New tests and corrected expectations for changed default destinations. |
+| `Makefile` | Run both the existing repository crash suite and the new file adapter interruption test in `test-crash`. |
 | `docs/` at implementation time | Update the Create and Open pages, picker order, save mechanics, build/test assumptions, architecture and threat model with the implemented behavior. |
 
 **Structure decision** Retain the current single module and platform wiring.
@@ -101,7 +102,8 @@ for full filesystem navigation.
 1. **Storage boundary.** Start with local-volume, competing writer and failure
    tests. Introduce the initial writer and verify repository dispatch, including
    older stores and inherited methods on test doubles. Existing create checks
-   must remain green with explicit parents.
+   must remain green with explicit parents. Use the [per-call filesystem operations](contracts/operations.md#deterministic-publication-tests)
+   to exercise failure and interruption in the same writer used by the app.
 2. **Create and Change.** Introduce the proposed location and Mac-only editing
    behavior together with the headless tests and fixture changes below. Keep the
    access contract and domain validations intact.
