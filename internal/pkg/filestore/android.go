@@ -30,7 +30,11 @@ func vaultFolder(loc string) Folder {
 // Read finishes a save that stopped after step 3 of the journal, then reads the vault. A lost
 // folder grant reads as an unreadable vault, not as a save error.
 func (a Android) Read(loc string, limit int) ([]byte, error) {
-	data, err := Recover(vaultFolder(loc), saf.Name(loc), limit, a.Whole)
+	f := vaultFolder(loc)
+	if drive, ok := f.(driveFolder); ok {
+		f = driveReader{drive}
+	}
+	data, err := Recover(f, saf.Name(loc), limit, a.Whole)
 	if apperror.Is(err, apperror.VaultNoWritePermission) {
 		return nil, apperror.New(apperror.VaultUnreadable, "")
 	}

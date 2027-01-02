@@ -48,7 +48,5 @@ func (r *repository) Close() {
 	clear(r.master)
 	r.box = nil
 	r.master = nil
-	r.loc = ""
-	r.format = 0
-	r.fingerprint = [32]byte{}
+	r.session = session{}
 }

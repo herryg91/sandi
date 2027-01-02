@@ -12,23 +12,23 @@ import (
 
 func (r *repository) Backup(ctx context.Context, op vault.BackupOperation) (vault.Location, error) {
 	r.mu.Lock()
-	loc, fingerprint, open := r.loc, r.fingerprint, r.box != nil
+	now, open := r.session, r.box != nil
 	r.mu.Unlock()
-	if !open || loc != op.Source || !op.Authorize() {
+	if !open || now.loc != op.Source || !op.Authorize() {
 		return "", context.Canceled
 	}
 	store, ok := r.store.(filestore.BackupStore)
 	if !ok {
 		return "", apperror.New(apperror.BackupFolderUnsupported, "")
 	}
-	data, err := store.ReadBackupSource(ctx, string(loc), cryptobox.MaxFileSize)
+	data, err := store.ReadBackupSource(ctx, string(now.loc), cryptobox.MaxFileSize)
 	if err != nil {
 		return "", err
 	}
 	if !op.Authorize() {
 		return "", context.Canceled
 	}
-	if sha256.Sum256(data) != fingerprint {
+	if sum := sha256.Sum256(data); sum != now.fingerprint && sum != now.attempt {
 		return "", apperror.New(apperror.BackupSourceChanged, "")
 	}
 	if op.Share {

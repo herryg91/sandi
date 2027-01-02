@@ -64,20 +64,25 @@ func (a *App) pickVault(open func(vault.Location)) {
 		}
 		go func() {
 			var found []vault.Location
-			err = takeFolder(u, err)
+			var unclear string // a name that more than one file has, which Drive allows
+			err := takeFolder(u, err)
 			if err == nil {
 				var docs []saf.Doc
 				if docs, err = saf.List(u.String()); err != nil {
 					err = apperror.New(apperror.VaultUnreadable, "")
 				}
-				seen := make(map[string]bool)
+				count := make(map[string]int)
 				for _, d := range docs {
 					if !d.Directory && strings.HasSuffix(strings.ToLower(d.Name), vaultSuffix) {
-						if seen[d.Name] {
-							err = apperror.New(apperror.VaultUnsafeStorage, "More than one vault has the same name. Give each file a unique name before opening it.")
-							break
-						}
-						seen[d.Name] = true
+						count[d.Name]++
+					}
+				}
+				for _, d := range docs {
+					switch n := count[d.Name]; {
+					case d.Directory || n == 0:
+					case n > 1:
+						unclear = d.Name
+					default:
 						if loc, err := saf.Child(u.String(), d.Name); err == nil {
 							found = append(found, vault.Location(loc))
 						}
@@ -92,15 +97,22 @@ func (a *App) pickVault(open func(vault.Location)) {
 					a.notify("Could not open the vault", message(err))
 					return
 				}
-				switch len(found) {
-				case 0:
+				note := "More than one file is called " + unclear + ". Give each a unique name in Google Drive before opening it."
+				switch {
+				case len(found) == 0 && unclear != "":
+					a.notify("Could not open the vault", note)
+					return
+				case len(found) == 0:
 					a.notify("No vault in this folder", "Choose the folder that holds your .sandi file.")
 					return
-				case 1:
+				case len(found) == 1 && unclear == "":
 					open(found[0])
 					return
 				}
 				items := []fyne.CanvasObject{NewText(TextDialogTitle, "Choose a vault")}
+				if unclear != "" {
+					items = append(items, NewText(TextMuted, note).Wrap())
+				}
 				var m *Modal
 				for _, loc := range found {
 					items = append(items, NewButton(saf.Name(string(loc)), ButtonDefault, func() {

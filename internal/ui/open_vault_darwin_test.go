@@ -80,11 +80,16 @@ func (o *openVaultTest) pick() {
 func (o *openVaultTest) step() { (<-o.work)() }
 
 func (o *openVaultTest) objects() []fyne.CanvasObject {
-	var out []fyne.CanvasObject
 	top := o.app.Win.Canvas().Overlays().Top()
 	if top == nil {
 		return nil
 	}
+	return everything(top)
+}
+
+// everything lists what is visible in top, outermost first.
+func everything(top fyne.CanvasObject) []fyne.CanvasObject {
+	var out []fyne.CanvasObject
 	stack := []fyne.CanvasObject{top}
 	for len(stack) > 0 {
 		x := stack[0]
@@ -353,5 +358,8 @@ func TestMobileVaultFile(t *testing.T) {
 	use.Tapped(nil)
 	if saved != "Kerja.2027.sandi" {
 		t.Fatal(saved)
+	}
+	if !file.Disabled() {
+		t.Fatal("the name can change, and enable the button again, while the file is written")
 	}
 }

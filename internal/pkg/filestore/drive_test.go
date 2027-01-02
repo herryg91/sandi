@@ -129,6 +129,158 @@ func (f *delayedProvider) Rename(d Doc, name string) (Doc, error) {
 	f.waiting = true
 	return Doc{Loc: f.ids[moved.Name]}, err
 }
+func (f *delayedProvider) Delete(d Doc) error {
+	for name, id := range f.ids {
+		if id == d.Loc {
+			delete(f.ids, name)
+			return f.fakeFolder.Delete(f.doc(name))
+		}
+	}
+	return errCrash
+}
+
+// fastPoll keeps a test that waits for Drive in vain from taking seconds.
+func fastPoll(t *testing.T) {
+	old := drivePoll
+	drivePoll = 0
+	t.Cleanup(func() { drivePoll = old })
+}
+
+// lateDelete still lists a deleted backup for a few listings.
+type lateDelete struct {
+	*fakeFolder
+	ghost Doc
+	left  int
+}
+
+func (f *lateDelete) Delete(d Doc) error {
+	f.ghost, f.left = d, 3
+	return f.fakeFolder.Delete(d)
+}
+func (f *lateDelete) List() ([]Doc, error) {
+	docs, err := f.fakeFolder.List()
+	if f.left > 0 {
+		f.left--
+		docs = append(docs, f.ghost)
+	}
+	return docs, err
+}
+
+func TestDriveWaitsForDeletedBackup(t *testing.T) {
+	fastPoll(t)
+	files := &lateDelete{fakeFolder: newFake(map[string]string{driveName: "v1", driveName + ".bak": "v0"})}
+	f := driveFolder{Folder: files, name: driveName}
+	if err := f.save([]byte("v2"), []byte("v1")); err != nil {
+		t.Fatal(err)
+	}
+	if string(files.files[driveName]) != "v2" || string(files.files[driveName+".bak"]) != "v1" {
+		t.Fatal(names(files.fakeFolder))
+	}
+}
+
+// partialUpload never finishes an upload while slow is set.
+type partialUpload struct {
+	*fakeFolder
+	slow bool
+}
+
+func (f *partialUpload) List() ([]Doc, error) {
+	docs, err := f.fakeFolder.List()
+	for i := range docs {
+		if f.slow && docs[i].Name == driveName+".tmp" {
+			docs[i].CanRename = false
+		}
+	}
+	return docs, err
+}
+
+// A save that gives up takes its own temporary file with it, so the next save works.
+func TestDriveFailedUploadDoesNotBlockTheNextSave(t *testing.T) {
+	fastPoll(t)
+	files := &partialUpload{fakeFolder: newFake(map[string]string{driveName: "v1"}), slow: true}
+	f := driveFolder{Folder: files, name: driveName}
+	if err := f.save([]byte("v2"), []byte("v1")); !apperror.Is(err, apperror.VaultSaveFailed) || len(files.files) != 1 {
+		t.Fatalf("%v: %s", err, names(files.fakeFolder))
+	}
+	files.slow = false
+	if err := f.save([]byte("v3"), []byte("v1")); err != nil || string(files.files[driveName]) != "v3" {
+		t.Fatalf("%v: %s", err, names(files.fakeFolder))
+	}
+}
+
+// Another device's temporary file stays, and the message that says so reaches the user as a failed save.
+func TestDriveKeepsForeignTemporaryFile(t *testing.T) {
+	files := newFake(map[string]string{driveName: "v1", driveName + ".tmp": "v9"})
+	f := driveFolder{Folder: files, name: driveName}
+	if err := f.save([]byte("v2"), []byte("v1")); !apperror.Is(err, apperror.VaultSaveFailed) || files.ops != 0 {
+		t.Fatalf("%v: %s", err, names(files))
+	}
+}
+
+// racingReader opens the vault on another device in the middle of a save: once the vault has become the
+// .bak, it finishes the save from the .tmp first.
+type racingReader struct{ *fakeFolder }
+
+func (f racingReader) Rename(d Doc, name string) (Doc, error) {
+	moved, err := f.fakeFolder.Rename(d, name)
+	if name == driveName+".bak" {
+		if _, err := f.fakeFolder.Rename(f.doc(driveName+".tmp"), driveName); err != nil {
+			return Doc{}, err
+		}
+	}
+	return moved, err
+}
+
+func TestDriveSaveFinishedByAnotherDevice(t *testing.T) {
+	files := newFake(map[string]string{driveName: "v1"})
+	f := driveFolder{Folder: racingReader{files}, name: driveName}
+	if err := f.save([]byte("v2"), []byte("v1")); err != nil || string(files.files[driveName]) != "v2" || len(files.files) != 2 {
+		t.Fatalf("%v: %s", err, names(files))
+	}
+}
+
+// Without a vault in place, the temporary file is the only new version and must stay.
+func TestDriveKeepsTemporaryFileWithoutVault(t *testing.T) {
+	fastPoll(t)
+	files := &onceFailing{fakeFolder: newFake(map[string]string{driveName: "v1"})}
+	f := driveFolder{Folder: files, name: driveName}
+	if err := f.save([]byte("v2"), []byte("v1")); err == nil || string(files.files[driveName+".tmp"]) != "v2" {
+		t.Fatalf("%v: %s", err, names(files.fakeFolder))
+	}
+	if got, err := Recover(driveReader{f}, driveName, limit, whole); err != nil || string(got) != "v2" {
+		t.Fatalf("%q %v", got, err)
+	}
+}
+
+// onceFailing refuses the first rename onto the vault's own name.
+type onceFailing struct {
+	*fakeFolder
+	failed bool
+}
+
+func (f *onceFailing) Rename(d Doc, name string) (Doc, error) {
+	if name == driveName && !f.failed {
+		f.failed = true
+		return Doc{}, errCrash
+	}
+	return f.fakeFolder.Rename(d, name)
+}
+
+// A read needs only the vault's own name to be unique.
+func TestDriveReadsPastDuplicateBackups(t *testing.T) {
+	for _, c := range []struct {
+		extra string
+		ok    bool
+	}{{driveName + ".bak", true}, {driveName + ".tmp", true}, {driveName, false}} {
+		files := newFake(map[string]string{driveName: "v1", driveName + ".bak": "v0", driveName + ".tmp": "v2"})
+		f := driveReader{driveFolder{Folder: ambiguousFolder{files, Doc{Loc: "other", Name: c.extra, CanRename: true}}, name: driveName}}
+		got, err := Recover(f, driveName, limit, whole)
+		if c.ok && (err != nil || string(got) != "v1") || !c.ok && !apperror.Is(err, apperror.VaultUnsafeStorage) || files.ops != 0 {
+			t.Errorf("second %s: %q %v", c.extra, got, err)
+		}
+	}
+}
+
 func TestDriveResolvesNewIDsAfterPublication(t *testing.T) {
 	files := &delayedProvider{fakeFolder: newFake(map[string]string{driveName: "v1"}), ids: map[string]string{driveName: "opaque-id"}}
 	f := driveFolder{Folder: files, name: driveName}

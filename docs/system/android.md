@@ -36,11 +36,22 @@ itself (`filestore/journal.go`) has no build tag and is tested on desktop agains
 
 For Drive, `filestore/drive.go` checks for duplicate names, waits for newly written documents
 to appear with rename and delete support, and checks the encrypted bytes before rotating the
-vault and after publication. A partial listing or ambiguous identity stops the operation.
+vault and after publication. It also waits until a deleted `.bak` has left the listing. A partial
+listing or ambiguous identity stops a save. A read needs only the vault's own name to be unique.
 A pre-existing temporary file beside the vault might belong to another device, so Sandi leaves
 it in place. Wait for Drive to finish syncing. If the temporary file remains, preserve it in
 a separate folder before retrying. A successful save confirms what the Android provider can
 read back. Only Drive can report when the remote upload finishes.
+
+When a Drive save fails, `settle` looks at the folder once more. If the new version is in place,
+because it was listed late or another device finished the save from the `.tmp`, the save counts as
+done. If the old vault is in place, the save removes its own `.tmp`, so the next one can start. If
+there is no vault, the `.tmp` stays, and the next read finishes the save. An app that is killed
+during the upload can still leave a `.tmp` that has to be moved by hand.
+
+Listing and reading a Drive folder can take seconds. Choosing a folder, opening a vault, saving and
+unlocking run off the UI thread. The check of the last vault at launch still runs before the
+first screen, so a slow Drive delays the start.
 
 ## Clipboard and secure window
 

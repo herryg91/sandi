@@ -12,8 +12,8 @@ import (
 // Open decrypts the file into locked memory, seals every secret at once and starts a session; the payload is zeroed.
 // This is the one place VAULT_WRONG_PASSWORD_OR_DAMAGED comes from (contracts/errors.md).
 func (r *repository) Open(_ context.Context, loc vault.Location, master []byte) (vault.Vault, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.io.Lock()
+	defer r.io.Unlock()
 	file, err := r.store.Read(string(loc), cryptobox.MaxFileSize)
 	if err != nil {
 		return vault.Vault{}, err
@@ -43,9 +43,12 @@ func (r *repository) Open(_ context.Context, loc vault.Location, master []byte) 
 		box.Destroy()
 		return vault.Vault{}, err
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.box != nil {
 		r.box.Destroy()
 	}
-	r.loc, r.format, r.box, r.master, r.fingerprint = loc, vault.Format(h.Version), box, sealedMaster, sha256.Sum256(file)
+	r.box, r.master = box, sealedMaster
+	r.session = session{loc: loc, format: vault.Format(h.Version), fingerprint: sha256.Sum256(file)}
 	return v, nil
 }

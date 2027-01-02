@@ -167,24 +167,26 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 			if err == nil && u == nil {
 				return
 			}
-			// On Android the picker answers off the UI thread, and taking the folder calls Java.
-			err = takeFolder(u, err)
-			fyne.Do(func() {
-				if a.dialog != modal {
-					return
-				}
-				if err != nil {
-					bad.SetText(message(err))
-					return
-				}
-				bad.SetText("")
-				folder = u
-				a.lastFolder = u
-				at.SetText(shortPath(location(u)))
-				if file.OnChanged != nil {
-					file.OnChanged(file.Text)
-				}
-			})
+			// Taking a Drive folder can wait for the network, and Android's activity callback must not.
+			go func() {
+				err := takeFolder(u, err)
+				fyne.Do(func() {
+					if a.dialog != modal || file.Disabled() {
+						return
+					}
+					if err != nil {
+						bad.SetText(message(err))
+						return
+					}
+					bad.SetText("")
+					folder = u
+					a.lastFolder = u
+					at.SetText(shortPath(location(u)))
+					if file.OnChanged != nil {
+						file.OnChanged(file.Text)
+					}
+				})
+			}()
 		}, a.Win)
 		// On desktop the picker opens where the last one did; on Android, in the folder chosen.
 		if start := a.pickerStart(); start != nil {
@@ -221,7 +223,8 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 			bad.SetText(message(err))
 			return
 		}
-		// use may write the file, and nothing here can stop that.
+		// use may write the file, and nothing here can stop that. An edit of the name would enable ok again.
+		file.Disable()
 		cancel.Disable()
 		choose.Disable()
 		use(ok, folder, n, loc)

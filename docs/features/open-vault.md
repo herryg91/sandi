@@ -23,7 +23,10 @@ an SD card or a writable Google Drive folder available through the Android folde
   saving needs the folder, for the `.tmp` and `.bak` files next to the vault
   ([save](../howitwork/save.md)). Android asks to allow access to the folder once. One `.sandi`
   file there opens at once; several are offered in a **Choose a vault** list. For Drive, wait for syncing
-  to finish and select the folder that contains the vault.
+  to finish and select the folder that contains the vault. While the vault is read, **Opening the
+  vault…** is shown, and **Cancel** goes back.
+- **The last vault could not be read**, for example because Google Drive is offline: Welcome says so
+  and offers **Try the last vault again**.
 - **Which Sandi this is**: Welcome and the unlock screen show the app's version at the bottom, for
   example "Version 0.2.2".
 - **A new vault instead**: on Welcome, **Create new vault**.
@@ -85,4 +88,5 @@ Sandi 0.3.0 and earlier show “This vault needs a newer version of Sandi” whe
 - If Drive cannot grant folder access, copy the vault to the phone first. A file shared with
   **Share backup** is a separate copy. Changes to the local vault stay local.
 - If Drive contains multiple files with the same vault name, give each a unique name in Drive
-  before opening it. Wait for Drive to sync before switching devices.
+  before opening it. The other vaults in the folder are still offered. Wait for Drive to sync
+  before switching devices.
