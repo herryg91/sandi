@@ -127,8 +127,8 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
 
 ## Limits
 
-- Tested on the Android 15 emulator only. A test on a physical phone, and the unlock time on a
-  mid-range phone (SC-003), are still to do.
+- Testing covered the Android 15 emulator and the maintainer's own Android phone.
+  Unlock time on a mid-range phone (SC-003) still needs to be measured.
 - **Only a short secret text on one line can be copied on Android.** On Android 15 the clipboard could not be proven
   to clear on time while another app is in front ([clipboard](../howitwork/clipboard.md)).
 - Fyne reads how much room the keyboard takes only when the layout changes, and from Android 15 on the keyboard changes no layout.
@@ -143,6 +143,5 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
   `FLAG_SECURE` on the emulator); check it on every new Android release and every new target SDK.
 - Target SDK 35 was tested on the Android 15 emulator: icon and name in the launcher, the screens
   inside the system bars, creating and saving a vault in a picked folder, copying with the alarm.
-- Direct Drive access depends on the installed provider. The Drive path has automated tests
-  with simulated folders. A signed-in Drive account on a phone has yet to be verified.
+- Direct Drive access depends on the installed provider. Automated tests use simulated folders.
   When folder access is unavailable, use a local vault and **Share backup**.
