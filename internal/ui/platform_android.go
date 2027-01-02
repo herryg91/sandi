@@ -16,8 +16,8 @@ import (
 	"github.com/herryg91/sandi/internal/pkg/saf"
 )
 
-// placeHint is the welcome screen's line about where the vault lives (FR-002a).
-const placeHint = "Your vault is one encrypted file on this phone. To use it on another device, copy the file there yourself."
+// placeHint is the welcome screen's line about where the vault lives.
+const placeHint = "Choose a folder on this phone, an SD card or Google Drive. Drive handles syncing."
 
 // startFolder: on Android the user always picks the folder; there is no default.
 func startFolder() fyne.ListableURI { return nil }
@@ -25,20 +25,21 @@ func startFolder() fyne.ListableURI { return nil }
 // pickerStart: the system picker remembers its own place on Android.
 func (a *App) pickerStart() fyne.ListableURI { return nil }
 
-// takeFolder keeps read and write access to the folder the user picked, across restarts, and
-// refuses a folder that is not on the device (FR-002a). Fyne's picker returns an error for some
-// providers' folders (Dropbox), so an error from the picker is refused the same way.
+// takeFolder keeps access to the selected folder across restarts.
 func takeFolder(u fyne.ListableURI, err error) error {
-	if err == nil && u != nil {
-		err = saf.Grant(u.String())
+	if err != nil || u == nil {
+		return apperror.New(apperror.VaultFolderUnavailable, "Choose a writable folder on this device or in Google Drive. If Drive can’t share a folder, use local storage and Share backup.")
 	}
+	err = saf.Grant(u.String())
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, saf.ErrNotLocal):
+		return apperror.New(apperror.VaultFolderNotLocal, "")
 	case errors.Is(err, saf.ErrPermission):
 		return apperror.New(apperror.VaultNoWritePermission, "")
 	}
-	return apperror.New(apperror.VaultFolderNotLocal, "")
+	return apperror.New(apperror.VaultFolderUnavailable, "")
 }
 
 // childLocation is the location of the file name in folder.
@@ -54,52 +55,65 @@ func childLocation(folder fyne.ListableURI, name string) (vault.Location, error)
 // the .tmp and the .bak next to the vault (research R8). One .sandi file there opens at once;
 // several are offered as a list.
 func (a *App) pickVault(open func(vault.Location)) {
-	// The picker answers off the UI thread: the folder is read there, the screen is changed in fyne.Do.
+	// Drive can take time to list a folder. Release Android's activity callback
+	// immediately and discard the result if the user has left the screen.
+	screen := a.screen
 	dialog.ShowFolderOpen(func(u fyne.ListableURI, err error) {
 		if err == nil && u == nil {
 			return
 		}
-		var found []vault.Location
-		err = takeFolder(u, err)
-		if err == nil {
-			var docs []saf.Doc
-			if docs, err = saf.List(u.String()); err != nil {
-				err = apperror.New(apperror.VaultUnreadable, "")
-			}
-			for _, d := range docs {
-				if strings.HasSuffix(strings.ToLower(d.Name), ".sandi") {
-					if loc, err := saf.Child(u.String(), d.Name); err == nil {
-						found = append(found, vault.Location(loc))
+		go func() {
+			var found []vault.Location
+			err = takeFolder(u, err)
+			if err == nil {
+				var docs []saf.Doc
+				if docs, err = saf.List(u.String()); err != nil {
+					err = apperror.New(apperror.VaultUnreadable, "")
+				}
+				seen := make(map[string]bool)
+				for _, d := range docs {
+					if !d.Directory && strings.HasSuffix(strings.ToLower(d.Name), vaultSuffix) {
+						if seen[d.Name] {
+							err = apperror.New(apperror.VaultUnsafeStorage, "More than one vault has the same name. Give each file a unique name before opening it.")
+							break
+						}
+						seen[d.Name] = true
+						if loc, err := saf.Child(u.String(), d.Name); err == nil {
+							found = append(found, vault.Location(loc))
+						}
 					}
 				}
 			}
-		}
-		fyne.Do(func() {
-			if err != nil {
-				a.notify("Could not open the vault", message(err))
-				return
-			}
-			switch len(found) {
-			case 0:
-				a.notify("No vault in this folder", "Choose the folder that holds your .sandi file.")
-				return
-			case 1:
-				open(found[0])
-				return
-			}
-			items := []fyne.CanvasObject{NewText(TextDialogTitle, "Choose a vault")}
-			var m *Modal
-			for _, loc := range found {
-				items = append(items, NewButton(saf.Name(string(loc)), ButtonDefault, func() {
-					m.Close()
-					open(loc)
-				}))
-			}
-			items = append(items, container.New(inset{top: space1}, NewButton("Cancel", ButtonText, func() { m.Close() })))
-			m = NewModal(a.Win, items...)
-			a.dialog = m
-			m.Open()
-		})
+			fyne.Do(func() {
+				if a.screen != screen {
+					return
+				}
+				if err != nil {
+					a.notify("Could not open the vault", message(err))
+					return
+				}
+				switch len(found) {
+				case 0:
+					a.notify("No vault in this folder", "Choose the folder that holds your .sandi file.")
+					return
+				case 1:
+					open(found[0])
+					return
+				}
+				items := []fyne.CanvasObject{NewText(TextDialogTitle, "Choose a vault")}
+				var m *Modal
+				for _, loc := range found {
+					items = append(items, NewButton(saf.Name(string(loc)), ButtonDefault, func() {
+						m.Close()
+						open(loc)
+					}))
+				}
+				items = append(items, container.New(inset{top: space1}, NewButton("Cancel", ButtonText, func() { m.Close() })))
+				m = NewModal(a.Win, items...)
+				a.dialog = m
+				m.Open()
+			})
+		}()
 	}, a.Win)
 }
 

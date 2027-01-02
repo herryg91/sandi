@@ -135,9 +135,33 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 	if folder != nil {
 		at.SetText(shortPath(location(folder)))
 	}
-	file := NewEntry("Passwords.sandi")
-	file.SetText(name)
+	var file *Entry
+	var field fyne.CanvasObject
+	if a.mobile {
+		file, field = vaultNameField(name)
+	} else {
+		file = NewEntry("Passwords.sandi")
+		file.SetText(name)
+		field = NewInput(file, nil, nil)
+	}
 	bad := NewText(TextError, "").Wrap()
+	ok := NewButton(action, ButtonKey, nil)
+	var modal *Modal
+	if a.mobile {
+		file.OnChanged = func(text string) {
+			stem, valid := mobileVaultStem(text)
+			bad.SetText("")
+			if stem != "" && !valid {
+				bad.SetText("This name can’t be used. Choose another name.")
+			}
+			if valid && folder != nil {
+				ok.Enable()
+			} else {
+				ok.Disable()
+			}
+		}
+		file.OnChanged(file.Text)
+	}
 	choose := NewButton("Choose folder", ButtonText, func() {
 		d := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
 			if err == nil && u == nil {
@@ -146,6 +170,9 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 			// On Android the picker answers off the UI thread, and taking the folder calls Java.
 			err = takeFolder(u, err)
 			fyne.Do(func() {
+				if a.dialog != modal {
+					return
+				}
 				if err != nil {
 					bad.SetText(message(err))
 					return
@@ -154,6 +181,9 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 				folder = u
 				a.lastFolder = u
 				at.SetText(shortPath(location(u)))
+				if file.OnChanged != nil {
+					file.OnChanged(file.Text)
+				}
 			})
 		}, a.Win)
 		// On desktop the picker opens where the last one did; on Android, in the folder chosen.
@@ -170,14 +200,20 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 		a.closeDialog()
 		cancelled()
 	})
-	ok := NewButton(action, ButtonKey, nil)
 	ok.OnTapped = func() {
 		n := strings.TrimSpace(file.Text)
 		if folder == nil || n == "" {
 			bad.SetText("Choose a folder and a file name")
 			return
 		}
-		if !strings.Contains(n, ".") {
+		if a.mobile {
+			stem, valid := mobileVaultStem(n)
+			if !valid {
+				bad.SetText("This name can’t be used. Choose another name.")
+				return
+			}
+			n = stem + vaultSuffix
+		} else if !strings.Contains(n, ".") {
 			n += ".sandi"
 		}
 		loc, err := childLocation(folder, n)
@@ -190,11 +226,12 @@ func (a *App) VaultFile(title, action string, folder fyne.ListableURI, name stri
 		choose.Disable()
 		use(ok, folder, n, loc)
 	}
-	a.open(NewModal(a.Win,
+	modal = NewModal(a.Win,
 		NewText(TextDialogTitle, title),
 		NewField("Folder", NewWell(at, choose)),
-		NewField("File name", NewInput(file, nil, nil)),
+		NewField("File name", field),
 		bad,
 		container.New(inset{top: space1}, container.New(row{gap: space3}, ok, cancel)),
-	))
+	)
+	a.open(modal)
 }

@@ -9,18 +9,23 @@ files and screen readers are reached. The rest
 
 ## Where the vault lives
 
-- **On the phone's own storage only**, for now: internal storage or an SD card (FR-002a). A
-  folder from another app, such as Dropbox, is refused with a message that says to copy the file
-  to Google Drive or Dropbox by hand. Google Drive offers apps no folders at all; Dropbox works
-  but needs more work, as the spike found.
+- **Internal storage, SD card or Google Drive** through the system folder picker. Drive must
+  expose a tree with persistent read and write access and allow file creation. A single-file
+  grant is insufficient. Other cloud providers and shortcuts remain unsupported.
 - **The user picks a folder, not a file**, through Android's folder picker. Saving needs the
   folder, for the `.tmp` and `.bak` next to the vault. Right after the pick, Sandi takes a read
   and write **folder grant** that lasts across restarts (Fyne's picker keeps only read access).
-- **A location** is a document URI inside that folder:
+- **A local location** is a document URI inside that folder:
   `content://com.android.externalstorage.documents/tree/<folder id>/document/<document id>`. The
   document id of local storage is a path, `primary:Documents/Passwords.sandi`, so `saf` builds a
   file's location, its siblings and its folder from text, and `saf.Readable` turns it into
   "Internal storage › Documents › Passwords.sandi" for the screens (FR-003a).
+
+- **Drive** uses opaque document IDs. Sandi remembers the granted tree and file name as
+  `content://com.google.android.apps.docs.storage/tree/<tree id>/vault/<name>`. This is an
+  internal reference. Each operation lists the tree to find the actual document URI.
+  A rename may return a new ID. The folder label is cached in memory for display.
+  Secret file transfers still use local storage only.
 
 ## Saving
 
@@ -28,6 +33,14 @@ files and screen readers are reached. The rest
 `.tmp`, delete `.bak`, rename the vault to `.bak`, rename `.tmp` to the vault, checking the name
 after every step. Reading the vault first finishes a save that stopped after step 3. The journal
 itself (`filestore/journal.go`) has no build tag and is tested on desktop against a fake folder.
+
+For Drive, `filestore/drive.go` checks for duplicate names, waits for newly written documents
+to appear with rename and delete support, and checks the encrypted bytes before rotating the
+vault and after publication. A partial listing or ambiguous identity stops the operation.
+A pre-existing temporary file beside the vault might belong to another device, so Sandi leaves
+it in place. Wait for Drive to finish syncing. If the temporary file remains, preserve it in
+a separate folder before retrying. A successful save confirms what the Android provider can
+read back. Only Drive can report when the remote upload finishes.
 
 ## Clipboard and secure window
 
@@ -130,4 +143,6 @@ non-exported BackupProvider and a one-URI read grant. See [the backup mechanism]
   `FLAG_SECURE` on the emulator); check it on every new Android release and every new target SDK.
 - Target SDK 35 was tested on the Android 15 emulator: icon and name in the launcher, the screens
   inside the system bars, creating and saving a vault in a picked folder, copying with the alarm.
-- A vault on Google Drive or Dropbox is copied to and from the phone by hand.
+- Direct Drive access depends on the installed provider. The Drive path has automated tests
+  with simulated folders. A signed-in Drive account on a phone has yet to be verified.
+  When folder access is unavailable, use a local vault and **Share backup**.

@@ -71,3 +71,46 @@ func TestReadable(t *testing.T) {
 		}
 	}
 }
+
+func TestDriveVaultLocation(t *testing.T) {
+	// The tree ID may contain punctuation which is meaningful in local paths.
+	const tree = "content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dx%3Ay%2Fz"
+	const name = "Casa #1 % 演.2027.sandi"
+	loc, err := Child(tree, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, ok := Parse(loc)
+	if !ok || p.Tree != "acc=1;doc=x:y/z" || p.Doc != "" || p.Vault != name || p.String() != loc || Name(loc) != name {
+		t.Fatalf("bad logical location %q: %+v", loc, p)
+	}
+	if got := Parent(loc); got != tree+"/document/acc%3D1%3Bdoc%3Dx%3Ay%2Fz" {
+		t.Fatal(got)
+	}
+	sibling := Sibling(loc, name+".bak")
+	if Name(sibling) != name+".bak" || Parent(sibling) != Parent(loc) {
+		t.Fatal(sibling)
+	}
+	if got := Readable(loc); got != "Google Drive › "+name {
+		t.Fatal(got)
+	}
+	driveLabels.Store(p.Tree, "My vaults")
+	defer driveLabels.Delete(p.Tree)
+	if got := Readable(tree); got != "Google Drive › My vaults" {
+		t.Fatal(got)
+	}
+	if got := Readable(loc); got != "Google Drive › My vaults › "+name {
+		t.Fatal(got)
+	}
+	if PickedFolder(tree) || SameDocument(loc, loc) {
+		t.Fatal("Drive vault treated as a local transfer or physical document")
+	}
+	if _, err := Child(tree+"/document/other", name); err == nil {
+		t.Fatal("accepted an unrelated document")
+	}
+	for _, bad := range []string{tree + "/vault/a%2Fb", tree + "/vault/", docs + "/vault/a", tree + "?query=1", tree + "#fragment"} {
+		if _, ok := Parse(bad); ok {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}

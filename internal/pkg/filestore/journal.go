@@ -17,6 +17,10 @@ func Journal(f Folder, name string, data []byte) error {
 	if err != nil {
 		return failed(err, apperror.VaultSaveFailed)
 	}
+	return journal(f, name, data, docs)
+}
+
+func journal(f Folder, name string, data []byte, docs []Doc) error {
 	var vault, tmp, bak *Doc
 	for i := range docs {
 		switch docs[i].Name {

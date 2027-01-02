@@ -4,6 +4,7 @@ package saf
 
 import (
 	"errors"
+	"time"
 
 	"github.com/herryg91/sandi/internal/pkg/androidx"
 )
@@ -12,7 +13,10 @@ const (
 	dc       = "android/provider/DocumentsContract"
 	resolver = "()Landroid/content/ContentResolver;"
 	// FlagRename is DocumentsContract.Document.FLAG_SUPPORTS_RENAME.
-	FlagRename = 0x40
+	FlagRename    = 0x40
+	FlagDelete    = 0x04
+	flagDirCreate = 0x08
+	FlagPartial   = 0x2000
 )
 
 // ErrPermission: the provider refused, most often because the folder grant is gone.
@@ -20,35 +24,68 @@ var ErrPermission = errors.New("saf: permission denied")
 
 // Doc is one document in a folder.
 type Doc struct {
-	Loc   string
-	Name  string
-	Flags int32
+	Loc       string
+	Name      string
+	Flags     int32
+	Directory bool
 }
 
 // Grant keeps read and write access to a folder the user just picked, across restarts. Fyne's
-// picker keeps only read access (research R8). A folder off the device is refused (FR-002a).
+// picker keeps only read access (research R8).
 func Grant(folder string) error {
 	p, ok := Parse(folder)
-	if !ok {
+	if !ok || p.Doc != "" || p.Vault != "" {
 		return errors.New("saf: not a folder location")
 	}
-	if p.Authority != LocalAuthority {
+	if p.Authority != LocalAuthority && p.Authority != DriveAuthority {
 		return ErrNotLocal
 	}
 	return mapErr(androidx.Run(func(j *androidx.J) error {
 		tree := j.Static("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;", j.Str([]byte(folder)))
+		if p.Authority == DriveAuthority {
+			label, flags := driveFolderInfo(j, tree, p.Tree)
+			if j.Err() != nil {
+				return j.Err()
+			}
+			if label == "" || flags&flagDirCreate == 0 {
+				return ErrPermission
+			}
+		}
 		cr := j.Call(j.App(), "getContentResolver", resolver)
 		j.Void(cr, "takePersistableUriPermission", "(Landroid/net/Uri;I)V", tree, int32(3))
 		return nil
 	}))
 }
 
+func driveFolderInfo(j *androidx.J, tree androidx.Ref, id string) (string, int32) {
+	root := j.Static(dc, "buildDocumentUriUsingTree", "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;", tree, j.Str([]byte(id)))
+	label, flags := stat(j, root)
+	if label != "" {
+		driveLabels.Store(id, label)
+	}
+	return label, flags
+}
+
 // List returns the documents in a folder: a folder URI from the picker, or Parent of a location.
 func List(folder string) ([]Doc, error) {
 	p, ok := Parse(folder)
-	if !ok {
+	if !ok || p.Vault != "" || (p.Authority != LocalAuthority && p.Authority != DriveAuthority) {
 		return nil, errors.New("saf: not a folder location")
 	}
+	// A cloud provider can initially return a partial listing while fetching the rest.
+	// Never decide a vault is missing or a name is free from that snapshot.
+	for attempt := 0; ; attempt++ {
+		docs, err := listOnce(p)
+		if !errors.Is(err, errLoading) || attempt >= 20 {
+			return docs, err
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+var errLoading = errors.New("saf: incomplete folder listing")
+
+func listOnce(p Place) ([]Doc, error) {
 	dir := p.Doc
 	if dir == "" {
 		dir = p.Tree
@@ -57,23 +94,45 @@ func List(folder string) ([]Doc, error) {
 	err := androidx.Run(func(j *androidx.J) error {
 		tree := j.Static("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;",
 			j.Str([]byte(Place{Authority: p.Authority, Tree: p.Tree}.String())))
+		if p.Authority == DriveAuthority {
+			if _, loaded := driveLabels.Load(p.Tree); !loaded {
+				driveFolderInfo(j, tree, p.Tree)
+			}
+		}
 		kids := j.Static(dc, "buildChildDocumentsUriUsingTree", "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;", tree, j.Str([]byte(dir)))
 		cr := j.Call(j.App(), "getContentResolver", resolver)
 		cur := j.Call(cr, "query",
 			"(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
-			kids, j.StrArray("document_id", "_display_name", "flags"), nil, nil, nil)
+			kids, j.StrArray("document_id", "_display_name", "flags", "mime_type"), nil, nil, nil)
 		if j.Err() != nil || cur == 0 {
 			return errors.New("saf: the folder cannot be listed")
 		}
+		defer j.Void(cur, "close", "()V")
+		if p.Authority == DriveAuthority {
+			extras := j.Call(cur, "getExtras", "()Landroid/os/Bundle;")
+			if extras != 0 {
+				if j.Bool(extras, "getBoolean", "(Ljava/lang/String;)Z", j.Str([]byte("loading"))) {
+					return errLoading
+				}
+				if j.Bool(extras, "containsKey", "(Ljava/lang/String;)Z", j.Str([]byte("error"))) {
+					return errors.New("saf: provider failed to list folder")
+				}
+			}
+		}
 		for j.Err() == nil && j.Bool(cur, "moveToNext", "()Z") {
 			id := j.GoStr(j.Call(cur, "getString", "(I)Ljava/lang/String;", int32(0)))
+			flags := j.Int(cur, "getInt", "(I)I", int32(2))
+			name := j.GoStr(j.Call(cur, "getString", "(I)Ljava/lang/String;", int32(1)))
+			if id == "" || id == dir || name == "" {
+				return errors.New("saf: invalid child metadata")
+			}
 			out = append(out, Doc{
-				Loc:   Place{Authority: p.Authority, Tree: p.Tree, Doc: id}.String(),
-				Name:  j.GoStr(j.Call(cur, "getString", "(I)Ljava/lang/String;", int32(1))),
-				Flags: j.Int(cur, "getInt", "(I)I", int32(2)),
+				Loc:       Place{Authority: p.Authority, Tree: p.Tree, Doc: id}.String(),
+				Name:      name,
+				Flags:     flags,
+				Directory: j.GoStr(j.Call(cur, "getString", "(I)Ljava/lang/String;", int32(3))) == "vnd.android.document/directory",
 			})
 		}
-		j.Void(cur, "close", "()V")
 		return nil
 	})
 	return out, mapErr(err)
@@ -100,7 +159,12 @@ func Create(folder, name string, data []byte) (Doc, error) {
 		j.Void(fd, "sync", "()V")
 		j.Void(out, "close", "()V")
 		j.Void(pfd, "close", "()V")
-		d.Name, d.Flags = stat(j, u)
+		// Drive publishes metadata asynchronously. The journal verifies its listing.
+		if p, ok := Parse(d.Loc); ok && p.Authority == DriveAuthority {
+			d.Loc = p.String()
+		} else {
+			d.Name, d.Flags = stat(j, u)
+		}
 		return nil
 	})
 	return d, mapErr(err)
@@ -119,7 +183,12 @@ func Rename(loc, name string) (Doc, error) {
 			u = nu
 			d.Loc = j.GoStr(j.Call(u, "toString", "()Ljava/lang/String;"))
 		}
-		d.Name, d.Flags = stat(j, u)
+		// Drive publishes metadata asynchronously. The journal verifies its listing.
+		if p, ok := Parse(d.Loc); ok && p.Authority == DriveAuthority {
+			d.Loc = p.String()
+		} else {
+			d.Name, d.Flags = stat(j, u)
+		}
 		return nil
 	})
 	return d, mapErr(err)

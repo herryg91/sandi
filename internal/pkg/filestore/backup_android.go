@@ -19,6 +19,20 @@ func (Android) ReadBackupSource(ctx context.Context, loc string, max int) ([]byt
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if drive, ok := vaultFolder(loc).(driveFolder); ok {
+		doc, err := drive.lookup(drive.name)
+		if err != nil {
+			return nil, apperror.New(apperror.VaultUnreadable, "")
+		}
+		if doc.Loc == "" {
+			return nil, apperror.New(apperror.VaultNotFound, "")
+		}
+		data, err := drive.Read(doc, max)
+		if err != nil || len(data) > max {
+			return nil, apperror.New(apperror.VaultUnreadable, "")
+		}
+		return data, nil
+	}
 	f, err := saf.OpenBackupSource(loc)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

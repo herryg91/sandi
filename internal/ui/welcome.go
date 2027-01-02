@@ -43,8 +43,7 @@ func (a *App) Welcome(errText string) {
 	a.blink.Start()
 }
 
-// OpenPicker opens a vault from any folder the system picker reaches: cloud folders included on
-// desktop, the device's own storage on Android (Story 2, FR-002a).
+// OpenPicker asks for a file on desktop and its containing folder on Android.
 func (a *App) OpenPicker() {
 	a.pickVault(func(loc vault.Location) {
 		v, err := a.cases.Access.OpenVault(a.ctx, loc)

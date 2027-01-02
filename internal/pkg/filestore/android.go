@@ -19,10 +19,18 @@ type Android struct {
 // safFolder is the folder that holds a location, as a Folder for the journal.
 type safFolder struct{ dir string }
 
+func vaultFolder(loc string) Folder {
+	f := safFolder{saf.Parent(loc)}
+	if p, ok := saf.Parse(loc); ok && p.Vault != "" {
+		return driveFolder{Folder: f, name: p.Vault}
+	}
+	return f
+}
+
 // Read finishes a save that stopped after step 3 of the journal, then reads the vault. A lost
 // folder grant reads as an unreadable vault, not as a save error.
 func (a Android) Read(loc string, limit int) ([]byte, error) {
-	data, err := Recover(safFolder{saf.Parent(loc)}, saf.Name(loc), limit, a.Whole)
+	data, err := Recover(vaultFolder(loc), saf.Name(loc), limit, a.Whole)
 	if apperror.Is(err, apperror.VaultNoWritePermission) {
 		return nil, apperror.New(apperror.VaultUnreadable, "")
 	}
@@ -30,12 +38,19 @@ func (a Android) Read(loc string, limit int) ([]byte, error) {
 }
 
 // WriteAtomic keeps the old vault itself as the .bak, so the backup bytes are not written again.
-func (Android) WriteAtomic(loc string, data, _ []byte) error {
-	return Journal(safFolder{saf.Parent(loc)}, saf.Name(loc), data)
+func (Android) WriteAtomic(loc string, data, old []byte) error {
+	f := vaultFolder(loc)
+	if drive, ok := f.(driveFolder); ok {
+		return drive.save(data, old)
+	}
+	return Journal(f, saf.Name(loc), data)
 }
 
 func (a Android) WriteNew(loc string, data []byte) error {
-	f := safFolder{saf.Parent(loc)}
+	f := vaultFolder(loc)
+	if drive, ok := f.(driveFolder); ok {
+		return drive.save(data, nil)
+	}
 	docs, err := f.List()
 	if err != nil {
 		return failed(err, apperror.VaultSaveFailed)
@@ -55,7 +70,7 @@ func (a Android) WriteNew(loc string, data []byte) error {
 }
 
 func (Android) Exists(loc string) (bool, error) {
-	docs, err := safFolder{saf.Parent(loc)}.List()
+	docs, err := vaultFolder(loc).List()
 	if err != nil {
 		return false, apperror.New(apperror.VaultUnreadable, "")
 	}
@@ -76,9 +91,14 @@ func (f safFolder) List() ([]Doc, error) {
 	if err != nil {
 		return nil, safErr(err)
 	}
+	p, _ := saf.Parse(f.dir)
 	out := make([]Doc, len(docs))
 	for i, d := range docs {
-		out[i] = Doc{Loc: d.Loc, Name: d.Name, CanRename: d.Flags&saf.FlagRename != 0}
+		safe := !d.Directory && d.Flags&saf.FlagRename != 0
+		if p.Authority == saf.DriveAuthority {
+			safe = safe && d.Flags&saf.FlagDelete != 0 && d.Flags&saf.FlagPartial == 0
+		}
+		out[i] = Doc{Loc: d.Loc, Name: d.Name, CanRename: safe}
 	}
 	return out, nil
 }
