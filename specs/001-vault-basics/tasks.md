@@ -272,7 +272,10 @@ alongside Phases 4–9.
 - [X] T106 [P] Write `tests/sideleak_test.go`: `TestSideLeak_Logs` (T30: a full UI session prints no fixture secret to logs or stderr) and `TestSideLeak_WindowTitle` (T37: only the file name)
 - [X] T107 [P] Write `tests/memscan_linux_test.go`: `TestSideLeak_ProcessMemory` (T34: the child is a test helper that does not call `hardening.Apply`; no fixture password or note in its memory after unlock, after a reveal and after lock; no titles after lock)
 - [X] T108 [P] Add `build/darwin/entitlements.plist` (no `get-task-allow`) and a macOS release signing step with `codesign --options runtime`; make `make mac-check` verify both (T72)
-- [ ] T109 Run the no-network proof in quickstart.md §4 on macOS, Windows, Linux and Android (T42), and the desktop walkthrough in quickstart.md §2 on all three desktop systems
+- [ ] T109 Run the no-network proof in quickstart.md §4 on macOS, Linux and Android (T42), and the desktop walkthrough in quickstart.md §2 on macOS and Linux.
+
+  Windows verification for T109 is deferred as of 2027-01-01.
+
 - [X] T110 Write the root `README.md`: what Sandi is, install, usage, and a link to `docs/README.md` (Principle XI)
 
 ---

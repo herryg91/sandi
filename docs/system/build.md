@@ -22,7 +22,7 @@ How to build Sandi and run its checks. The design and the reasons are in
 | `make test` | every unit, repository and UI test, with slow tests skipped (`-short`) |
 | `make test-crypto` | known-answer, header, codec and fixture tests, plus 10 s of each fuzz target |
 | `make test-threats` | every test named after a threat scenario (`TestLeak_*`, `TestTamper_*`, …) |
-| `make test-crash` | the interrupted-save loop (SC-006) |
+| `make test-crash` | the interrupted-save loop (SC-006) and, on a Mac, the interrupted first save of a new vault |
 | `make lint` | golangci-lint (layer rules, network and printing bans, gosec) and `go vet` |
 | `make logscan` | fails if the Java or Objective-C code logs or prints |
 | `make nonet` | the import-edge check: no new path to a networking package (research R3) |
@@ -138,5 +138,7 @@ bans networking imports and calls in our code. Details: [threat model](../threat
 | `tests/` | one file per user story, driving the real app through Fyne's test driver | `go test ./tests/` |
 | `testdata/vault-v1.sandi`, `vault-v2.sandi`, `vault-v3.sandi` | one fixture per file format, which every release must keep opening | `TestFixture_V1Opens`, `TestFixture_V1Frozen` and the same for V2 and V3. They are never written again |
 
-A test that relies on the home folder (Create saves there by default) points it at a temp dir by
-setting both `HOME` and `USERPROFILE`: Go reads the home folder from `USERPROFILE` on Windows.
+A test that relies on the home folder (Create suggests `.sandi` in it on a Mac and the folder itself
+elsewhere; `harness.defaultVaultParent` tells which) points it at a temp dir by setting both
+`HOME` and `USERPROFILE`: Go reads the home folder from `USERPROFILE` on Windows. Such tests do
+not run in parallel.

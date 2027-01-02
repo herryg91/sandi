@@ -72,6 +72,14 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
 | `tidy` | `vault` |
 | `backup` | `vault` (version checks and a separate storage operation) |
 
+## Where a new vault is written
+
+`vault.DefaultHomeChild` is the name of the default folder on a Mac, `.sandi`. The UI uses it to
+suggest a path and the repository hands it to the store, so the file store knows no Sandi rule. The
+store may have the extra capability `filestore.InitialWriter`. `vault_repository.Create` uses it when
+it is there, as on a Mac, and `Store.WriteNew` otherwise. A failure is never tried again the other
+way. Copies and upgrades do not use it. How it writes: [save](../howitwork/save.md#the-first-save-of-a-new-vault-on-a-mac).
+
 ## The UI and threads
 
 - Every screen is an exported method of `ui.App` (`Start`, `Welcome`, `Create`, `Unlock`, `Main`,
@@ -80,6 +88,9 @@ or is missing from the table in [CONVENTIONS.md](../CONVENTIONS.md).
   `fyne.Do`, so the window stays responsive. The vault domain does not hold its mutex during the
   derivation, so the main thread's once-a-second `State` call never waits for it. One Open or
   Create runs at a time, and one that finishes after a lock is dropped (`VAULT_LOCKED`).
+- Create takes no second click while it runs. Its result changes nothing on a screen that was left. If a
+  lock came just after the vault was made, Unlock shows the new vault, which is the one it opens.
+- Open vault on a Mac reads a folder on a goroutine and drops an answer that comes late.
 - A one-second ticker calls `App.Tick` on the main thread: auto-lock checks, the countdown on
   the Lock button, and the clipboard countdown.
 - The clipboard's clear timer also returns to the main thread with `fyne.Do`, because the system
@@ -116,10 +127,11 @@ entry, the list, the slider and the scroll. Everything else is drawn by `interna
 | `layout.go` | Layouts on the spacing tokens: `column`, `row`, `inset`, `capped` (a centred max-width panel), `sized` |
 | `text.go` | `Text`: a line or paragraph in one of the type styles, each line as tall as the style's line height. A wrapping `Text` breaks at spaces; a word wider than the box (a file path, a URL) breaks after `/`, `\` or `-`, and between characters if a piece is still too wide, so it never runs past its box. `NewSecretText` colours digits and symbols |
 | `controls.go` | `Button` (default, key, text, danger, choice, row and title styles), `Chip`, `Acknowledge` (the "I understand" box) |
-| `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `KindTile` (the icon of an item's type), `StrengthMeter`, `ItemRow` (an item or one of its credentials), `NewSection` (a line, a head and its action) and `Modal` |
+| `widgets.go` | `Entry` and `Input` (the field and its frame with the focus ring), surfaces (card, dialog, well, generator panel), `KindTile` (the icon of an item's type), `StrengthMeter`, `ItemRow` (an item or one of its credentials), `NewSection` (a line, a head and its action), `RowList` (a long list of row buttons that makes only those in view) and `Modal` |
 | `secret_text.go` | `NewSecretEditor` (a masked field of many lines) and `SecretLines` (a revealed text) |
 | `accessibility.go` | The list of what is on screen, for screen readers |
 | `toast.go` | `ClipboardToast`: the countdown ring and "… copied. Clears in N s" |
+| `vault_file_darwin.go`, `open_vault_darwin.go` | The Mac dialogs for the place of a new vault and for Open vault |
 | `page.go` | `Page`: the vertical scroll of a screen, a dialog or the pane, which the wheel scrolls even over a field, and which keeps the field in use in view |
 
 Four things in Fyne decide how the kit is built:
@@ -144,8 +156,9 @@ Four things in Fyne decide how the kit is built:
 | `memseal` allocator | `alloc_darwin.go` | `alloc_windows.go` | `alloc_linux.go` | `alloc_linux.go` |
 | `syslock` | `darwin.go` (cgo) | `windows.go` | `linux.go` (D-Bus) | `android.go` |
 | `filestore`, `clipboard` | `desktop.go` | `desktop.go` | `desktop.go` | `android.go` |
+| `filestore`, a new vault | `initial_darwin.go` | `desktop.go` | `desktop.go` | `android.go` |
 | `filestore` transfers | `transfer_desktop.go` | `transfer_desktop.go` | `transfer_desktop.go` | `transfer_android.go` |
 | `a11y` | `a11y_darwin.go`, `.m` | none: Fyne's bridge | `a11y_linux.go` (D-Bus) | `a11y_android.go` |
-| `ui` | `platform_desktop.go`, `transfer_desktop.go` | the same, and `accessibility_windows.go` | as macOS | `platform_android.go`, `transfer_android.go` |
+| `ui` | `platform_desktop.go`, `transfer_desktop.go`, `create_darwin.go`, `vault_file_darwin.go`, `open_vault_darwin.go` | `platform_desktop.go`, `transfer_desktop.go`, `create_other.go`, `open_vault_other.go`, `accessibility_windows.go` | as Windows, without `accessibility_windows.go` | `platform_android.go`, `transfer_android.go` |
 | `main` | `platform_desktop.go` | `platform_desktop.go` | `platform_desktop.go` | `platform_android.go` |
 | `androidx`, `saf` | none | none | none | the JNI bridge, the secure window, folder access ([Android](android.md)) |

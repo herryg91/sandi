@@ -13,6 +13,13 @@
 ## Technical Context
 
 <!--
+  Follow the repository defaults in AGENTS.md unless the user changes scope.
+  Windows changes are welcome. Use lightweight automated checks when available.
+  Defer manual Windows testing and review. Require no Windows sign-off.
+  Exclude dedicated voice control, spoken feedback and screen reader work from
+  requirements, tasks, tests and release checks. Preserve existing support,
+  ordinary keyboard navigation, CI and security checks.
+
   ACTION REQUIRED: Replace the content in this section with the technical details
   for the project. The structure here is presented in advisory capacity to guide
   the iteration process.

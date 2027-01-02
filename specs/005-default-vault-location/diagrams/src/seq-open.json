@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "005 · Reach a hidden vault on macOS",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "seq-open.html"
+  },
+  "participants": [
+    {
+      "id": "person",
+      "type": "external",
+      "label": "User",
+      "sublabel": "On a Mac"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Open vault",
+      "sublabel": "Sandi chooser"
+    },
+    {
+      "id": "dir",
+      "type": "database",
+      "label": "Folders",
+      "sublabel": "Read-only listing"
+    },
+    {
+      "id": "access",
+      "type": "backend",
+      "label": "Access",
+      "sublabel": "OpenVault • Unlock"
+    },
+    {
+      "id": "vault",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Domain and repository"
+    },
+    {
+      "id": "pref",
+      "type": "database",
+      "label": "Preference",
+      "sublabel": "Last vault"
+    }
+  ],
+  "messages": [
+    {
+      "id": "e1",
+      "from": "person",
+      "to": "ui",
+      "label": "Open vault",
+      "y": 180
+    },
+    {
+      "id": "e2",
+      "from": "ui",
+      "to": "dir",
+      "label": "Resolve last available folder",
+      "y": 214
+    },
+    {
+      "id": "e3",
+      "from": "dir",
+      "to": "ui",
+      "label": "Show current directory",
+      "variant": "return",
+      "y": 248
+    },
+    {
+      "id": "e4",
+      "from": "person",
+      "to": "ui",
+      "label": "Sandi folder if available",
+      "variant": "emphasis",
+      "y": 282
+    },
+    {
+      "id": "e5",
+      "from": "ui",
+      "to": "dir",
+      "label": "List ~/.sandi without creating it",
+      "y": 316
+    },
+    {
+      "id": "e6",
+      "from": "dir",
+      "to": "ui",
+      "label": "Unavailable → keep previous view",
+      "variant": "security",
+      "y": 350
+    },
+    {
+      "id": "e7",
+      "from": "dir",
+      "to": "ui",
+      "label": "Available → list files",
+      "variant": "return",
+      "y": 384
+    },
+    {
+      "id": "e8",
+      "from": "person",
+      "to": "ui",
+      "label": "Select a file or cancel",
+      "y": 418
+    },
+    {
+      "id": "e9",
+      "from": "ui",
+      "to": "access",
+      "label": "Selection only → OpenVault",
+      "y": 452
+    },
+    {
+      "id": "e10",
+      "from": "access",
+      "to": "vault",
+      "label": "Inspect selected location",
+      "y": 486
+    },
+    {
+      "id": "e11",
+      "from": "vault",
+      "to": "access",
+      "label": "Valid header or error",
+      "variant": "return",
+      "y": 520
+    },
+    {
+      "id": "e12",
+      "from": "access",
+      "to": "ui",
+      "label": "Show Unlock only if valid",
+      "variant": "return",
+      "y": 554
+    },
+    {
+      "id": "e13",
+      "from": "person",
+      "to": "ui",
+      "label": "Enter master password",
+      "y": 588
+    },
+    {
+      "id": "e14",
+      "from": "ui",
+      "to": "access",
+      "label": "Unlock",
+      "y": 622
+    },
+    {
+      "id": "e15",
+      "from": "access",
+      "to": "vault",
+      "label": "Open the same file",
+      "y": 656
+    },
+    {
+      "id": "e16",
+      "from": "vault",
+      "to": "access",
+      "label": "Success or refusal",
+      "variant": "return",
+      "y": 690
+    },
+    {
+      "id": "e17",
+      "from": "access",
+      "to": "pref",
+      "label": "Remember only after success",
+      "y": 724
+    },
+    {
+      "id": "e18",
+      "from": "access",
+      "to": "ui",
+      "label": "List or stay locked",
+      "variant": "return",
+      "y": 758
+    }
+  ],
+  "activations": [
+    {
+      "participant": "access",
+      "from": 452,
+      "to": 554
+    },
+    {
+      "participant": "vault",
+      "from": 486,
+      "to": 520
+    },
+    {
+      "participant": "access",
+      "from": 622,
+      "to": 758
+    },
+    {
+      "participant": "vault",
+      "from": 656,
+      "to": 690
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Other folders",
+      "items": [
+        "Browse opens the full file dialog at the directory in view. Cancelling it returns to the chooser."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Separate decisions",
+      "items": [
+        "A shortcut only navigates. Cancel before selection makes no Access call. Selecting one file never unlocks it automatically."
+      ]
+    }
+  ]
+}

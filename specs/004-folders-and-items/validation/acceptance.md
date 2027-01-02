@@ -9,7 +9,7 @@ The owner skipped the remaining device and user checks on 2026-12-31, here and i
 | macOS | All steps in Fyne's test window, [upgrade](upgrade.md), [items](items.md), [readable](readable.md), [folders](folders.md), [tidy](tidy.md) | A person at the real window |
 | Linux | The short test suite in a container | The walkthrough |
 | Android 15 emulator | Parts of steps 1, 2, 5 to 9, 11 and 12 | Steps 3, 4, 10 and 13, and a physical phone |
-| Windows | Nothing | A machine |
+| Windows | Nothing | Verification deferred as of 2027-01-01 |
 
 | Criterion | State |
 | --- | --- |

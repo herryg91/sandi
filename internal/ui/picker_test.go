@@ -33,6 +33,10 @@ func TestPickerStartsInLastFolder(t *testing.T) {
 		}
 		return l
 	}
+	// A folder that new Mac vaults use is not preferred just because it is there.
+	if err := os.Mkdir(filepath.Join(home, ".sandi"), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	a := &App{}
 	check := func(step, want string) {
 		t.Helper()
@@ -45,6 +49,9 @@ func TestPickerStartsInLastFolder(t *testing.T) {
 	check("no vault yet", home)
 	a.loc = location(storage.NewFileURI(filepath.Join(vaultDir, "Passwords.sandi"))) // the form the app stores
 	check("a vault is known", vaultDir)
+	a.loc = location(storage.NewFileURI(filepath.Join(home, ".sandi", "Passwords.sandi")))
+	check("the last vault is in the default folder", filepath.Join(home, ".sandi"))
+	a.loc = location(storage.NewFileURI(filepath.Join(vaultDir, "Passwords.sandi")))
 	a.lastFolder = lister(pickedDir)
 	check("a folder was picked", pickedDir)
 	if err := os.RemoveAll(pickedDir); err != nil {

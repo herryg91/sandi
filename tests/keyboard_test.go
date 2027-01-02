@@ -51,12 +51,7 @@ func TestKeyboard_DialogStaysInView(t *testing.T) {
 	win.Resize(fyne.NewSize(800, 1000))
 	h.tap("Create new vault")
 	h.tap("Change")
-	var name *ui.Entry
-	for _, e := range h.rawEntries() {
-		if e.PlaceHolder == "Passwords.sandi" {
-			name = e
-		}
-	}
+	name := h.rawEntries()[0] // the dialog's only field comes before the form's
 	win.Canvas().Focus(name)
 	win.Resize(fyne.NewSize(800, 240)) // shorter than the dialog
 	between(t, "File name", name, 0, 240)

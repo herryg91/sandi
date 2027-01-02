@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "005 · Create a vault on macOS",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "seq-create.html"
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Create",
+      "sublabel": "Confirmed destination"
+    },
+    {
+      "id": "access",
+      "type": "backend",
+      "label": "Access",
+      "sublabel": "Coordinates success"
+    },
+    {
+      "id": "v",
+      "type": "security",
+      "label": "Vault",
+      "sublabel": "Password policy"
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "Version 3"
+    },
+    {
+      "id": "writer",
+      "type": "backend",
+      "label": "Initial writer",
+      "sublabel": "Darwin"
+    },
+    {
+      "id": "disk",
+      "type": "database",
+      "label": "Folder",
+      "sublabel": "Local filesystem"
+    },
+    {
+      "id": "pref",
+      "type": "database",
+      "label": "Preference",
+      "sublabel": "Last vault"
+    }
+  ],
+  "messages": [
+    {
+      "id": "e1",
+      "from": "ui",
+      "to": "access",
+      "label": "CreateVault with selected URI",
+      "variant": "emphasis",
+      "y": 180
+    },
+    {
+      "id": "e2",
+      "from": "access",
+      "to": "v",
+      "label": "Create",
+      "y": 214
+    },
+    {
+      "id": "e3",
+      "from": "v",
+      "to": "access",
+      "label": "Invalid details → stop before I/O",
+      "variant": "security",
+      "y": 248
+    },
+    {
+      "id": "e4",
+      "from": "v",
+      "to": "repo",
+      "label": "Valid details → empty vault",
+      "y": 282
+    },
+    {
+      "id": "e5",
+      "from": "repo",
+      "to": "writer",
+      "label": "Sealed bytes and target",
+      "y": 316
+    },
+    {
+      "id": "e6",
+      "from": "writer",
+      "to": "disk",
+      "label": "Default only → ensure .sandi",
+      "y": 350
+    },
+    {
+      "id": "e7",
+      "from": "disk",
+      "to": "writer",
+      "label": "Parent ready or stop if blocked",
+      "variant": "return",
+      "y": 384
+    },
+    {
+      "id": "e8",
+      "from": "writer",
+      "to": "disk",
+      "label": "Stage privately and flush",
+      "y": 418
+    },
+    {
+      "id": "e9",
+      "from": "writer",
+      "to": "disk",
+      "label": "Exclusive move to exact name",
+      "variant": "emphasis",
+      "y": 452
+    },
+    {
+      "id": "e10",
+      "from": "disk",
+      "to": "writer",
+      "label": "Taken → preserve file, stop",
+      "variant": "security",
+      "y": 486
+    },
+    {
+      "id": "e11",
+      "from": "writer",
+      "to": "disk",
+      "label": "Published → read back and sync",
+      "y": 520
+    },
+    {
+      "id": "e12",
+      "from": "writer",
+      "to": "repo",
+      "label": "Verified or return error",
+      "variant": "return",
+      "y": 554
+    },
+    {
+      "id": "e13",
+      "from": "repo",
+      "to": "v",
+      "label": "Start sealed session on success",
+      "variant": "return",
+      "y": 588
+    },
+    {
+      "id": "e14",
+      "from": "v",
+      "to": "access",
+      "label": "Unlocked if still current",
+      "variant": "return",
+      "y": 622
+    },
+    {
+      "id": "e15",
+      "from": "access",
+      "to": "pref",
+      "label": "Remember only after success",
+      "y": 656
+    },
+    {
+      "id": "e16",
+      "from": "access",
+      "to": "ui",
+      "label": "Show list or recover in form",
+      "variant": "return",
+      "y": 690
+    }
+  ],
+  "activations": [
+    {
+      "participant": "access",
+      "from": 180,
+      "to": 690
+    },
+    {
+      "participant": "v",
+      "from": 214,
+      "to": 622
+    },
+    {
+      "participant": "repo",
+      "from": 282,
+      "to": 588
+    },
+    {
+      "participant": "writer",
+      "from": 316,
+      "to": 554
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Before submission",
+      "items": [
+        "Change edits only a draft. Restoring the default keeps the name and creates nothing."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Alternative outcomes",
+      "items": [
+        "Failure arrows end that attempt. A custom folder must already exist. Never retry with a numbered name."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "After publication",
+      "items": [
+        "An uncertain result leaves the final name alone. A lock prevents the new session from becoming active."
+      ]
+    }
+  ]
+}

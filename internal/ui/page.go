@@ -129,7 +129,7 @@ func pageOf(o fyne.CanvasObject, page *Page, in *Input) *Page {
 	return nil
 }
 
-// scrollAt finds the scroll of the multi-line Input, SecretLines or long part of a dialog at pos, an absolute position, among o and what it contains.
+// scrollAt finds the scroll of the multi-line Input, SecretLines, RowList or long part of a dialog at pos, an absolute position, among o and what it contains.
 func scrollAt(o fyne.CanvasObject, pos fyne.Position) *container.Scroll {
 	if !o.Visible() {
 		return nil
@@ -141,6 +141,8 @@ func scrollAt(o fyne.CanvasObject, pos fyne.Position) *container.Scroll {
 			inner = v.entry.inner
 		}
 	case *SecretLines:
+		inner = v.scroll
+	case *RowList:
 		inner = v.scroll
 	case *container.Scroll:
 		inner = v

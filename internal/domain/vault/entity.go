@@ -17,6 +17,9 @@ import (
 // Location names the vault file: file:// on desktop, content:// on Android (data-model.md Location).
 type Location string
 
+// DefaultHomeChild is the single directory for newly created Mac vaults.
+const DefaultHomeChild = ".sandi"
+
 type ID [16]byte
 
 // Secret is a value sealed by the repository; the domain cannot read it. Nil means empty.

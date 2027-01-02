@@ -46,12 +46,14 @@ only moved three private functions into their callers, in the UI and in the down
 
 ## Before a release
 
+Scope update, 2027-01-01. Windows verification is deferred. The unrun VoiceOver and Narrator
+checks in [the compatibility record](compatibility.md) no longer block release.
+
 | Blocker | Task | What is needed |
 | --- | --- | --- |
 | A secret text cannot be copied on Android | T040 | A decision: ship without it, as built now, or find a way to clear on time without erasing another app's clip |
-| Narrator and VoiceOver were not run | T075 | A Windows machine, and VoiceOver on a Mac |
 | No timing on a mid-range phone | T076 | A physical phone |
-| No first-time user, phone or Windows walkthrough | T080 | People and devices, see [acceptance](acceptance.md) |
+| No first-time user or physical phone walkthrough | T080 | People and devices, see [acceptance](acceptance.md) |
 
 A later look is worth it, but it does not block: the app keeps one processor core busy on Android while nothing
 happens. It did so before this feature ([performance](performance.md)).

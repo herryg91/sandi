@@ -76,25 +76,39 @@ func localFolder(loc vault.Location) (string, bool) {
 	return filepath.Dir(filepath.FromSlash(p)), true
 }
 
-// pickVault asks for a vault file with the system file picker and hands its location to open.
-func (a *App) pickVault(open func(vault.Location)) {
+// browseVault asks for a vault file in Fyne's own picker, which opens in start, and hands its location to open.
+func (a *App) browseVault(start fyne.ListableURI, open func(vault.Location)) {
+	screen, modal := a.screen, a.dialog
+	active := true
 	d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
-		if err != nil || r == nil {
+		var uri fyne.URI
+		if r != nil {
+			uri = r.URI()
+			_ = r.Close()
+		}
+		if !active || a.screen != screen || a.dialog != modal {
 			return
 		}
-		u := r.URI()
-		_ = r.Close()
-		if parent, err := storage.Parent(u); err == nil {
+		active = false
+		a.closePicker = nil
+		if err != nil || uri == nil {
+			return
+		}
+		if parent, err := storage.Parent(uri); err == nil {
 			if folder, err := storage.ListerForURI(parent); err == nil {
 				a.lastFolder = folder
 			}
 		}
-		open(location(u))
+		open(location(uri))
 	}, a.Win)
-	if folder := a.pickerStart(); folder != nil {
-		d.SetLocation(folder)
+	if start != nil {
+		d.SetLocation(start)
 	}
 	d.Resize(fyne.NewSize(760, 520))
+	a.closePicker = func() {
+		active = false
+		d.Hide()
+	}
 	d.Show()
 }
 

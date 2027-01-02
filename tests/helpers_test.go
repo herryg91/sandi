@@ -5,6 +5,7 @@ package tests
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -282,7 +283,7 @@ func (h *harness) waitTitle(title string) {
 // title is the window title while a vault is open or locked: the app and the file name only (T37).
 const title = "Sandi — Passwords.sandi"
 
-// create makes Passwords.sandi in the home folder through the Create screen and waits for the list.
+// create makes Passwords.sandi in the default folder through the Create screen and waits for the list.
 func (h *harness) create() string {
 	h.t.Helper()
 	h.tap("Create new vault")
@@ -294,7 +295,14 @@ func (h *harness) create() string {
 	h.tap("Create vault")
 	h.waitTitle(title)
 	h.waitShows("No items yet")
-	return filepath.Join(h.home, "Passwords.sandi")
+	return filepath.Join(h.defaultVaultParent(), "Passwords.sandi")
+}
+
+func (h *harness) defaultVaultParent() string {
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(h.home, ".sandi")
+	}
+	return h.home
 }
 
 // add saves an entry through the form.

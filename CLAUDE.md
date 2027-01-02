@@ -2,6 +2,8 @@
 
 Everything in this repository is written in English.
 
+@AGENTS.md
+
 ## Keep `docs/` up to date
 
 `docs/` describes the system **as it is built today**. `specs/` holds the design and the reasons

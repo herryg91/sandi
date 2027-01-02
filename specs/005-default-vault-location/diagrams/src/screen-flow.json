@@ -1,0 +1,143 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Create a vault on macOS",
+    "locale": "en",
+    "output": "screen-flow.html",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "welcome",
+    "form",
+    "list"
+  ],
+  "states": [
+    {
+      "id": "welcome",
+      "type": "start",
+      "label": "Welcome",
+      "sublabel": "Sandi on macOS"
+    },
+    {
+      "id": "form",
+      "type": "active",
+      "label": "Create a vault",
+      "sublabel": "Vault file shows the target"
+    },
+    {
+      "id": "list",
+      "type": "success",
+      "label": "Item list",
+      "sublabel": "New vault unlocked"
+    },
+    {
+      "id": "edit",
+      "type": "active",
+      "label": "Vault file",
+      "sublabel": "Folder and file name"
+    },
+    {
+      "id": "picker",
+      "type": "waiting",
+      "label": "Folder picker",
+      "sublabel": "Choose an existing folder"
+    },
+    {
+      "id": "error",
+      "type": "waiting",
+      "label": "Create a vault",
+      "sublabel": "Show the reason on the form"
+    },
+    {
+      "id": "unlock",
+      "type": "active",
+      "label": "Unlock",
+      "sublabel": "Show the last vault path"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "welcome",
+      "to": "form",
+      "label": "Create new vault"
+    },
+    {
+      "id": "t2",
+      "from": "form",
+      "to": "list",
+      "label": "Create vault succeeds"
+    },
+    {
+      "id": "t3",
+      "from": "form",
+      "to": "welcome",
+      "label": "Back"
+    },
+    {
+      "id": "t4",
+      "from": "form",
+      "to": "edit",
+      "label": "Change"
+    },
+    {
+      "id": "t5",
+      "from": "edit",
+      "to": "form",
+      "label": "Use this file or Cancel"
+    },
+    {
+      "id": "t6",
+      "from": "edit",
+      "to": "picker",
+      "label": "Choose folder"
+    },
+    {
+      "id": "t7",
+      "from": "picker",
+      "to": "edit",
+      "label": "Select or dismiss"
+    },
+    {
+      "id": "t8",
+      "from": "form",
+      "to": "error",
+      "label": "Cannot create"
+    },
+    {
+      "id": "t9",
+      "from": "error",
+      "to": "edit",
+      "label": "Change destination"
+    },
+    {
+      "id": "t10",
+      "from": "list",
+      "to": "unlock",
+      "label": "Relaunch"
+    },
+    {
+      "id": "t11",
+      "from": "unlock",
+      "to": "list",
+      "label": "Unlock succeeds"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Create a vault",
+      "items": [
+        "Show ~/.sandi/Passwords.sandi on a fresh form. Ask for a folder if home is unknown."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Vault file",
+      "items": [
+        "Use this file updates the suggestion. Cancel leaves the previous choice in place."
+      ]
+    }
+  ]
+}

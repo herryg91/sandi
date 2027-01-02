@@ -19,6 +19,7 @@ type fakeVault struct {
 	state      vault.State
 	loc        vault.Location
 	inspectErr error
+	createErr  error
 	lastActive time.Time
 	autoLock   time.Duration
 	locks      int
@@ -33,6 +34,9 @@ func (f *fakeVault) Inspect(_ context.Context, loc vault.Location) (string, erro
 	return "pwd.sandi", nil
 }
 func (f *fakeVault) Create(_ context.Context, loc vault.Location, _, _ []byte, _ bool) error {
+	if f.createErr != nil {
+		return f.createErr
+	}
 	f.loc, f.state = loc, vault.StateUnlocked
 	return nil
 }
@@ -99,6 +103,40 @@ func TestCreateOpenUnlock_RememberLastVault(t *testing.T) {
 	}
 	if err := u.Unlock(ctx, []byte("test-only-not-a-real-password")); err != nil || pref.last != "file:///tmp/b.sandi" {
 		t.Errorf("unlock: %v, last %q", err, pref.last)
+	}
+}
+
+// The remembered vault changes after a creation or an unlock that worked, and after nothing else.
+func TestLastVaultChangesOnSuccessOnly(t *testing.T) {
+	const old, other, right = "file:///home/Passwords.sandi", "file:///home/.sandi/Passwords.sandi", "test-only-not-a-real-password"
+	refused := apperror.New(apperror.VaultCreateUnconfirmed, "")
+	for _, c := range []struct {
+		name string
+		fv   *fakeVault
+		run  func(u access.IUsecase) error
+		code apperror.Code
+		want string
+	}{
+		{"start", &fakeVault{}, func(u access.IUsecase) error { _, err := u.Start(ctx); return err }, "", old},
+		{"create", &fakeVault{}, func(u access.IUsecase) error {
+			return u.CreateVault(ctx, access.CreateVaultInput{Location: other})
+		}, "", other},
+		{"failed create", &fakeVault{createErr: refused}, func(u access.IUsecase) error {
+			return u.CreateVault(ctx, access.CreateVaultInput{Location: other})
+		}, apperror.VaultCreateUnconfirmed, old},
+		{"inspect", &fakeVault{}, func(u access.IUsecase) error { _, err := u.OpenVault(ctx, other); return err }, "", old},
+		{"failed inspect", &fakeVault{inspectErr: apperror.New(apperror.VaultNotSandi, "")}, func(u access.IUsecase) error {
+			_, err := u.OpenVault(ctx, other)
+			return err
+		}, apperror.VaultNotSandi, old},
+		{"failed unlock", &fakeVault{loc: other}, func(u access.IUsecase) error { return u.Unlock(ctx, []byte("wrong")) }, apperror.VaultWrongPasswordOrDamaged, old},
+		{"unlock", &fakeVault{loc: other}, func(u access.IUsecase) error { return u.Unlock(ctx, []byte(right)) }, "", other},
+	} {
+		pref := &fakePref{last: old}
+		err := c.run(access.New(c.fv, pref, &fakeClip{}))
+		if c.code == "" && err != nil || c.code != "" && !apperror.Is(err, c.code) || pref.last != c.want {
+			t.Errorf("%s: %v, last %q, want %q", c.name, err, pref.last, c.want)
+		}
 	}
 }
 

@@ -53,6 +53,43 @@ func TestCreate_MasterPasswordRules(t *testing.T) {
 	}
 }
 
+type cancellableCreationRepository struct {
+	vault.IRepositoryVault
+	cancel context.CancelFunc
+	wrote  bool
+	closed bool
+}
+
+func (r *cancellableCreationRepository) Create(context.Context, vault.Location, []byte, vault.Vault) error {
+	r.wrote = true
+	r.cancel()
+	return nil
+}
+
+func (r *cancellableCreationRepository) Close() { r.closed = true }
+
+func TestCreate_CancelledSession(t *testing.T) {
+	for _, beforeWrite := range []bool{true, false} {
+		name := "during write"
+		if beforeWrite {
+			name = "before write"
+		}
+		t.Run(name, func(t *testing.T) {
+			request, cancel := context.WithCancel(ctx)
+			defer cancel()
+			repo := &cancellableCreationRepository{cancel: cancel}
+			v := vault.New(repo)
+			if beforeWrite {
+				cancel()
+			}
+			err := v.Create(request, "file:///tmp/test.sandi", []byte(master), []byte(master), true)
+			if err == nil || v.State() != vault.StateNoVault || repo.wrote == beforeWrite || repo.closed != repo.wrote {
+				t.Fatalf("create: %v, state: %s, wrote: %v, closed: %v", err, v.State(), repo.wrote, repo.closed)
+			}
+		})
+	}
+}
+
 func TestAddItem_Rules(t *testing.T) {
 	cases := []struct {
 		name string

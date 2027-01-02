@@ -37,6 +37,9 @@ disk was not used: the full-storage case is an injected `ENOSPC`.
 
 ## Missing evidence
 
+This records the original coverage. As of 2027-01-01 Windows verification is deferred and
+dedicated screen reader checks are outside the scope of T080.
+
 - One first-time user per platform (SC-001).
 - A physical phone, and any Android version but 15.
 - Windows in person: transfers, layout, Narrator. CI builds it and runs the tests.

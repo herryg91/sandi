@@ -11,6 +11,13 @@
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
+  Follow the repository defaults in AGENTS.md unless the user changes scope.
+  Windows changes are welcome. Use lightweight automated checks when available.
+  Defer manual Windows testing and review. Require no Windows sign-off.
+  Exclude dedicated voice control, spoken feedback and screen reader work from
+  requirements, tasks, tests and release checks. Preserve existing support,
+  ordinary keyboard navigation, CI and security checks.
+
   IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
   Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
   you should still have a viable MVP (Minimum Viable Product) that delivers value.

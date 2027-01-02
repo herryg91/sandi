@@ -29,8 +29,8 @@ func openCopy(t *testing.T, path string) vault.IVault {
 	return v
 }
 
-// backup saves a dated backup into the home folder from Settings and returns its path.
-func (h *harness) backup() string {
+// backup saves a dated backup beside the vault at path from Settings and returns its path.
+func (h *harness) backup(path string) string {
 	h.t.Helper()
 	h.tap("Settings")
 	h.tap("Save backup as…")
@@ -41,7 +41,7 @@ func (h *harness) backup() string {
 		}
 	}
 	h.waitShows("Backup saved to")
-	files, _ := filepath.Glob(filepath.Join(h.home, "Sandi-*.sandi"))
+	files, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "Sandi-*.sandi"))
 	if len(files) != 1 {
 		h.t.Fatalf("backups: %v", files)
 	}
@@ -61,7 +61,7 @@ func TestTypedBackup_AllTypes(t *testing.T) {
 	h.waitShows("Text")
 	h.addFile("File", "id 演.key", file)
 	saved := readFile(t, path)
-	copied := h.backup()
+	copied := h.backup(path)
 	if !bytes.Equal(readFile(t, copied), saved) || !bytes.Equal(readFile(t, path), saved) {
 		t.Fatal("the backup is not the saved file")
 	}
@@ -114,7 +114,7 @@ func TestTypedBackup_Version1(t *testing.T) {
 	before := openCopy(t, path)
 	was, _ := rowsOf(before.ListItems("", nil))
 	settings, _ := before.Settings()
-	copied := h.backup()
+	copied := h.backup(path)
 	if v := version(readFile(t, copied)); v != 1 {
 		t.Errorf("the backup has version %d", v)
 	}
@@ -195,7 +195,7 @@ func TestTypedBackup_NeedsASavedVault(t *testing.T) {
 	h.tap("Settings")
 	if !h.shows("not saved") && !h.button("Save backup as…").Disabled() {
 		h.tap("Save backup as…")
-		if files, _ := filepath.Glob(filepath.Join(h.home, "Sandi-*.sandi")); len(files) != 0 {
+		if files, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "Sandi-*.sandi")); len(files) != 0 {
 			t.Errorf("backed up an unsaved vault: %v", files)
 		}
 	}
@@ -222,7 +222,7 @@ func TestTypedBackup_FoldersAndCredentials(t *testing.T) {
 	h.entries()[0].SetText("Empty")
 	h.tap("Create folder")
 	h.button("Empty")
-	copied := h.backup()
+	copied := h.backup(path)
 	if !bytes.Equal(readFile(t, copied), readFile(t, path)) {
 		t.Fatal("the backup is not the saved file")
 	}

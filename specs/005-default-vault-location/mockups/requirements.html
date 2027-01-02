@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Default vault folder on macOS · Sandi 005</title>
+<link rel="stylesheet" href="../../../design-system/project/tokens.css">
+<style>
+@font-face{font-family:"IBM Plex Sans";src:url(../../../internal/ui/fonts/IBMPlexSans-Regular.ttf)}
+@font-face{font-family:"IBM Plex Sans";font-weight:600 900;src:url(../../../internal/ui/fonts/IBMPlexSans-SemiBold.ttf)}
+@font-face{font-family:"IBM Plex Mono";src:url(../../../internal/ui/fonts/IBMPlexMono-Regular.ttf)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--vault);color:var(--ink);font:15px/1.45 var(--font-sans);margin:0 auto;max-width:1160px;padding:24px}
+header,nav,.row,.well{display:flex;align-items:center;gap:14px}
+header,nav{flex-wrap:wrap}
+nav{margin-left:auto}
+a,.action,small{color:var(--key-text)}
+a{text-underline-offset:4px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.2}
+h2{font-size:22px}
+small,code,.path{font:13px/1.5 var(--font-mono);overflow-wrap:anywhere}
+small{letter-spacing:.08em}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 24px;border-bottom:1px solid var(--line);margin:20px 0 14px}
+button{color:var(--ink-muted);font:600 16px/1.5 var(--font-sans);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;padding:10px 0}
+button[aria-pressed=true]{border-color:var(--key);color:var(--ink)}
+p,figcaption,.caption{color:var(--ink-muted)}
+#description{max-width:86ch;min-height:3em;font-size:16px}
+main{display:grid;grid-template-columns:1fr 360px;gap:24px;margin:20px 0}
+figcaption{display:flex;justify-content:space-between;gap:8px;margin:0 4px 10px}
+.frame{background:var(--ground);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.bar{height:34px;background:var(--raised);text-align:center;font-size:13px;padding:7px;position:relative}
+.bar:before{content:"";position:absolute;top:12px;left:16px;width:10px;height:10px;border-radius:50%;background:var(--line-strong);box-shadow:16px 0 var(--line-strong),32px 0 var(--line-strong)}
+.screen{min-height:550px;padding:16px;display:grid;align-content:center;justify-items:center}
+.phone{border-radius:30px;border:5px solid var(--line);padding:12px;min-height:586px}
+.phone:after{content:"";width:108px;height:4px;background:var(--ink-muted);margin:26px auto 0;border-radius:4px}
+section{width:100%;max-width:440px}
+.back{margin:0 0 10px 6px}
+.card{border:1px solid var(--line);background:var(--raised);border-radius:16px;display:grid;gap:16px;padding:24px}
+.phone .card{padding:16px}
+.field{font-size:14px}
+.well,.primary{border-radius:6px;padding:10px 12px;min-height:44px}
+.well{background:var(--sunken);border:1px solid var(--line-strong);margin-top:5px;justify-content:space-between}
+.action,.primary{font-weight:600}
+#mac button{border:0;padding:0;flex:none;font-size:15px}
+#mac button.primary{padding:10px 12px}
+#mac button:disabled{opacity:.45;cursor:default}
+.filename{display:flex;align-items:center;gap:10px;margin-top:5px}
+.suffix{flex:none;color:var(--ink-muted);font:16px var(--font-mono);user-select:none}
+#mac input{flex:1;margin:0;color:var(--ink);font:16px var(--font-sans)}
+#mac input:focus{outline:2px solid var(--key);outline-offset:1px}
+#mac .row{justify-content:end}
+#mac #resetFolder{margin-top:6px;min-height:36px}
+#mac .places{display:flex;flex-wrap:wrap;gap:8px}
+#mac .places button{padding:9px 12px;border-radius:6px;background:var(--hover);color:var(--ink)}
+#mac .places [aria-pressed=true]{background:var(--key-soft);color:var(--key-text)}
+#mac .files button{text-align:left;min-height:44px;color:var(--ink);width:100%}
+.files button:hover{background:var(--hover)}
+#mac [hidden]{display:none}
+#folders{display:grid;gap:8px}
+#folders button{background:var(--hover);border-radius:6px;padding:8px;text-align:left;color:var(--ink)}
+.primary{background:var(--key);text-align:center;color:var(--on-key)}
+.disabled{opacity:.42}
+.ack{display:flex;gap:9px;font-size:14px}
+.box{flex:none;width:18px;height:18px;border:1px solid var(--ink-muted);border-radius:3px;margin-top:2px;text-align:center;line-height:16px}
+.alert{color:var(--danger)}
+.center{text-align:center}
+footer{border-top:1px solid var(--line);padding:16px 0;color:var(--ink-muted)}
+@media(max-width:860px){main{grid-template-columns:1fr}figure:last-child{width:min(100%,360px);margin:auto}nav{margin-left:0}}
+@media(max-width:520px){body{padding:14px}.screen{padding:10px}.card{padding:14px}header img{display:none}.tabs{gap:0 16px}button{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../../Icon.png" width="48" height="48" alt="">
+  <div><small>SANDI / 005</small><h1>Default vault folder on macOS</h1></div>
+  <nav><a href="../diagrams/user-flows.html">User flows</a><a href="../diagrams/screen-flow.html">Screen flow</a><a href="../spec.md">Specification</a></nav>
+</header>
+<div class="tabs" id="scenes"></div>
+<p id="description"></p>
+<main>
+  <figure>
+    <figcaption><b>macOS</b><span id="criterion"></span></figcaption>
+    <div class="frame"><div class="bar">Sandi</div><div class="screen" id="mac"></div></div>
+  </figure>
+  <figure>
+    <figcaption><b>Android</b><span>Unchanged</span></figcaption>
+    <div class="frame screen phone" id="android"></div>
+  </figure>
+</main>
+<footer>Try Change on the Mac preview. The folder choices are examples. No files are created.</footer>
+<template id="editor">
+  <form class="card" style="width:100%;max-width:440px">
+    <h2>Vault file</h2>
+    <div>Folder<div class="well"><span class="path" id="folder"></span>
+      <button type="button" class="action" id="choose">Choose folder</button>
+    </div>
+      <button type="button" class="action" id="resetFolder" hidden>Use default folder</button>
+    </div>
+    <div id="folders" hidden>
+      <button type="button">~/Documents</button>
+      <button type="button">~/Desktop</button>
+      <button type="button">Cancel</button>
+    </div>
+    <div><label for="filename">File name</label>
+      <div class="filename">
+        <input id="filename" class="well" autocomplete="off" required>
+        <span class="suffix">.sandi</span>
+      </div>
+    </div>
+    <div class="row"><button type="button" id="cancel">Cancel</button>
+      <button type="submit" class="primary">Use this file</button>
+    </div>
+  </form>
+</template>
+<script>
+const byId = id => document.getElementById(id)
+const path = '~/.sandi/Passwords.sandi'
+function createForm(location, error = '') {
+  const mask = error ? '••••••••••••' : ''
+  return `<section><div class="action back">‹ Back</div>
+    <div class="card"><h2>Create a vault</h2>
+      <div class="field">Vault file<div class="well"><span class="path">${location}</span>${location === 'Choose a folder' ? '<span class="action">Change</span>' : '<button class="action" id="change">Change</button>'}</div></div>
+      <div class="field">Master password<div class="well">${mask}</div></div>
+      <div class="field">Confirm master password<div class="well">${mask}</div></div>
+      <div class="ack"><span class="box">${error ? '✓' : ''}</span><span>I understand that if I forget my master password, my vault <b>cannot be recovered</b>.</span></div>
+      <div class="primary ${error ? '' : 'disabled'}">Create vault</div>
+      ${error ? '<div class="alert">'+error+'</div>' : ''}
+    </div></section>`
+}
+function unlock(location) {
+  return `<section class="card"><div><h2>${location.split('/').pop()}</h2><div class="path">${location}</div></div>
+    <div class="well caption">Master password</div><div class="primary">Unlock</div>
+    <div class="action center">Open a different vault</div>
+    <div class="caption center">Forgot it? There is no recovery.</div></section>`
+}
+const scenarios = [
+  ['New vault','SC-001','The path is visible before confirmation. Create vault makes the hidden folder if needed. Going back leaves the home folder untouched.',createForm(path)],
+  ['Change','SC-002','Edit the name only. Sandi supplies the .sandi extension.',createForm(path)],
+  ['Name only','SC-002','After Use this file, the new name appears in the same folder. Create vault makes the folder if needed.',createForm('~/.sandi/Personal.sandi')],
+  ['Custom path','SC-002','Select Change and then Use default folder to keep Personal and return to ~/.sandi.',createForm('~/Documents/Personal.sandi')],
+  ['Name taken','SC-003','Keep the existing file intact. Choose Change to correct the name or select another folder and retry.',createForm(path,'A file with this name already exists. Choose another name.')],
+  ['Open vault','SC-004','The picker starts in Documents, the last folder used here. Select Sandi folder to browse ~/.sandi, then choose a vault.',
+    `<section class="card"><h2>Open vault</h2>
+      <div class="places"><button data-folder="~/.sandi">Sandi folder</button><button id="browse">Browse…</button></div>
+      <div class="path" id="currentFolder"></div>
+      <div class="files" id="files"></div>
+      <div class="row"><button id="cancelOpen">Cancel</button></div>
+    </section>
+    <section class="card" id="browser" hidden>
+      <h2>Browse</h2>
+      <div class="places"><button data-folder="~">Home</button><button data-folder="~/Documents">Documents</button></div>
+      <div class="path" id="browseFolder"></div>
+      <div class="files" id="browseFiles"></div>
+      <div class="row"><button id="cancelBrowse">Cancel</button></div>
+    </section>`],
+  ['Reopen','SC-004','After a successful creation, the next launch shows the new vault. Open vault must also reach it after a switch to another file.',unlock(path)],
+  ['Earlier vault','SC-004','If the last vault was in the home folder, unlock it where it is. A file with the same name in .sandi does not replace it.',unlock('~/Passwords.sandi')]
+]
+function browseVaults() {
+  const mac = byId('mac')
+  const chooser = mac.querySelector('section')
+  const browser = byId('browser')
+  const description = byId('description')
+  const names = {
+    '~': ['Passwords.sandi'],
+    '~/Documents': ['Work.sandi'],
+    '~/.sandi': ['Passwords.sandi', 'Personal.sandi']
+  }
+  function list(view, folder) {
+    view.querySelector('.path').textContent = folder
+    for (const button of view.querySelectorAll('[data-folder]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.folder === folder))
+      button.onclick = () => list(view, button.dataset.folder)
+    }
+    const files = view.querySelector('.files')
+    files.replaceChildren()
+    for (const name of names[folder]) {
+      const file = document.createElement('button')
+      file.textContent = name
+      file.onclick = () => {
+        mac.innerHTML = unlock(folder + '/' + name)
+        description.textContent = 'Check the full path before unlocking the selected vault.'
+      }
+      files.append(file)
+    }
+    description.textContent = view === browser
+      ? 'This sample picker starts in the folder you were viewing. Cancel returns to that folder.'
+      : 'Select a vault to unlock it. Sandi folder opens the hidden folder. Browse… lets you look elsewhere.'
+  }
+  byId('browse').onclick = () => {
+    chooser.hidden = true
+    browser.hidden = false
+    list(browser, byId('currentFolder').textContent)
+  }
+  byId('cancelBrowse').onclick = () => {
+    browser.hidden = true
+    chooser.hidden = false
+    list(chooser, byId('currentFolder').textContent)
+    byId('browse').focus()
+  }
+  byId('cancelOpen').onclick = () => {
+    mac.innerHTML = '<section class="card center"><h2>Sandi</h2><button class="primary" id="newVault">Create new vault</button><button id="openAgain">Open vault</button></section>'
+    description.textContent = 'Back at Welcome. No file was opened and the remembered vault is unchanged.'
+    byId('newVault').onclick = () => byId('scenes').firstChild.click()
+    byId('openAgain').onclick = () => byId('scenes').querySelector('[aria-pressed=true]').click()
+  }
+  list(chooser, '~/Documents')
+}
+function editPath() {
+  const mac = byId('mac')
+  const preview = mac.querySelector('section')
+  const target = preview.querySelector('.path')
+  const split = target.textContent.lastIndexOf('/')
+  preview.hidden = true
+  mac.append(byId('editor').content.cloneNode(true))
+  const form = mac.querySelector('form')
+  const folder = byId('folder')
+  const filename = byId('filename')
+  const choices = byId('folders')
+  const resetFolder = byId('resetFolder')
+  function selectFolder(value) {
+    folder.textContent = value
+    resetFolder.hidden = value === '~/.sandi'
+    choices.hidden = true
+  }
+  selectFolder(target.textContent.slice(0, split))
+  resetFolder.onclick = () => selectFolder('~/.sandi')
+  const suffix = form.querySelector('.suffix').textContent
+  filename.value = target.textContent.slice(split + 1, -suffix.length)
+  filename.focus({preventScroll:true})
+  filename.select()
+  byId('choose').onclick = () => { choices.hidden = !choices.hidden }
+  choices.onclick = event => {
+    if (event.target.tagName !== 'BUTTON') return
+    if (event.target.textContent === 'Cancel') choices.hidden = true
+    else selectFolder(event.target.textContent)
+  }
+  function closeEditor() {
+    form.remove()
+    preview.hidden = false
+    byId('change').focus({preventScroll:true})
+    byId('description').textContent = 'The form shows the last confirmed path. Change lets you edit it again.'
+  }
+  byId('description').textContent = 'Edit the name only. The .sandi extension stays fixed. Choose folder changes the location.'
+  byId('cancel').onclick = closeEditor
+  const baseName = () => filename.value.trim().replace(/(?:\.sandi\s*)+$/i, '').trim()
+  const validName = name => name !== '' && name !== '.' && name !== '..' && !/[\/\0]/.test(name)
+  filename.oninput = event => {
+    const name = baseName()
+    if (event.inputType === 'insertFromPaste') filename.value = name
+    form.querySelector('[type=submit]').disabled = !validName(name)
+  }
+  filename.onblur = () => { filename.value = baseName() }
+  form.onsubmit = event => {
+    event.preventDefault()
+    const name = baseName()
+    if (!validName(name)) return
+    const next = folder.textContent + '/' + name + suffix
+    if (next !== target.textContent) preview.querySelector('.alert')?.remove()
+    target.textContent = next
+    closeEditor()
+  }
+}
+byId('android').innerHTML = createForm('Choose a folder')
+for (const [name,criterion,description,screen] of scenarios) {
+  const tab = document.createElement('button')
+  tab.textContent = name
+  tab.onclick = () => {
+    for (const button of byId('scenes').children) button.setAttribute('aria-pressed',String(button === tab))
+    byId('criterion').textContent = criterion
+    byId('description').textContent = description
+    byId('mac').innerHTML = screen
+    if (byId('change')) byId('change').onclick = editPath
+    if (name === 'Change') editPath()
+    if (name === 'Open vault') browseVaults()
+  }
+  byId('scenes').append(tab)
+}
+byId('scenes').firstChild.click()
+</script>
+</body>
+</html>

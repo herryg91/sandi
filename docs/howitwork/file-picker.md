@@ -10,6 +10,23 @@ vault, and for **Save backup as…**. Each of them opens in the first of these t
 
 A folder that was moved or deleted is skipped, so the picker never opens on a missing folder.
 
+New vaults on a Mac go to `~/.sandi`, but pickers do not start there for that reason. They do when
+the last vault is in it, by step 2.
+
+## Open vault on a Mac
+
+Fyne's picker hides folders whose name starts with a dot and has no place for an extra button. So
+when `~/.sandi` is a real folder that can be read, **Open vault** shows a dialog of Sandi's own, with
+**Sandi folder** and **Browse…** ([how to use it](../features/open-vault.md#sandi-folder-on-a-mac)).
+It starts in the folder from the list above.
+
+- A folder is read off the window's thread, and only the answer for the folder asked for last
+  counts. Nothing is opened to make the list: Sandi reads a file's header after it is chosen.
+- Moving through folders changes no starting place. Choosing a file does, here and in Browse.
+- The **Sandi folder** button checks again on every click that the folder is there and is not a link.
+
+**Choose folder** and **Save backup as…** still use Fyne's picker.
+
 ## What is stored
 
 The folder picked last is kept in memory only and is forgotten when Sandi quits. The device
@@ -33,5 +50,6 @@ file Sandi asks for internal storage as the starting point.
 ## In the code
 
 `App.pickerStart` in `internal/ui/platform_desktop.go` picks the folder, and `App.lastFolder` holds
-the folder picked last. Tested by `TestPickerStartsInLastFolder` and
-`TestBackupDesktopCancelAndRetry`.
+the folder picked last. `App.pickVault` is Sandi's dialog in `open_vault_darwin.go` and goes straight
+to `App.browseVault`, Fyne's picker, in `open_vault_other.go`. Tested by
+`TestPickerStartsInLastFolder`, `TestBackupDesktopCancelAndRetry`, `TestOpenVault_*` and `TestMacOpen_*`.

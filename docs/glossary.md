@@ -12,6 +12,7 @@
 | Backup | A dated, independent copy of the saved encrypted vault |
 | Working copy | A file copied from an archive for use with Open vault |
 | Conflict | The state of a vault whose file changed on another device after it was opened. A save waits until the user picks Reload theirs, Keep mine or Save mine as a copy |
+| Default folder | `~/.sandi`, the hidden folder that Sandi suggests for a new vault on a Mac and makes when the vault is created |
 | Document provider | An Android app that offers files to other apps through the Storage Access Framework: the device's own storage, Dropbox, Google Drive. Sandi saves only to the device's own storage for now |
 | Domain | One business thing with its rules (`vault`, `preference`), behind an `I<Name>` interface |
 | Item | One app, site or thing saved in the vault: a title, an optional URL, folder and notes, and 1–20 credentials |
@@ -19,6 +20,7 @@
 | Format version | The number in the header that says which payload layout to read: 1 for logins, 2 for typed records, and 3 for items, credentials and folders |
 | Fingerprint | The SHA-256 of the vault file as last opened or saved. A different fingerprint at save time means the file changed elsewhere |
 | Folder | An optional group of items in one vault, with one level. Not a security boundary: one master password opens all |
+| First save | How a Mac writes a new vault: to a temporary file, then to its name with a move that cannot replace a file ([save](howitwork/save.md#the-first-save-of-a-new-vault-on-a-mac)) |
 | Folder grant | The read and write access to one folder that Android keeps for Sandi across restarts, after the user picks the folder and allows access |
 | Header | The first 80 bytes of the vault file, in plain text: signature, version, key derivation settings, salt, cipher id and nonce |
 | Journal (save) | How Android saves: write `.tmp`, delete `.bak`, rename the vault to `.bak`, rename `.tmp` to the vault. Opening finishes a save that stopped after the third step |
