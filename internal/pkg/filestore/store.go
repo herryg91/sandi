@@ -19,6 +19,11 @@ type Store interface {
 	Name(loc string) string
 }
 
+// InitialWriter publishes a new vault and may create the single permitted home child.
+type InitialWriter interface {
+	WriteInitial(loc string, data []byte, homeChild string) error
+}
+
 // Folder is one folder of an Android document provider, or a fake in tests. Its names are never
 // overwritten: creating or renaming onto a name that is taken gives another name, such as
 // "x (1).sandi", so the journal checks the name it got after every step (research R8).

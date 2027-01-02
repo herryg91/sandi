@@ -72,6 +72,23 @@ func TestMessagesMatchContract(t *testing.T) {
 		}
 		rows++
 	}
+	doc, err = os.ReadFile("../../../specs/005-default-vault-location/contracts/operations.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.SplitSeq(string(doc), "\n") {
+		_, entry, ok := strings.Cut(line, "Proposed "+"`"+"VAULT_")
+		if !ok {
+			continue
+		}
+		name, rest, _ := strings.Cut(entry, "`")
+		_, rest, _ = strings.Cut(rest, "“")
+		want, _, _ := strings.Cut(rest, "”")
+		if got := apperror.Messages[apperror.Code("VAULT_"+name)]; got != want || got == "" {
+			t.Errorf("VAULT_%s: message %q, contract says %q", name, got, want)
+		}
+		rows++
+	}
 	if rows != len(apperror.Messages) {
 		t.Errorf("the contracts have %d codes, apperror has %d", rows, len(apperror.Messages))
 	}

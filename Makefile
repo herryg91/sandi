@@ -21,7 +21,7 @@ test-threats:
 	$(GO) test -run $(THREATS) $(PKGS)
 
 test-crash:
-	$(GO) test -run 'TestCrash_' -count=1 ./internal/domain/vault/repository/vault_repository
+	$(GO) test -run 'TestCrash_' -count=1 ./internal/domain/vault/repository/vault_repository ./internal/pkg/filestore
 
 lint:
 	golangci-lint run $(PKGS)

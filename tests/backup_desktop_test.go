@@ -32,7 +32,7 @@ func TestBackupDesktopSettingsSave(t *testing.T) {
 	}
 	h.waitShows("Backup saved to")
 	h.waitShows("drive.google.com")
-	files, err := filepath.Glob(filepath.Join(h.home, "Sandi-*.sandi"))
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(path), "Sandi-*.sandi"))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("copy: %v %v", files, err)
 	}

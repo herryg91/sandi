@@ -85,6 +85,15 @@ stay as the [threat scenarios](../specs/001-vault-basics/threat-scenarios.md) se
 | T21 | The file is swapped for a vault made with another password | `TestReplace_ForeignVault` | macOS, Linux |
 | T22 | **Rollback** to an older genuine copy opens normally (known limit, pinned by the test) | `TestReplace_RollbackKnownLimit` | macOS, Linux |
 | T23 | The `.bak` is swapped or deleted | `TestReplace_BackupTampered` | macOS, Linux |
+| T24 | On a Mac, another program takes the name of a new vault first, with a file or a link | `TestInitialPublicationFailures`, `TestInitialCompetingCreators` | macOS |
+| T25 | On a Mac, `~/.sandi` is a link to a folder of someone else, or the folder is swapped while the vault is written | `TestInitialDestinations`, `TestInitialPublicationFailures` | macOS |
+
+**T24 and T25**: a new vault is moved to its name by a rename that cannot replace a file, inside a
+folder that is kept open. Sandi refuses a link in place of `~/.sandi`, for creating a vault and for
+the **Sandi folder** button, and reads the file back before it says that the vault exists. These
+tests are not in `make test-threats`; `make test` runs them. Only encrypted bytes are ever written,
+so a program that can already write in the user's home folder can get in the way of a new vault, not
+read it ([the first save](howitwork/save.md#the-first-save-of-a-new-vault-on-a-mac)).
 
 ## D. Leaks outside the file
 
@@ -93,7 +102,7 @@ stay as the [threat scenarios](../specs/001-vault-basics/threat-scenarios.md) se
 | T30 | No fixture secret in stdout, stderr or the log during a full UI session | `TestSideLeak_Logs` | macOS, Linux |
 | T31 | No path, title or secret in any error message | `TestSideLeak_ErrorMessages` | macOS, Linux |
 | T32 | The preferences hold only the vault location | `TestSideLeak_Preferences` | macOS, Linux |
-| T33 | Only `name.sandi`, `name.sandi.bak` and an encrypted `.tmp` after killed saves | `TestCrash_InterruptedSaves` | macOS, Linux |
+| T33 | Only `name.sandi`, `name.sandi.bak` and an encrypted `.tmp` after killed saves, a first save included | `TestCrash_InterruptedSaves`, `TestCrash_InitialPublication` (macOS only) | macOS, Linux |
 | T34 | No fixture password or note in the running app's memory after unlock, after a reveal and after lock | `TestSideLeak_ProcessMemory` | Linux |
 | T35 | No core dumps; on Linux and Android, not dumpable | `TestSideLeak_NoCoreDump`, `TestSideLeak_NoCoreDumpNotDumpable` | macOS, Linux |
 | T36 | The clipboard is cleared after the timeout, on lock and on quit (desktop) | `TestDesktop_ClearsAfterTimeout`, `TestSideLeak_ClipboardCleared`, `TestSideLeak_ClipboardClearedOnQuit` | macOS, Linux |

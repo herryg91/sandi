@@ -6,6 +6,7 @@ import (
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/pkg/cryptobox"
+	"github.com/herryg91/sandi/internal/pkg/filestore"
 	"github.com/herryg91/sandi/internal/pkg/memseal"
 )
 
@@ -23,7 +24,11 @@ func (r *repository) Create(_ context.Context, loc vault.Location, master []byte
 		return err
 	})
 	if err == nil {
-		err = r.store.WriteNew(string(loc), file)
+		if initial, ok := r.store.(filestore.InitialWriter); ok {
+			err = initial.WriteInitial(string(loc), file, vault.DefaultHomeChild)
+		} else {
+			err = r.store.WriteNew(string(loc), file)
+		}
 	}
 	var sealedMaster []byte
 	if err == nil {

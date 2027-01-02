@@ -24,6 +24,10 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 	}
 	data := Vault{Settings: DefaultSettings}
 	v.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		v.mu.Unlock()
+		return err
+	}
 	closes := v.closes.Load()
 	v.invalidate()
 	v.mu.Unlock()
@@ -32,7 +36,7 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.closes.Load() != closes {
+	if v.closes.Load() != closes || ctx.Err() != nil {
 		// Locked while the key was derived: the file is written, but this session does not count.
 		v.repo.Close()
 		return errLocked

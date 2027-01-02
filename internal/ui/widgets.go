@@ -19,9 +19,10 @@ import (
 // Entry is a text field. It goes on screen inside an Input, which draws the op-input frame.
 type Entry struct {
 	widget.Entry
-	frame  *Input
-	onBack func()
-	inner  *container.Scroll // Fyne's scroll inside the entry, which a Page hands the wheel to
+	frame   *Input
+	onBack  func()
+	onPaste func()            // follows a paste, for a field that tidies what was pasted
+	inner   *container.Scroll // Fyne's scroll inside the entry, which a Page hands the wheel to
 	// guarded keeps copy and cut off the clipboard, shown or not: only Sandi's Copy clears it again.
 	guarded bool
 	pressed bool // a finger is on the field, and may still turn out to scroll
@@ -82,6 +83,9 @@ func (e *Entry) TypedShortcut(s fyne.Shortcut) {
 	}
 	if p, paste := s.(*fyne.ShortcutPaste); paste {
 		e.insert(exactClipboard(p.Clipboard).Content())
+		if e.onPaste != nil {
+			e.onPaste()
+		}
 		return
 	}
 	if _, cut := s.(*fyne.ShortcutCut); e.guarded && cut {
@@ -693,6 +697,47 @@ func (r *ItemRow) AccessibilityLabel() string { return r.name }
 func (r *ItemRow) CreateRenderer() fyne.WidgetRenderer {
 	line := container.New(row{gap: space3, grow: r.title}, r.pick, r.indent, r.tile, r.title, r.count, r.copy, r.fold)
 	return widget.NewSimpleRenderer(container.New(sized{height: rowH}, container.New(inset{0, space2, 0, space3}, line)))
+}
+
+// RowList is a long list of ButtonRows that makes only the rows in view. It keeps its scroll, for the Page around it.
+type RowList struct {
+	widget.List
+	scroll *container.Scroll
+}
+
+// NewRowList is a RowList of length rows; update fills in the button that shows row i.
+func NewRowList(length func() int, update func(i int, b *Button)) *RowList {
+	l := &RowList{}
+	l.Length, l.HideSeparators = length, true
+	// Fyne's list puts a row 4 px to the right at its full width, which cuts off the row's edge.
+	l.CreateItem = func() fyne.CanvasObject {
+		return container.New(inset{right: space2}, NewButton("", ButtonRow, nil))
+	}
+	l.UpdateItem = func(i widget.ListItemID, o fyne.CanvasObject) {
+		if b := o.(*fyne.Container).Objects[0].(*Button); i < length() {
+			update(i, b)
+			b.Refresh()
+		}
+	}
+	// The space key on a row does what a tap on it does.
+	l.OnSelected = func(i widget.ListItemID) {
+		b := NewButton("", ButtonRow, nil)
+		update(i, b)
+		l.UnselectAll()
+		b.Tapped(nil)
+	}
+	l.ExtendBaseWidget(l)
+	return l
+}
+
+func (l *RowList) CreateRenderer() fyne.WidgetRenderer {
+	r := l.List.CreateRenderer()
+	for _, o := range r.Objects() {
+		if s, ok := o.(*container.Scroll); ok {
+			l.scroll = s
+		}
+	}
+	return r
 }
 
 // Modal is a dialog over a scrim (op-dialog). It swallows taps and hovers outside its panel.

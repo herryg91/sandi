@@ -44,6 +44,8 @@ type App struct {
 	closePicker        func()
 	picker             Picker
 	mobile             bool
+	creating           bool
+	cancelCreate       context.CancelFunc
 
 	loc  vault.Location
 	name string
@@ -140,6 +142,9 @@ func New(fa fyne.App, cases Cases) *App {
 	}
 	a.Win.SetCloseIntercept(func() {
 		a.leaveForm(func() {
+			if a.cancelCreate != nil {
+				a.cancelCreate()
+			}
 			a.Win.SetCloseIntercept(nil)
 			a.Win.Close()
 		})
@@ -189,6 +194,10 @@ func (a *App) Tick() {
 	if a.cases.Watcher != nil {
 		ev = a.cases.Watcher.Poll()
 	}
+	if a.creating && (ev == syslock.Sleep || ev == syslock.ScreenLocked) {
+		a.LockNow()
+		return
+	}
 	if locked, err := a.cases.Access.CheckIdle(a.ctx, ev); err == nil && locked {
 		a.locked()
 		a.describe()
@@ -201,6 +210,9 @@ func (a *App) Tick() {
 
 // LockNow is the lock button, on every unlocked screen.
 func (a *App) LockNow() {
+	if a.cancelCreate != nil {
+		a.cancelCreate()
+	}
 	_ = a.cases.Access.Lock(a.ctx, access.LockReasonUser)
 	a.locked()
 }

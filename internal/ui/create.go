@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"context"
 	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/storage"
 
 	"github.com/herryg91/sandi/internal/domain/vault"
 	"github.com/herryg91/sandi/internal/usecase/access"
@@ -18,13 +20,15 @@ func (a *App) Create() {
 	a.wipe()
 	a.lock = nil
 	a.Win.SetTitle("Sandi")
-	folder := startFolder()
+	parent := newVaultParent()
 	name := "Passwords.sandi"
+	var target vault.Location
 	// The whole path, wrapped: on Android it is the only place that says where the file goes (FR-003a).
 	where := NewText(TextPath, "Choose a folder").Wrap()
-	if folder != nil {
-		if loc, err := childLocation(folder, name); err == nil {
-			where.SetText(shortPath(loc))
+	if parent != nil {
+		if uri, err := storage.Child(parent, name); err == nil {
+			target = location(uri)
+			where.SetText(shortPath(target))
 		}
 	}
 	change := NewButton("Change", ButtonText, nil)
@@ -40,52 +44,74 @@ func (a *App) Create() {
 	errL := NewText(TextError, "").Wrap()
 	create := NewButton("Create vault", ButtonKey, nil)
 	create.Disable()
+	back := NewButton("‹ Back", ButtonText, a.Start)
 	ack := NewAcknowledge("I understand that if I forget my master password, my vault ", "cannot be recovered", ".", func(on bool) {
-		if on {
+		if on && !a.creating {
 			create.Enable()
 			return
 		}
 		create.Disable()
 	})
 	change.OnTapped = func() {
-		a.VaultFile("Vault file", "Use this file", folder, name, func(_ *Button, picked fyne.ListableURI, n string, loc vault.Location) {
-			folder, name = picked, n
+		if a.creating {
+			return
+		}
+		a.changeNewVault(parent, name, func(picked fyne.URI, n string, loc vault.Location) {
+			parent, name, target = picked, n, loc
 			where.SetText(shortPath(loc))
-			a.closeDialog()
-		}, func() {})
+			errL.SetText("")
+		})
 	}
 	create.OnTapped = func() {
-		if folder == nil {
+		if a.creating || !ack.Checked {
+			return
+		}
+		if target == "" {
 			errL.SetText("Choose where to save the vault")
 			return
 		}
-		target, err := childLocation(folder, name)
-		if err != nil {
-			errL.SetText(message(err))
-			return
-		}
 		in := access.CreateVaultInput{Location: target, Master: []byte(master.Text), Confirm: []byte(confirm.Text), Acknowledged: ack.Checked}
+		request, cancel := context.WithCancel(a.ctx)
+		a.cancelCreate = cancel
+		a.creating = true
+		selectedName, screen, session := name, a.screen, a.session
 		create.Disable()
+		back.Disable()
+		change.Disable()
 		create.SetText("Creating…")
 		errL.SetText("")
 		// The key derivation takes a moment; keep the window responsive.
 		go func() {
-			err := a.cases.Access.CreateVault(a.ctx, in)
+			err := a.cases.Access.CreateVault(request, in)
+			cancel()
 			clear(in.Master)
 			clear(in.Confirm)
 			fyne.Do(func() {
+				a.cancelCreate = nil
+				a.creating = false
+				if a.screen != screen || a.session != session {
+					// Locked just after the vault was made: Unlock is on screen, and opens this one.
+					if err == nil && a.screen == screen+1 && a.session == session+1 {
+						a.loc, a.name = in.Location, selectedName
+						a.Unlock()
+					}
+					return
+				}
 				create.SetText("Create vault")
-				create.Enable()
+				if ack.Checked {
+					create.Enable()
+				}
+				back.Enable()
+				change.Enable()
 				if err != nil {
 					errL.SetText(message(err))
 					return
 				}
-				a.loc, a.name = in.Location, name
+				a.loc, a.name = in.Location, selectedName
 				a.Main()
 			})
 		}()
 	}
-	back := NewButton("‹ Back", ButtonText, a.Start)
 	card := cardSurface.around(container.New(column{gap: space4},
 		NewText(TextTitle, "Create a vault"),
 		NewField("Vault file", NewWell(where, change)),

@@ -1,6 +1,6 @@
 # Create a vault
 
-**Spec**: Story 1 · **Screen**: Create vault
+**Spec**: Story 1, and [spec 005](../../specs/005-default-vault-location/spec.md) for the Mac · **Screen**: Create vault
 
 ## What it does
 
@@ -10,9 +10,15 @@ The vault is unlocked right away and becomes this device's last vault.
 ## How to use it
 
 1. On Welcome, choose **Create new vault**. **‹ Back** returns to the previous screen.
-2. **Vault file** shows where the vault will go: `Passwords.sandi` in your home folder by
-   default on desktop. On Android there is no default: it reads "Choose a folder". To choose,
-   select **Change**. The **Vault file** dialog has:
+2. **Vault file** shows where the vault will go:
+   - on a Mac, `~/.sandi/Passwords.sandi`, whatever folder you used last. The `.sandi` folder does
+     not have to exist: Sandi makes it when you choose **Create vault**, and not before. Going
+     back, or a password that is refused, leaves no folder behind;
+   - on Windows and Linux, `Passwords.sandi` in your home folder;
+   - on Android, and on a Mac whose home folder is not known, "Choose a folder".
+
+   To choose another place, select **Change**. [On a Mac](#change-on-a-mac) the dialog is its own.
+   Elsewhere the **Vault file** dialog has:
    - **Folder** with **Choose folder**: on desktop, any folder the system picker reaches,
      including a synced cloud folder; the picker opens in the folder picked last in this
      session, else in the last vault's folder, else in the home folder
@@ -30,6 +36,35 @@ The vault is unlocked right away and becomes this device's last vault.
    Create vault stays disabled until you do.
 5. Choose **Create vault**. It reads "Creating…" while the key is derived.
 
+## Change on a Mac
+
+The **Vault file** dialog edits a draft of two things, each without touching the other:
+
+- **Folder**, with **Choose folder**. Only this button opens the folder picker, which starts
+  [where pickers start](../howitwork/file-picker.md). Dismissing it changes nothing. When another
+  folder than `~/.sandi` is chosen, **Use default folder** brings `~/.sandi` back in one click,
+  even if it does not exist yet, and keeps the name.
+- **File name**, which is the part before `.sandi`. The extension stands beside the field and
+  cannot be edited. The name is selected when the dialog opens, so typing replaces it.
+
+**Use this file**, or Enter, confirms both and shows the path on the form. Nothing is written yet.
+**Cancel** drops the whole draft, **Use default folder** included.
+
+| Typed or pasted | File |
+|---|---|
+| `Personal`, `Personal.sandi` or `Personal.SANDI.sandi` | `Personal.sandi` |
+| `Work.2027` | `Work.2027.sandi` |
+| `Team #1 %20` | `Team #1 %20.sandi` |
+| nothing, or only `.sandi` | **Use this file** stays disabled |
+| `..` or a name with `/` | "This name can’t be used. Choose another name." |
+
+## When the vault cannot be created
+
+The form stays as it was, with the passwords still in it, and the last vault this device remembers
+does not change. Select **Change**, choose another name or folder, and **Create vault** again. Sandi
+never picks another place by itself. While the vault is being created, **Change**, **‹ Back** and
+**Create vault** take no clicks.
+
 ## Rules and messages
 
 | Case | Message |
@@ -38,6 +73,10 @@ The vault is unlocked right away and becomes this device's last vault.
 | The two fields differ | Passwords do not match |
 | A file with that name is already in the folder | A file with this name already exists. Choose another name |
 | The folder cannot be written | Can't save: Sandi has no permission to write to this folder |
+| On a Mac, the folder is gone, or `~/.sandi` is a file or a link | This folder is unavailable. Choose another folder. |
+| On a Mac, the disk cannot put a file in place without the risk of replacing another | This folder can’t safely create a vault. Choose another folder. |
+| On a Mac, writing failed, for example on a full disk | Could not create the vault. Check the folder and available space. |
+| On a Mac, the file is in place but could not be checked | The file may have been created. Check the selected folder before trying again. |
 | No folder is known (no home folder, or none chosen yet on Android) | Choose where to save the vault |
 | On Android, a folder from another app, such as Dropbox | On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself. |
 
@@ -46,6 +85,11 @@ picking a file.
 
 ## Limits
 
+- On a Mac, Finder does not show `~/.sandi`, because its name starts with a dot. In Finder use
+  **Go → Go to Folder…**, and in Sandi the [Sandi folder button](open-vault.md#sandi-folder-on-a-mac).
+- Sandi makes only the `.sandi` folder in your home folder. A folder you chose yourself must exist.
+- Backups and the `.bak` copy are beside the vault, so for the default they are in `~/.sandi` too.
+- Vaults made before stay where they are. Nothing is moved to `~/.sandi`.
 - There is no way to recover a forgotten master password, and no way to change it yet.
 - On Android the vault can only be on the phone's own storage, for now. To use it on the laptop,
   copy the file there yourself, for example into a Google Drive or Dropbox folder (spec FR-002a).

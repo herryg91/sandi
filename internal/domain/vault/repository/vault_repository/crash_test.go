@@ -108,8 +108,7 @@ func TestCrash_InterruptedSaves(t *testing.T) {
 	}
 }
 
-// 60 upgrades killed at random moments: the vault opens as the whole old or the whole new version, and a
-// copy of the old vault is exact once the vault is upgraded. Before that its name may be reserved by an empty file.
+// Interrupted upgrades leave one whole vault and keep an exact copy of the old file after publication.
 func TestCrash_InterruptedUpgrades(t *testing.T) {
 	if testing.Short() {
 		t.Skip("60 killed processes; run with make test-crash")
@@ -125,6 +124,10 @@ func TestCrash_InterruptedUpgrades(t *testing.T) {
 		}
 		cmd := exec.Command(os.Args[0], "-test.run=^TestHelperSaver$")
 		cmd.Env = append(os.Environ(), "SANDI_SAVER_VAULT="+path, "SANDI_SAVER_UPGRADE=1")
+		// Give the timing trials one control on either side of publication, even under -race.
+		if i == 1 {
+			cmd.Env = append(cmd.Env, "SANDI_SAVER_STAGE=new")
+		}
 		out, _ := cmd.StdoutPipe()
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
@@ -134,9 +137,20 @@ func TestCrash_InterruptedUpgrades(t *testing.T) {
 			_ = cmd.Wait()
 			t.Fatalf("run %d: child did not start: %q %v", i, line, err)
 		}
-		time.Sleep(time.Duration(rand.IntN(400)) * time.Millisecond)
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
+		switch i {
+		case 0:
+			if err := cmd.Wait(); err != nil {
+				t.Fatalf("uninterrupted upgrade: %v", err)
+			}
+		case 1:
+			if err, ok := cmd.Wait().(*exec.ExitError); !ok || err.ExitCode() != 91 {
+				t.Fatalf("pre-publication exit: %v", err)
+			}
+		default:
+			time.Sleep(time.Duration(rand.IntN(400)) * time.Millisecond)
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+		}
 
 		check := vault_repository.New(filestore.Desktop{}, filestore.Files{})
 		v, err := check.Open(ctx, vault.Location(filestore.FileURI(path)), []byte(master))
@@ -153,10 +167,16 @@ func TestCrash_InterruptedUpgrades(t *testing.T) {
 		}
 		switch len(v.Items) {
 		case len(fixtureItems):
+			if i == 0 {
+				t.Fatal("uninterrupted upgrade did not finish")
+			}
 			if !bytes.Equal(readFile(t, path), old) {
 				t.Fatalf("run %d: the old vault changed without an upgrade", i)
 			}
 		case len(fixtureItems) + 1:
+			if i == 1 {
+				t.Fatal("interruption before keeping the old copy published the upgrade")
+			}
 			upgraded++
 			if len(copies) != 1 {
 				t.Fatalf("run %d: upgraded with %d kept copies", i, len(copies))
@@ -166,7 +186,7 @@ func TestCrash_InterruptedUpgrades(t *testing.T) {
 		}
 	}
 	if upgraded == 0 || upgraded == 60 {
-		t.Errorf("%d of 60 upgrades finished: the kills missed the write", upgraded)
+		t.Errorf("expected complete and interrupted upgrades, got %d of 60 complete", upgraded)
 	}
 }
 

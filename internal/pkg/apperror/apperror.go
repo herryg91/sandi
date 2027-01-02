@@ -20,6 +20,10 @@ const (
 	VaultNotFound                 Code = "VAULT_NOT_FOUND"
 	VaultUnreadable               Code = "VAULT_UNREADABLE"
 	VaultExists                   Code = "VAULT_EXISTS"
+	VaultFolderUnavailable        Code = "VAULT_FOLDER_UNAVAILABLE"
+	VaultCreateUnsupported        Code = "VAULT_CREATE_UNSUPPORTED"
+	VaultCreateFailed             Code = "VAULT_CREATE_FAILED"
+	VaultCreateUnconfirmed        Code = "VAULT_CREATE_UNCONFIRMED"
 	VaultNoWritePermission        Code = "VAULT_NO_WRITE_PERMISSION"
 	VaultFolderNotLocal           Code = "VAULT_FOLDER_NOT_LOCAL"
 	VaultChangedOnDisk            Code = "VAULT_CHANGED_ON_DISK"
@@ -79,6 +83,10 @@ var Messages = map[Code]string{
 	VaultNotFound:                 "Vault file not found",
 	VaultUnreadable:               "Could not read the vault file",
 	VaultExists:                   "A file with this name already exists. Choose another name",
+	VaultFolderUnavailable:        "This folder is unavailable. Choose another folder.",
+	VaultCreateUnsupported:        "This folder can’t safely create a vault. Choose another folder.",
+	VaultCreateFailed:             "Could not create the vault. Check the folder and available space.",
+	VaultCreateUnconfirmed:        "The file may have been created. Check the selected folder before trying again.",
 	VaultNoWritePermission:        "Can't save: Sandi has no permission to write to this folder",
 	VaultFolderNotLocal:           "On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself.",
 	VaultChangedOnDisk:            "This vault was changed on another device",

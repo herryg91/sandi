@@ -87,6 +87,9 @@ func (a *App) versionText() *Text {
 
 // wipe clears the previous screen's secrets and closes its dialog.
 func (a *App) wipe() {
+	if a.cancelCreate != nil {
+		a.cancelCreate()
+	}
 	if a.cancelBackupScreen != nil {
 		a.cancelBackupScreen()
 		a.cancelBackupScreen = nil
@@ -131,6 +134,10 @@ func (a *App) locked() {
 	a.list, a.listRows, a.rows, a.expanded, a.selection = nil, nil, nil, nil, nil
 	a.pane, a.shown, a.shownCredential = nil, nil, nil
 	a.toast.Hide()
+	if a.loc == "" {
+		a.Start()
+		return
+	}
 	a.Unlock()
 }
 

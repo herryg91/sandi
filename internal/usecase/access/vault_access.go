@@ -33,6 +33,9 @@ func (u *usecase) CreateVault(ctx context.Context, in CreateVaultInput) error {
 	if err := u.vault.Create(ctx, in.Location, in.Master, in.Confirm, in.Acknowledged); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return u.pref.SetLastVault(string(in.Location))
 }
 

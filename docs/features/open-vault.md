@@ -17,7 +17,8 @@ phone's own storage (internal storage or an SD card).
 - **Another file**: on Welcome choose **Open vault** and pick the file. On the unlock screen,
   **Open a different vault** goes back to Welcome. On desktop the picker opens in the folder
   picked last in this session, else in the last vault's folder, else in the home folder (see
-  [Where the file picker opens](../howitwork/file-picker.md)).
+  [Where the file picker opens](../howitwork/file-picker.md)). On a Mac that has a `~/.sandi`
+  folder, [Sandi's own dialog](#sandi-folder-on-a-mac) opens there instead.
 - **On Android**, **Open vault** asks for the **folder** that holds the vault, not the file:
   saving needs the folder, for the `.tmp` and `.bak` files next to the vault
   ([save](../howitwork/save.md)). Android asks to allow access to the folder once. One `.sandi`
@@ -26,6 +27,27 @@ phone's own storage (internal storage or an SD card).
 - **Which Sandi this is**: Welcome and the unlock screen show the app's version at the bottom, for
   example "Version 0.2.2".
 - **A new vault instead**: on Welcome, **Create new vault**.
+
+## Sandi folder on a Mac
+
+New vaults on a Mac go to `~/.sandi`, which Finder and most pickers hide. When that folder exists,
+**Open vault** is a dialog of Sandi's own:
+
+- It starts in the same folder as the picker always did, not in `~/.sandi`, and shows its path.
+- **Sandi folder** shows `~/.sandi` in one click. It opens no file, even when there is only one.
+- A click on a folder goes into it, and the arrow beside the path goes up. A click on a file opens
+  that file, which leads to the unlock screen. Check the whole path there: two vaults can have
+  the same name in different folders.
+- Every ordinary file is listed, so a renamed vault can be chosen too. Hidden files are not.
+- **Browse…** opens the full file picker in the folder in view, for other disks and hidden files.
+  Dismissing it goes back to the dialog.
+- A folder that is gone or cannot be read says "This folder is unavailable. Choose another folder."
+  and the folder in view stays.
+
+Without a `~/.sandi` folder, or when it is a link or cannot be read, the file picker opens directly.
+
+A vault from before, such as `~/Passwords.sandi`, is opened where it is. Sandi does not move, copy
+or rename it, and it stays the vault of the next launch until you unlock or create another.
 
 ## Open a working copy of a backup
 

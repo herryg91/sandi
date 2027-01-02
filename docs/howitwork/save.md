@@ -48,6 +48,28 @@ the rename first, when the `.tmp` has a vault header; a cut-short `.tmp` is neve
 `TestJournal_CrashAfterEachStep` stops the journal after each step against a fake folder and
 checks that the vault opens with the old or the new version.
 
+## The first save of a new vault on a Mac
+
+A new vault must never replace a file, and may need the folder `~/.sandi`, so a Mac writes it in a way
+of its own (`filestore.Desktop.WriteInitial`). The steps after the passwords are accepted and the
+vault is encrypted:
+
+1. Open the folder and keep it open to the end. Only `~/.sandi` is made if it is missing, readable by
+   this user alone. A file or a link with that name is refused, and no other folder is ever made.
+2. Write the encrypted bytes to `.sandi-create-<random>.tmp` in that folder and `fsync` it.
+3. Check that the path still leads to the same folder and the temporary file is still Sandi's own.
+4. Move the file to its name with a rename that fails if the name is taken (`RENAME_EXCL`). Of two
+   programs that create the same name, one wins and the other changes nothing.
+5. `fsync` the folder, read the file back and compare it.
+
+If steps 1 to 4 fail, the temporary file is removed and there is no vault, though a new, empty
+`~/.sandi` can stay. If step 5 fails, the vault may well be there: Sandi says so, leaves it alone and
+does not remember it as the last vault. A crash before the move can leave the encrypted temporary file, and
+a crash after it leaves the whole vault. `TestCrash_InitialPublication` stops a process on both sides
+of the move. On other desktops a new vault is still written by `Store.WriteNew`.
+
+Later saves are the steps above, in the vault's folder, and so is the `.bak`.
+
 ## Upgrading an older vault
 
 The first save of a version 1 or 2 vault asks to upgrade to version 3. Sandi 0.3.0 and earlier cannot open the result.
