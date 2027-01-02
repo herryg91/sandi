@@ -22,9 +22,11 @@ The vault is unlocked right away and becomes this device's last vault.
    - **Folder** with **Choose folder**: on desktop, any folder the system picker reaches,
      including a synced cloud folder; the picker opens in the folder picked last in this
      session, else in the last vault's folder, else in the home folder
-     ([Where the file picker opens](../howitwork/file-picker.md)); on Android, a folder on the phone's own storage (internal
-     storage or an SD card), through Android's folder picker, which asks to allow access;
-   - **File name**: without an extension, `.sandi` is added.
+     ([Where the file picker opens](../howitwork/file-picker.md)); on Android, select a folder on
+     internal storage, an SD card or Google Drive and allow folder access.
+   - On Android, **File name** starts with `Passwords`. The fixed `.sandi` beside the field works
+     like the [Mac field](#change-on-a-mac). Type `Work.2027` to create `Work.2027.sandi`.
+     On Windows and Linux, Sandi adds `.sandi` when the name has no extension.
 
    The whole path is shown, on Android as a file manager shows it, for example
    "Internal storage › Documents › Passwords.sandi", so the file can be found again.
@@ -78,7 +80,7 @@ never picks another place by itself. While the vault is being created, **Change*
 | On a Mac, writing failed, for example on a full disk | Could not create the vault. Check the folder and available space. |
 | On a Mac, the file is in place but could not be checked | The file may have been created. Check the selected folder before trying again. |
 | No folder is known (no home folder, or none chosen yet on Android) | Choose where to save the vault |
-| On Android, a folder from another app, such as Dropbox | On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself. |
+| On Android, a folder from another app, such as Dropbox | Choose a folder in internal storage, on an SD card or in Google Drive. |
 
 An existing file is never overwritten: you pick the folder and type the name, rather than
 picking a file.
@@ -91,5 +93,7 @@ picking a file.
 - Backups and the `.bak` copy are beside the vault, so for the default they are in `~/.sandi` too.
 - Vaults made before stay where they are. Nothing is moved to `~/.sandi`.
 - There is no way to recover a forgotten master password, and no way to change it yet.
-- On Android the vault can only be on the phone's own storage, for now. To use it on the laptop,
-  copy the file there yourself, for example into a Google Drive or Dropbox folder (spec FR-002a).
+- Google Drive must offer a writable folder through the Android picker and support creating,
+  renaming and deleting files there. Wait for Drive to finish syncing before editing on another
+  device. If the picker only offers individual files or Drive cannot save safely, create the
+  vault on the phone and use [Share backup](backup.md) to send an encrypted copy to Drive.

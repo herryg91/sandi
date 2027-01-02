@@ -88,7 +88,7 @@ var Messages = map[Code]string{
 	VaultCreateFailed:             "Could not create the vault. Check the folder and available space.",
 	VaultCreateUnconfirmed:        "The file may have been created. Check the selected folder before trying again.",
 	VaultNoWritePermission:        "Can't save: Sandi has no permission to write to this folder",
-	VaultFolderNotLocal:           "On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself.",
+	VaultFolderNotLocal:           "Choose a folder in internal storage, on an SD card or in Google Drive.",
 	VaultChangedOnDisk:            "This vault was changed on another device",
 	VaultSaveFailed:               "Could not save the vault. Your change is kept until the vault locks",
 	VaultLocked:                   "The vault is locked",

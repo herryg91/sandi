@@ -13,15 +13,26 @@ import (
 var ownerMaster = []byte("master")
 
 type repository struct {
+	// io is held by an operation while it works on vault files, mu only while it uses the session:
+	// Lock waits for mu, so never for a slow folder. Take io first.
+	io    sync.Mutex
 	mu    sync.Mutex
 	store filestore.Store
 	files filestore.Transfer
 	// The session (research R5, R6, R9): nil box means no vault is open.
+	session
+	box    *memseal.Box
+	master []byte
+}
+
+// session is the open vault's file, as last read or written.
+type session struct {
 	loc         vault.Location
 	format      vault.Format
-	box         *memseal.Box
-	master      []byte
 	fingerprint [32]byte
+	// attempt is the file of a save that failed. It may have reached the folder all the same, and is
+	// then this session's own, not another device's change.
+	attempt [32]byte
 }
 
 // New takes the store of vault files and the transfer of the ordinary files that secret files come from and go to.

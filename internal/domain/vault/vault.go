@@ -55,11 +55,15 @@ func (v *vault) Create(ctx context.Context, loc Location, master, confirm []byte
 
 // Inspect reads the header of loc; an open vault is locked first, and loc becomes the vault to unlock.
 func (v *vault) Inspect(ctx context.Context, loc Location) (string, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
+	// Read before v.mu is taken: a cloud folder can be slow, and the window asks for the state every second.
 	name, err := v.repo.Inspect(ctx, loc)
 	if err != nil {
 		return "", err
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return "", err // the user has gone on to something else meanwhile
 	}
 	// Counted before Close, which waits for a save that is encrypting: that save then stops before it writes.
 	v.closes.Add(1)

@@ -80,11 +80,16 @@ func (o *openVaultTest) pick() {
 func (o *openVaultTest) step() { (<-o.work)() }
 
 func (o *openVaultTest) objects() []fyne.CanvasObject {
-	var out []fyne.CanvasObject
 	top := o.app.Win.Canvas().Overlays().Top()
 	if top == nil {
 		return nil
 	}
+	return everything(top)
+}
+
+// everything lists what is visible in top, outermost first.
+func everything(top fyne.CanvasObject) []fyne.CanvasObject {
+	var out []fyne.CanvasObject
 	stack := []fyne.CanvasObject{top}
 	for len(stack) > 0 {
 		x := stack[0]
@@ -318,5 +323,43 @@ func TestOpenVault_LongFolder(t *testing.T) {
 	}
 	if o.rows()[0] == first {
 		t.Fatal("the wheel does not scroll the files")
+	}
+}
+
+// Exercise the mobile dialog with a desktop folder so the callback can be
+// checked without an Android device.
+func TestMobileVaultFile(t *testing.T) {
+	o := newOpenVaultTest(t)
+	o.app.mobile = true
+	var saved string
+	o.app.VaultFile("Vault file", "Use this file", o.app.lastFolder, "Passwords.sandi", func(_ *Button, _ fyne.ListableURI, name string, loc vault.Location) {
+		saved = name
+		if fileName(loc) != name {
+			t.Fatalf("inconsistent name %q and location %q", name, loc)
+		}
+	}, func() {})
+	defer o.app.closeDialog()
+	var file *Entry
+	for _, obj := range o.objects() {
+		if e, ok := obj.(*Entry); ok {
+			file = e
+			break
+		}
+	}
+	if file == nil || file.Text != "Passwords" || !o.says(".sandi") {
+		t.Fatal("missing name or fixed suffix")
+	}
+	use := o.button("Use this file")
+	file.SetText(".sandi")
+	if !use.Disabled() {
+		t.Fatal("accepted an empty name")
+	}
+	file.SetText("Kerja.2027.SANDI.sandi")
+	use.Tapped(nil)
+	if saved != "Kerja.2027.sandi" {
+		t.Fatal(saved)
+	}
+	if !file.Disabled() {
+		t.Fatal("the name can change, and enable the button again, while the file is written")
 	}
 }

@@ -90,6 +90,10 @@ func (a *App) wipe() {
 	if a.cancelCreate != nil {
 		a.cancelCreate()
 	}
+	if a.cancelOpen != nil {
+		a.cancelOpen()
+		a.cancelOpen = nil
+	}
 	if a.cancelBackupScreen != nil {
 		a.cancelBackupScreen()
 		a.cancelBackupScreen = nil

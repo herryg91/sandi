@@ -12,8 +12,8 @@ import (
 
 // Create writes a new vault file in version 3, which must not exist yet, then starts a session for it.
 func (r *repository) Create(_ context.Context, loc vault.Location, master []byte, v vault.Vault) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.io.Lock()
+	defer r.io.Unlock()
 	box, err := memseal.New()
 	if err != nil {
 		return err
@@ -38,9 +38,12 @@ func (r *repository) Create(_ context.Context, loc vault.Location, master []byte
 		box.Destroy()
 		return err
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.box != nil {
 		r.box.Destroy()
 	}
-	r.loc, r.format, r.box, r.master, r.fingerprint = loc, vault.FormatItems, box, sealedMaster, sha256.Sum256(file)
+	r.box, r.master = box, sealedMaster
+	r.session = session{loc: loc, format: vault.FormatItems, fingerprint: sha256.Sum256(file)}
 	return nil
 }

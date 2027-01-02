@@ -9,7 +9,7 @@ import (
 
 // CheckSafe refuses a vault whose provider cannot rename it: the journal needs that (research R8).
 func (Android) CheckSafe(loc string) error {
-	docs, err := safFolder{saf.Parent(loc)}.List()
+	docs, err := vaultFolder(loc).List()
 	if err != nil {
 		return failed(err, apperror.VaultSaveFailed)
 	}

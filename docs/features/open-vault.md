@@ -5,8 +5,8 @@
 ## What it does
 
 Opens a vault file and unlocks it with its master password. On desktop the file can be in any
-folder, including a synced Google Drive, Dropbox or OneDrive folder. On Android it must be on the
-phone's own storage (internal storage or an SD card).
+folder, including a synced Google Drive, Dropbox or OneDrive folder. On Android, choose internal storage,
+an SD card or a writable Google Drive folder available through the Android folder picker.
 
 ## How to use it
 
@@ -22,8 +22,11 @@ phone's own storage (internal storage or an SD card).
 - **On Android**, **Open vault** asks for the **folder** that holds the vault, not the file:
   saving needs the folder, for the `.tmp` and `.bak` files next to the vault
   ([save](../howitwork/save.md)). Android asks to allow access to the folder once. One `.sandi`
-  file there opens at once; several are offered in a **Choose a vault** list. A vault made on
-  another device is copied into a folder on the phone first.
+  file there opens at once; several are offered in a **Choose a vault** list. For Drive, wait for syncing
+  to finish and select the folder that contains the vault. While the vault is read, **Opening the
+  vault…** is shown, and **Cancel** goes back.
+- **The last vault could not be read**, for example because Google Drive is offline: Welcome says so
+  and offers **Try the last vault again**.
 - **Which Sandi this is**: Welcome and the unlock screen show the app's version at the bottom, for
   example "Version 0.2.2".
 - **A new vault instead**: on Welcome, **Create new vault**.
@@ -74,7 +77,7 @@ Sandi 0.3.0 and earlier show “This vault needs a newer version of Sandi” whe
 | The vault was made by a newer Sandi | This vault needs a newer version of Sandi |
 | The last vault was moved or deleted | Vault file not found (on Welcome) |
 | The file cannot be read, for example a cloud file not downloaded yet | Could not read the vault file |
-| On Android, a folder from another app, such as Dropbox | On Android, Sandi saves to this device only. Choose a folder on the device, then copy the file to Google Drive or Dropbox yourself. |
+| On Android, a folder from another app, such as Dropbox | Choose a folder in internal storage, on an SD card or in Google Drive. |
 | On Android, the folder holds no `.sandi` file | No vault in this folder |
 
 ## Limits
@@ -82,5 +85,8 @@ Sandi 0.3.0 and earlier show “This vault needs a newer version of Sandi” whe
 - Before unlock, the window title is "Sandi — *file name*" and the screen shows only the file
   name and its folder.
 - Only one vault is open at a time.
-- On Android, Google Drive and Dropbox folders cannot be used directly, for now: Google Drive
-  gives apps no folders at all, and Dropbox needs more work (spec research R8).
+- If Drive cannot grant folder access, copy the vault to the phone first. A file shared with
+  **Share backup** is a separate copy. Changes to the local vault stay local.
+- If Drive contains multiple files with the same vault name, give each a unique name in Drive
+  before opening it. The other vaults in the folder are still offered. Wait for Drive to sync
+  before switching devices.

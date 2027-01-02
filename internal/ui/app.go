@@ -46,6 +46,7 @@ type App struct {
 	mobile             bool
 	creating           bool
 	cancelCreate       context.CancelFunc
+	cancelOpen         context.CancelFunc // drops the result of a vault file that is still being read
 
 	loc  vault.Location
 	name string
@@ -180,6 +181,9 @@ func (a *App) Start() {
 		a.Welcome("")
 	case v.Missing:
 		a.Welcome(apperror.Messages[apperror.VaultNotFound])
+	case apperror.Is(err, apperror.VaultUnreadable):
+		// A cloud folder may only be offline, so the last vault stays one tap away.
+		a.welcome(message(err), func() { a.openVault(*v.LastVault) })
 	case err != nil:
 		a.Welcome(message(err))
 	default:

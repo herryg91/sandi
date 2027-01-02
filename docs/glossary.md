@@ -13,7 +13,7 @@
 | Working copy | A file copied from an archive for use with Open vault |
 | Conflict | The state of a vault whose file changed on another device after it was opened. A save waits until the user picks Reload theirs, Keep mine or Save mine as a copy |
 | Default folder | `~/.sandi`, the hidden folder that Sandi suggests for a new vault on a Mac and makes when the vault is created |
-| Document provider | An Android app that offers files to other apps through the Storage Access Framework: the device's own storage, Dropbox, Google Drive. Sandi saves only to the device's own storage for now |
+| Document provider | An Android app that offers files to other apps through the Storage Access Framework: the device's own storage, Dropbox, Google Drive. Sandi supports local vaults and writable Google Drive folders with safe save operations |
 | Domain | One business thing with its rules (`vault`, `preference`), behind an `I<Name>` interface |
 | Item | One app, site or thing saved in the vault: a title, an optional URL, folder and notes, and 1–20 credentials |
 | Credential | A login, secret text or secret file in an item, with its own name. Its type is fixed once saved |

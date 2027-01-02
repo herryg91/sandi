@@ -37,7 +37,13 @@ until the save ends, and they open again if nothing was saved.
    step; a different name fails the save and puts the old names back. A vault is never rewritten in
    place: a folder that cannot rename stops the save before anything changes
    ([below](#when-the-folder-cannot-replace-a-vault-safely)).
-6. **Keep the new fingerprint and version.**
+
+   In **Google Drive** a `.tmp` that is already there is not deleted, because another device may
+   still be saving. The save stops and says so. Each step also waits a few seconds for Drive's
+   listing to show it ([Android](../system/android.md#saving)).
+6. **Keep the new fingerprint and version.** If the write failed, its fingerprint is kept as well:
+   the file can have reached a cloud folder although Sandi could not confirm it. The next save then
+   knows that file as its own and opens no conflict. This does not cover a failed upgrade.
 
 A crash at any point leaves either the old vault or the new one, plus a good `.bak`. The test
 `TestCrash_InterruptedSaves` kills a saving process 100 times at random moments and opens the
@@ -103,6 +109,11 @@ stays as it was. When the replacement has already begun it finishes, so the file
 way, but the vault stays locked. Sandi cannot tell on the locked screen which of the two happened.
 After the next unlock it says "The vault locked while a change was being saved. Check whether it is
 there."
+
+A lock never waits for the folder, which can be slow in Google Drive. The repository has two locks:
+`io` is held while it works on vault files and `mu` only while it uses the session key, and locking
+takes `mu` alone. The key is gone at once, or after the encryption that is running. The next unlock
+waits until the write has ended, so it never reads a half-finished save.
 
 ## When a save fails
 

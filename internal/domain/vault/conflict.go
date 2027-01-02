@@ -20,7 +20,16 @@ func (v *vault) ReloadTheirs(ctx context.Context) (string, error) {
 	if v.state != StateConflict {
 		return "", errLocked
 	}
+	// As in save, v.mu is free while the repository reads, so a lock does not wait for a slow folder.
+	generation := v.closes.Load()
+	v.state = StateSaving
+	v.mu.Unlock()
 	data, err := v.repo.Reload(ctx)
+	v.mu.Lock()
+	if v.closes.Load() != generation {
+		return "", errLocked
+	}
+	v.state = StateConflict
 	if err != nil {
 		return "", err
 	}

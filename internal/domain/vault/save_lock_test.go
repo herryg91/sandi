@@ -1,6 +1,7 @@
 package vault_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -59,6 +60,88 @@ func TestSaveLock(t *testing.T) {
 			}
 		})
 	}
+}
+
+// slowReads is a repository whose Inspect and Reload wait for a slow folder once slow is set.
+type slowReads struct {
+	*fakeRepo
+	slow             bool
+	reached, release chan struct{}
+}
+
+func (r *slowReads) wait() {
+	if r.slow {
+		r.slow = false
+		close(r.reached)
+		<-r.release
+	}
+}
+
+func (r *slowReads) Inspect(ctx context.Context, loc vault.Location) (string, error) {
+	r.wait()
+	return r.fakeRepo.Inspect(ctx, loc)
+}
+
+func (r *slowReads) Reload(ctx context.Context) (vault.Vault, error) {
+	r.wait()
+	return r.fakeRepo.Reload(ctx)
+}
+
+// within fails the test if f does not return soon.
+func within(t *testing.T, what string, f func()) {
+	t.Helper()
+	done := make(chan struct{})
+	go func() { f(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("%s waited for the folder", what)
+	}
+}
+
+// The window asks for the state every second and may lock at any time, also while a slow folder is read.
+func TestSlowRead_DoesNotHoldTheVault(t *testing.T) {
+	start := func(t *testing.T) (vault.IVault, *slowReads) {
+		repo := &slowReads{fakeRepo: &fakeRepo{}, reached: make(chan struct{}), release: make(chan struct{})}
+		v := vault.New(repo)
+		if err := v.Create(ctx, "file:///tmp/pwd.sandi", []byte(master), []byte(master), true); err != nil {
+			t.Fatal(err)
+		}
+		return v, repo
+	}
+	t.Run("lock during Reload theirs", func(t *testing.T) {
+		v, repo := start(t)
+		repo.saveErr = apperror.New(apperror.VaultChangedOnDisk, "")
+		if _, err := v.AddItem(ctx, textInput); !apperror.Is(err, apperror.VaultChangedOnDisk) {
+			t.Fatal(err)
+		}
+		repo.slow = true
+		done := make(chan error, 1)
+		go func() { _, err := v.ReloadTheirs(ctx); done <- err }()
+		<-repo.reached
+		within(t, "Lock", v.Lock)
+		close(repo.release)
+		if err := <-done; !apperror.Is(err, apperror.VaultLocked) || v.State() != vault.StateLocked {
+			t.Errorf("%v, state %s", err, v.State())
+		}
+	})
+	t.Run("a cancelled Inspect changes nothing", func(t *testing.T) {
+		v, repo := start(t)
+		repo.slow = true
+		asked, cancel := context.WithCancel(ctx)
+		done := make(chan error, 1)
+		go func() { _, err := v.Inspect(asked, "file:///tmp/slow.sandi"); done <- err }()
+		<-repo.reached
+		within(t, "State", func() { _ = v.State() })
+		cancel()
+		if _, err := v.Inspect(ctx, "file:///tmp/chosen.sandi"); err != nil {
+			t.Fatal(err)
+		}
+		close(repo.release)
+		if err := <-done; err == nil || v.Location() != "file:///tmp/chosen.sandi" {
+			t.Errorf("%v, location %s", err, v.Location())
+		}
+	})
 }
 
 // Two changes at once are applied one after the other, and none is lost.
